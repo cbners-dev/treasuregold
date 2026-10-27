@@ -7,8 +7,10 @@ import { logAudit } from "@/lib/audit";
 export const dynamic = "force-dynamic";
 
 function cell(value: string | null | undefined): string {
-  const text = (value ?? "").replace(/"/g, '""');
-  return `"${text}"`;
+  let text = value ?? "";
+  // Neutralise spreadsheet formulas so exported parent data cannot execute in Excel.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
 }
 
 export async function GET(request: NextRequest) {
