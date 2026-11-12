@@ -1,0 +1,16 @@
+# Never upload local secrets or build artefacts to Vercel.
+.env
+.env.*
+!.env.example
+!.env.production.example
+.env.local
+
+.vercel
+.next
+node_modules
+uploads
+backups
+prisma/dev.db
+prisma/dev.db-journal
+prisma/schema.postgres.prisma
+tsconfig.tsbuildinfo
