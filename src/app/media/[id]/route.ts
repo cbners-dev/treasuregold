@@ -35,7 +35,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const headers: Record<string, string> = {
     "Content-Type": object.contentType ?? asset.mimeType,
-    "Cache-Control": "public, max-age=31536000, immutable",
+    "Cache-Control": "public, max-age=3600, s-maxage=86400",
     "Content-Disposition": "inline",
     "X-Content-Type-Options": "nosniff",
   };

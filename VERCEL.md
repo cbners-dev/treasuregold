@@ -141,3 +141,30 @@ npm run dev
 ```
 
 With `BLOB_READ_WRITE_TOKEN` present, local `/apply` uses browser-direct uploads and local admin uploads go to Blob. Remove the Blob variables to fall back to local disk.
+
+## 11. Troubleshooting
+
+**Deployment is `BLOCKED`: “the commit author doesn’t have permission to create deployments”.**
+Vercel checks the Git commit author against the Vercel account. Set the repository identity to the Vercel account’s email before committing:
+
+```bash
+git config user.email "stephenbobolar@gmail.com"
+git config user.name "Stephen Bobolar"
+```
+
+Then commit (or amend) and push.
+
+**Browser console: CSP blocks `https://vercel.com/api/blob/...` or `*.blob.vercel-storage.com`.**
+`next.config.ts` must allow both in `connect-src`. This is already configured; do not narrow the CSP without preserving those hosts.
+
+**A local `.env` was uploaded by the CLI.**
+`.vercelignore` excludes `.env*`; keep it. Git-based deployments never include untracked env files.
+
+**Build succeeds but every page returns 500.**
+Check `src/lib/env.ts` requirements: `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, and Blob credentials must be present for the Production environment, then redeploy.
+
+**Blob CLI commands complain about OIDC and store id.**
+On this project the Blob store uses a static read-write token (`BLOB_READ_WRITE_TOKEN`), not OIDC. Do not set `VERCEL_OIDC_TOKEN` without `BLOB_STORE_ID` when using the CLI.
+
+**Deleted photos still appear briefly.**
+`/media/[id]` is cached for one hour in browsers and one day at the edge. Deleting the media asset removes the blob immediately; caches expire shortly afterwards.
