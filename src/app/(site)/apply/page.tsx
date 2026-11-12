@@ -5,6 +5,8 @@ import { PageHero } from "@/components/sections/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
 import { ApplicationForm } from "@/components/forms/ApplicationForm";
 import { getProgrammeOptions, getSettings } from "@/lib/content";
+import { APPLICATION_MAX_FILE_BYTES, APPLICATION_MAX_TOTAL_BYTES } from "@/lib/media";
+import { blobClientUploadConfigured } from "@/lib/storage";
 import {
   DEFAULT_WHATSAPP_MESSAGE,
   formatPhone,
@@ -62,6 +64,9 @@ export default async function ApplyPage({ searchParams }: Props) {
                   whatsappNumber={settings.whatsappNumber}
                   whatsappMessage={DEFAULT_WHATSAPP_MESSAGE}
                   defaultProgramme={defaultProgramme}
+                  directUpload={blobClientUploadConfigured()}
+                  maxFileMb={Math.round(APPLICATION_MAX_FILE_BYTES / 1024 / 1024)}
+                  maxTotalMb={Math.round(APPLICATION_MAX_TOTAL_BYTES / 1024 / 1024)}
                 />
               </Reveal>
             </div>

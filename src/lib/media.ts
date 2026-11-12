@@ -1,14 +1,15 @@
 import "server-only";
 import { randomUUID } from "crypto";
-import { mkdir, readFile, rm, unlink, writeFile } from "fs/promises";
-import path from "path";
 import { prisma } from "@/lib/db";
+import {
+  deleteObject,
+  deletePrefix,
+  getObject,
+  putObject,
+  type StoredObject,
+} from "@/lib/storage";
 
 export const MAX_UPLOAD_BYTES = Math.max(1, Number(process.env.MAX_UPLOAD_MB ?? 5)) * 1024 * 1024;
-
-export function uploadDir(): string {
-  return path.resolve(process.cwd(), process.env.UPLOAD_DIR ?? "uploads");
-}
 
 const SIGNATURES: Array<{ mime: string; ext: string; test: (b: Buffer) => boolean }> = [
   { mime: "image/jpeg", ext: "jpg", test: (b) => b.length > 2 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
@@ -65,11 +66,13 @@ export async function saveImageUpload(input: {
 
   const id = randomUUID();
   const storageKey = `${id}.${detected.ext}`;
-  const dir = uploadDir();
-  await mkdir(dir, { recursive: true });
-  const filePath = path.join(dir, storageKey);
 
-  await writeFile(filePath, buffer, { flag: "wx" });
+  await putObject({
+    key: storageKey,
+    body: buffer,
+    contentType: detected.mime,
+    access: "private",
+  });
 
   try {
     return await prisma.mediaAsset.create({
@@ -85,25 +88,18 @@ export async function saveImageUpload(input: {
       },
     });
   } catch (error) {
-    await unlink(filePath).catch(() => undefined);
+    await deleteObject(storageKey);
     throw error;
   }
 }
 
-export async function resolveMediaFile(asset: { storageKey: string; url: string }) {
+export async function readMediaObject(asset: { storageKey: string; url: string }): Promise<StoredObject | null> {
   if (asset.url.startsWith("http")) return { redirectTo: asset.url };
-  const safeName = path.basename(asset.storageKey);
-  return { filePath: path.join(uploadDir(), safeName) };
+  return getObject(asset.storageKey);
 }
 
 export async function deleteMediaFile(storageKey: string) {
-  if (!storageKey) return;
-  const safeName = path.basename(storageKey);
-  await unlink(path.join(uploadDir(), safeName)).catch(() => undefined);
-}
-
-export async function readMediaBuffer(asset: { storageKey: string }) {
-  return readFile(path.join(uploadDir(), path.basename(asset.storageKey)));
+  await deleteObject(storageKey);
 }
 
 /* ------------------------- Application documents ------------------------- */
@@ -129,10 +125,10 @@ export function detectDocumentType(buffer: Buffer): { mime: string; ext: string 
   return match ? { mime: match.mime, ext: match.ext } : null;
 }
 
-function applicationDir(applicationId: string): string {
-  const safeId = path.basename(applicationId).replace(/[^a-zA-Z0-9_-]/g, "");
+function applicationFolder(applicationId: string): string {
+  const safeId = applicationId.replace(/[^a-zA-Z0-9_-]/g, "");
   if (!safeId) throw new Error("Invalid application reference.");
-  return path.join(uploadDir(), "applications", safeId);
+  return `applications/${safeId}`;
 }
 
 export async function saveApplicationDocument(input: {
@@ -156,10 +152,14 @@ export async function saveApplicationDocument(input: {
     throw new Error("Unsupported document. Upload a PDF, JPEG, PNG or WebP file.");
   }
 
-  const storageKey = `applications/${path.basename(applicationId).replace(/[^a-zA-Z0-9_-]/g, "")}/${randomUUID()}.${detected.ext}`;
-  const dir = applicationDir(applicationId);
-  await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, path.basename(storageKey)), buffer, { flag: "wx" });
+  const storageKey = `${applicationFolder(applicationId)}/${randomUUID()}.${detected.ext}`;
+
+  await putObject({
+    key: storageKey,
+    body: buffer,
+    contentType: detected.mime,
+    access: "private",
+  });
 
   return {
     storageKey,
@@ -170,16 +170,14 @@ export async function saveApplicationDocument(input: {
   };
 }
 
-export async function readApplicationDocument(doc: { storageKey: string }) {
-  const [folder, file] = doc.storageKey.split("/").slice(-2);
-  return readFile(path.join(applicationDir(folder ?? ""), path.basename(file ?? "")));
+export async function readApplicationDocument(doc: { storageKey: string }): Promise<StoredObject | null> {
+  return getObject(doc.storageKey);
 }
 
 export async function deleteApplicationFile(storageKey: string) {
-  const [folder, file] = storageKey.split("/").slice(-2);
-  await unlink(path.join(applicationDir(folder ?? ""), path.basename(file ?? ""))).catch(() => undefined);
+  await deleteObject(storageKey);
 }
 
 export async function deleteApplicationDirectory(applicationId: string) {
-  await rm(applicationDir(applicationId), { recursive: true, force: true }).catch(() => undefined);
+  await deletePrefix(`${applicationFolder(applicationId)}/`);
 }

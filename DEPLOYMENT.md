@@ -2,6 +2,8 @@
 
 This guide deploys the site to a single Linux VPS with **Docker Compose**, **PostgreSQL** for data and **Caddy** for automatic HTTPS.
 
+> Prefer managed hosting? A Vercel + Neon + Vercel Blob setup is documented in **[VERCEL.md](VERCEL.md)**. It keeps this Docker deployment working unchanged.
+
 Everything runs in three containers:
 
 | Container | Role |

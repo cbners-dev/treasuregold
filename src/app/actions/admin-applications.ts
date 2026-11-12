@@ -101,9 +101,15 @@ export async function deleteApplication(formData: FormData): Promise<void> {
   const user = await authorize("applications:delete");
   if (!user) return;
   const id = text(formData, "id");
-  const application = await prisma.admissionApplication.findUnique({ where: { id } });
+  const application = await prisma.admissionApplication.findUnique({
+    where: { id },
+    include: { documents: { select: { storageKey: true } } },
+  });
   if (!application) return;
   await prisma.admissionApplication.delete({ where: { id } });
+  for (const document of application.documents) {
+    await deleteApplicationFile(document.storageKey);
+  }
   await deleteApplicationDirectory(application.id);
   await logAudit({
     actorId: user.id,

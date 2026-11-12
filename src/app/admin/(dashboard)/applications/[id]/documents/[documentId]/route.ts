@@ -3,6 +3,7 @@ import { can } from "@/lib/constants";
 import { prisma } from "@/lib/db";
 import { readApplicationDocument } from "@/lib/media";
 import { logAudit } from "@/lib/audit";
+import { storedBodyInit } from "@/lib/storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,11 +23,17 @@ export async function GET(
   });
   if (!document) return new Response("Document not found", { status: 404 });
 
-  let buffer: Buffer;
+  let object;
   try {
-    buffer = await readApplicationDocument(document);
+    object = await readApplicationDocument(document);
   } catch {
     return new Response("The stored file could not be read.", { status: 410 });
+  }
+  if (!object) {
+    return new Response("The stored file could not be read.", { status: 410 });
+  }
+  if ("redirectTo" in object) {
+    return Response.redirect(object.redirectTo, 302);
   }
 
   await logAudit({
@@ -40,10 +47,10 @@ export async function GET(
   const fallback = document.originalFilename.replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "document";
   const encoded = encodeURIComponent(document.originalFilename || fallback);
 
-  return new Response(new Uint8Array(buffer), {
+  return new Response(storedBodyInit(object), {
     headers: {
       "Content-Type": document.mimeType,
-      "Content-Length": String(buffer.byteLength),
+      "Content-Length": String(object.size ?? document.fileSize),
       "Content-Disposition": `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`,
       "Cache-Control": "no-store, private",
       "X-Content-Type-Options": "nosniff",

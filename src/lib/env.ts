@@ -31,8 +31,26 @@ export function assertProductionEnv(): void {
     warnings.push("NEXT_PUBLIC_SITE_URL is not HTTPS. The site is configured to upgrade insecure requests.");
   }
 
-  if (!process.env.UPLOAD_DIR) {
+  if (!process.env.UPLOAD_DIR && !process.env.VERCEL) {
     warnings.push("UPLOAD_DIR is not set; uploads will go to ./uploads. Mount a persistent volume there.");
+  }
+
+  if (process.env.VERCEL) {
+    if (!process.env.BLOB_STORE_ID && !process.env.BLOB_READ_WRITE_TOKEN) {
+      problems.push(
+        "Vercel has no persistent disk. Connect a private Vercel Blob store and set BLOB_STORE_ID (and BLOB_READ_WRITE_TOKEN for browser uploads)."
+      );
+    }
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      problems.push(
+        "BLOB_READ_WRITE_TOKEN is missing. Browser-direct application document uploads need the Blob store's read-write token; add it to the store connection."
+      );
+    }
+    if (Number(process.env.MAX_UPLOAD_MB ?? 5) > 4) {
+      warnings.push(
+        "MAX_UPLOAD_MB is above 4 on Vercel; requests over 4.5 MB are rejected before reaching the app. Set MAX_UPLOAD_MB=4."
+      );
+    }
   }
 
   if (process.env.ADMIN_PASSWORD === "ChangeMe!2026") {

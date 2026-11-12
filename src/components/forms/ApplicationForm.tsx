@@ -11,7 +11,9 @@ import {
   Printer,
   Send,
   ShieldCheck,
+  UploadCloud,
 } from "lucide-react";
+import { upload } from "@vercel/blob/client";
 import { submitAdmissionApplication } from "@/app/actions/public";
 import { initialFormState } from "@/lib/form-state";
 import { cn } from "@/lib/utils";
@@ -29,22 +31,138 @@ const GENDERS = [
   { value: "other", label: "Prefer not to say" },
 ];
 
+const DOCUMENT_FIELDS = [
+  { field: "birthCertificate", label: "Birth certificate" },
+  { field: "reportCard", label: "Recent report card" },
+  { field: "otherDocument", label: "Other document" },
+] as const;
+
+type DirectDocument = {
+  field: string;
+  pathname: string;
+  originalFilename: string;
+  mimeType: string;
+  fileSize: number;
+  status: "uploading" | "done" | "error";
+  error?: string;
+};
+
 export function ApplicationForm({
   programmeOptions,
   phonePrimary,
   whatsappNumber,
   whatsappMessage,
   defaultProgramme,
+  directUpload = false,
+  maxFileMb = 4,
+  maxTotalMb = 10,
 }: {
   programmeOptions: string[];
   phonePrimary: string;
   whatsappNumber: string;
   whatsappMessage: string;
   defaultProgramme?: string;
+  directUpload?: boolean;
+  maxFileMb?: number;
+  maxTotalMb?: number;
 }) {
   const [state, formAction, pending] = useActionState(submitAdmissionApplication, initialFormState);
   const formRef = useRef<HTMLFormElement>(null);
+  const sessionRef = useRef("");
+  const [sessionId, setSessionId] = useState("");
+  const [documents, setDocuments] = useState<Record<string, DirectDocument | undefined>>({});
   const errors = state.errors ?? {};
+
+  const updating = Object.values(documents).some((document) => document?.status === "uploading");
+  const uploadedDocuments = Object.values(documents)
+    .filter((document): document is DirectDocument => document?.status === "done")
+    .map(({ field, pathname, originalFilename, mimeType, fileSize }) => ({
+      field,
+      pathname,
+      originalFilename,
+      mimeType,
+      fileSize,
+    }));
+
+  function setDocument(field: string, value: DirectDocument | undefined) {
+    setDocuments((previous) => ({ ...previous, [field]: value }));
+  }
+
+  async function handleDocument(field: string, file: File) {
+    const maxBytes = maxFileMb * 1024 * 1024;
+    const totalBytes = maxTotalMb * 1024 * 1024;
+    const current = Object.values(documents).filter(
+      (document) => document && document.field !== field && document.status !== "error"
+    );
+    const otherBytes = current.reduce((sum, document) => sum + (document?.fileSize ?? 0), 0);
+
+    if (file.size > maxBytes) {
+      setDocument(field, {
+        field,
+        pathname: "",
+        originalFilename: file.name,
+        mimeType: file.type,
+        fileSize: file.size,
+        status: "error",
+        error: `Choose a file smaller than ${maxFileMb} MB.`,
+      });
+      return;
+    }
+    if (otherBytes + file.size > totalBytes) {
+      setDocument(field, {
+        field,
+        pathname: "",
+        originalFilename: file.name,
+        mimeType: file.type,
+        fileSize: file.size,
+        status: "error",
+        error: `Documents must total ${maxTotalMb} MB or less.`,
+      });
+      return;
+    }
+
+    if (!sessionRef.current) sessionRef.current = crypto.randomUUID();
+    const activeSession = sessionRef.current;
+    setSessionId(activeSession);
+
+    setDocument(field, {
+      field,
+      pathname: "",
+      originalFilename: file.name,
+      mimeType: file.type,
+      fileSize: file.size,
+      status: "uploading",
+    });
+
+    const safeName =
+      file.name.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[^A-Za-z0-9]+/, "").slice(0, 100) || "document";
+
+    try {
+      const blob = await upload(`applications/${activeSession}/${safeName}`, file, {
+        access: "private",
+        handleUploadUrl: "/api/blob/application-upload",
+        clientPayload: JSON.stringify({ sessionId: activeSession }),
+      });
+      setDocument(field, {
+        field,
+        pathname: blob.pathname,
+        originalFilename: file.name,
+        mimeType: blob.contentType || file.type,
+        fileSize: file.size,
+        status: "done",
+      });
+    } catch (error) {
+      setDocument(field, {
+        field,
+        pathname: "",
+        originalFilename: file.name,
+        mimeType: file.type,
+        fileSize: file.size,
+        status: "error",
+        error: error instanceof Error ? error.message : "Upload failed. Please try again.",
+      });
+    }
+  }
 
   if (state.status === "success") {
     return (
@@ -123,7 +241,15 @@ export function ApplicationForm({
         </div>
       ) : null}
 
-      <form ref={formRef} action={formAction} className="space-y-8" noValidate>
+      <form
+        ref={formRef}
+        action={formAction}
+        className="space-y-8"
+        noValidate
+        onSubmit={(event) => {
+          if (updating) event.preventDefault();
+        }}
+      >
         <FormSection step="01" title="Parent or guardian" description="Who should the school contact?">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Full name" name="parentName" required errors={errors.parentName}>
@@ -311,18 +437,46 @@ export function ApplicationForm({
         <FormSection
           step="04"
           title="Supporting documents"
-          description="Optional. PDF, JPEG, PNG or WebP — maximum 4 MB each and 10 MB total."
+          description={`Optional. PDF, JPEG, PNG or WebP — maximum ${maxFileMb} MB each and ${maxTotalMb} MB total.`}
         >
-          <div className="grid gap-4 sm:grid-cols-3">
-            <DocumentField label="Birth certificate" name="birthCertificate" errors={errors.birthCertificate} />
-            <DocumentField label="Recent report card" name="reportCard" errors={errors.reportCard} />
-            <DocumentField label="Other document" name="otherDocument" errors={errors.otherDocument} />
-          </div>
-          <p className="flex items-start gap-2 rounded-xl bg-cream-50 px-4 py-3 text-[0.72rem] leading-5 text-muted">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
-            Documents are stored privately and are only opened by authorised admissions staff. If uploading fails, you
-            can submit without documents and bring copies to the school.
-          </p>
+          {directUpload ? (
+            <>
+              <input type="hidden" name="uploadSessionId" value={sessionId} />
+              <input type="hidden" name="uploadedDocuments" value={JSON.stringify(uploadedDocuments)} />
+              <div className="grid gap-4 sm:grid-cols-3">
+                {DOCUMENT_FIELDS.map((documentField) => (
+                  <DirectDocumentField
+                    key={documentField.field}
+                    label={documentField.label}
+                    name={documentField.field}
+                    document={documents[documentField.field]}
+                    maxFileMb={maxFileMb}
+                    onSelect={(file) => handleDocument(documentField.field, file)}
+                    errors={errors[documentField.field]}
+                  />
+                ))}
+              </div>
+              <p className="flex items-start gap-2 rounded-xl bg-cream-50 px-4 py-3 text-[0.72rem] leading-5 text-muted">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+                Documents upload securely while you fill the form and are stored privately. Only authorised admissions
+                staff can open them. If an upload fails, you can still submit without documents and bring copies to the
+                school.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <DocumentField label="Birth certificate" name="birthCertificate" errors={errors.birthCertificate} />
+                <DocumentField label="Recent report card" name="reportCard" errors={errors.reportCard} />
+                <DocumentField label="Other document" name="otherDocument" errors={errors.otherDocument} />
+              </div>
+              <p className="flex items-start gap-2 rounded-xl bg-cream-50 px-4 py-3 text-[0.72rem] leading-5 text-muted">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+                Documents are stored privately and are only opened by authorised admissions staff. If uploading fails,
+                you can submit without documents and bring copies to the school.
+              </p>
+            </>
+          )}
         </FormSection>
 
         <div>
@@ -347,8 +501,16 @@ export function ApplicationForm({
           <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
         </div>
 
-        <button type="submit" disabled={pending} className={cn("btn-primary w-full", pending && "opacity-80")}>
-          {pending ? (
+        <button
+          type="submit"
+          disabled={pending || updating}
+          className={cn("btn-primary w-full", (pending || updating) && "opacity-80")}
+        >
+          {updating ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" /> Uploading documents…
+            </>
+          ) : pending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" /> Submitting application…
             </>
@@ -390,6 +552,69 @@ function FormSection({
       </div>
       {children}
     </section>
+  );
+}
+
+function DirectDocumentField({
+  label,
+  name,
+  document,
+  maxFileMb,
+  onSelect,
+  errors,
+}: {
+  label: string;
+  name: string;
+  document?: DirectDocument;
+  maxFileMb: number;
+  onSelect: (file: File) => void;
+  errors?: string[];
+}) {
+  const inputId = `${name}-file`;
+  const status = document?.status;
+
+  return (
+    <div>
+      <label htmlFor={inputId} className="field-label">
+        {label}
+      </label>
+      <label
+        htmlFor={inputId}
+        className={cn(
+          "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-cream-50 px-3 py-5 text-center transition hover:border-gold hover:bg-cream-100",
+          status === "done" && "border-emerald-300 bg-emerald-50",
+          status === "error" && "border-red-300 bg-red-50"
+        )}
+      >
+        {status === "uploading" ? (
+          <Loader2 className="h-5 w-5 animate-spin text-gold-600" />
+        ) : status === "done" ? (
+          <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+        ) : (
+          <UploadCloud className="h-5 w-5 text-gold-600" />
+        )}
+        <span className="text-[0.68rem] font-semibold text-navy">
+          {status === "uploading" ? "Uploading…" : status === "done" ? "Uploaded" : status === "error" ? "Try again" : "Choose file"}
+        </span>
+        <span className="max-w-full truncate text-[0.6rem] text-muted" title={document?.originalFilename}>
+          {document?.originalFilename ?? `Max ${maxFileMb} MB`}
+        </span>
+      </label>
+      <input
+        id={inputId}
+        name={name}
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+        className="sr-only"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) onSelect(file);
+          event.target.value = "";
+        }}
+      />
+      {status === "error" && document?.error ? <p className="field-error">{document.error}</p> : null}
+      {errors?.length ? <p className="field-error">{errors[0]}</p> : null}
+    </div>
   );
 }
 

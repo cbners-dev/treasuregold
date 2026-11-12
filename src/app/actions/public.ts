@@ -13,8 +13,10 @@ import {
   APPLICATION_MAX_FILES,
   APPLICATION_MAX_TOTAL_BYTES,
   deleteApplicationDirectory,
+  deleteApplicationFile,
   saveApplicationDocument,
 } from "@/lib/media";
+import { blobConfigured, headObject } from "@/lib/storage";
 import type { FormState } from "@/lib/form-state";
 
 function normalisePhone(value: string): string {
@@ -129,6 +131,105 @@ function parseDateOnly(value: string): Date | null {
   return date;
 }
 
+const UPLOAD_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DIRECT_BLOB_PATH = /^applications\/([0-9a-f-]{36})\/[A-Za-z0-9][A-Za-z0-9._-]{0,140}$/i;
+const ALLOWED_DOCUMENT_MIME = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+
+type DirectDocument = {
+  storageKey: string;
+  originalFilename: string;
+  mimeType: string;
+  fileSize: number;
+  label: string;
+};
+
+/**
+ * Browser-direct uploads only send blob pathnames. Verify every blob exists,
+ * matches the form's upload session, and respects the same limits as a
+ * server-side upload before it is attached to an application.
+ */
+async function verifyDirectDocuments(
+  raw: string,
+  sessionId: string
+): Promise<{ documents: DirectDocument[]; error?: string }> {
+  if (!raw) return { documents: [] };
+  if (!blobConfigured()) {
+    return { documents: [], error: "Document uploads are not configured on this deployment." };
+  }
+  if (!UPLOAD_SESSION_ID.test(sessionId)) {
+    return { documents: [], error: "Your upload session is invalid. Please upload your documents again." };
+  }
+
+  let items: unknown;
+  try {
+    items = JSON.parse(raw);
+  } catch {
+    return { documents: [], error: "Invalid document list. Please upload your documents again." };
+  }
+  if (!Array.isArray(items)) {
+    return { documents: [], error: "Invalid document list. Please upload your documents again." };
+  }
+  if (items.length > APPLICATION_MAX_FILES) {
+    return { documents: [], error: `Upload at most ${APPLICATION_MAX_FILES} documents.` };
+  }
+
+  const seen = new Set<string>();
+  const documents: DirectDocument[] = [];
+  let totalBytes = 0;
+
+  for (const item of items) {
+    if (!item || typeof item !== "object") {
+      return { documents: [], error: "Invalid document details. Please upload your documents again." };
+    }
+    const entry = item as Record<string, unknown>;
+    const field = typeof entry.field === "string" ? entry.field : "";
+    const definition = DOCUMENT_FIELDS.find((candidate) => candidate.field === field);
+    const pathname = typeof entry.pathname === "string" ? entry.pathname : "";
+    const match = DIRECT_BLOB_PATH.exec(pathname);
+    if (!definition || !match) {
+      return { documents: [], error: "Invalid document details. Please upload your documents again." };
+    }
+    if (match[1].toLowerCase() !== sessionId.toLowerCase()) {
+      return { documents: [], error: "Upload session mismatch. Please upload your documents again." };
+    }
+    if (seen.has(pathname)) continue;
+    seen.add(pathname);
+
+    const metadata = await headObject(pathname);
+    if (!metadata) {
+      return { documents: [], error: "One of your documents could not be found. Please upload it again." };
+    }
+    const size = metadata.size;
+    if (!Number.isFinite(size) || size <= 0 || size > APPLICATION_MAX_FILE_BYTES) {
+      return { documents: [], error: "One of your documents is too large. Please upload a smaller file." };
+    }
+    const mimeType = metadata.contentType ?? "";
+    if (!ALLOWED_DOCUMENT_MIME.has(mimeType)) {
+      return { documents: [], error: "One of your documents has an unsupported file type." };
+    }
+    totalBytes += size;
+    if (totalBytes > APPLICATION_MAX_TOTAL_BYTES) {
+      return {
+        documents: [],
+        error: `Supporting documents must total ${Math.round(APPLICATION_MAX_TOTAL_BYTES / 1024 / 1024)} MB or less.`,
+      };
+    }
+
+    documents.push({
+      storageKey: pathname,
+      originalFilename:
+        typeof entry.originalFilename === "string" && entry.originalFilename.trim()
+          ? entry.originalFilename.trim().slice(0, 180)
+          : "document",
+      mimeType,
+      fileSize: size,
+      label: definition.label,
+    });
+  }
+
+  return { documents };
+}
+
 export async function submitAdmissionApplication(_prev: FormState, formData: FormData): Promise<FormState> {
   const requestHeaders = await headers();
   const ip = clientIp(requestHeaders);
@@ -201,6 +302,15 @@ export async function submitAdmissionApplication(_prev: FormState, formData: For
     }
   }
 
+  const directResult = await verifyDirectDocuments(
+    String(formData.get("uploadedDocuments") ?? "").trim(),
+    String(formData.get("uploadSessionId") ?? "").trim()
+  );
+  if (directResult.error) {
+    return { status: "error", message: directResult.error };
+  }
+  const directDocuments = directResult.documents;
+
   const files: Array<{ file: File; label: string }> = [];
   for (const entry of DOCUMENT_FIELDS) {
     const value = formData.get(entry.field);
@@ -217,6 +327,9 @@ export async function submitAdmissionApplication(_prev: FormState, formData: For
   }
   if (files.length > APPLICATION_MAX_FILES) {
     return { status: "error", message: `Upload at most ${APPLICATION_MAX_FILES} documents.` };
+  }
+  if (files.length && directDocuments.length) {
+    return { status: "error", message: "Please use one upload method for your documents." };
   }
   const totalBytes = files.reduce((sum, item) => sum + item.file.size, 0);
   if (totalBytes > APPLICATION_MAX_TOTAL_BYTES) {
@@ -252,21 +365,38 @@ export async function submitAdmissionApplication(_prev: FormState, formData: For
 
   let savedDocuments = 0;
   try {
-    for (const entry of files) {
-      const saved = await saveApplicationDocument({
-        file: entry.file,
-        applicationId: application.id,
-        label: entry.label,
+    if (directDocuments.length) {
+      await prisma.applicationDocument.createMany({
+        data: directDocuments.map((document) => ({
+          applicationId: application.id,
+          storageKey: document.storageKey,
+          originalFilename: document.originalFilename,
+          mimeType: document.mimeType,
+          fileSize: document.fileSize,
+          label: document.label,
+        })),
       });
-      await prisma.applicationDocument.create({
-        data: { applicationId: application.id, ...saved },
-      });
-      savedDocuments += 1;
+      savedDocuments = directDocuments.length;
+    } else {
+      for (const entry of files) {
+        const saved = await saveApplicationDocument({
+          file: entry.file,
+          applicationId: application.id,
+          label: entry.label,
+        });
+        await prisma.applicationDocument.create({
+          data: { applicationId: application.id, ...saved },
+        });
+        savedDocuments += 1;
+      }
     }
   } catch (error) {
     // Never leave a half-saved application with unreadable document rows.
     await prisma.admissionApplication.delete({ where: { id: application.id } }).catch(() => undefined);
     await deleteApplicationDirectory(application.id);
+    for (const document of directDocuments) {
+      await deleteApplicationFile(document.storageKey);
+    }
     return {
       status: "error",
       message:

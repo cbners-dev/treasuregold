@@ -178,6 +178,8 @@ npm run build
 | `UPLOAD_DIR` | No | Local folder for uploaded images and documents (default `./uploads`) |
 | `MAX_UPLOAD_MB` | No | Maximum upload size per image (default `5`) |
 | `MAX_APPLICATION_FILE_MB` | No | Maximum size per application document (default `4`, three files per application) |
+| `BLOB_READ_WRITE_TOKEN` | On Vercel | Private Vercel Blob token, required for browser-direct document uploads |
+| `BLOB_STORE_ID` | On Vercel | Vercel Blob store id used by the server SDK |
 | `RESEND_API_KEY` | No | Enables email notifications for new enquiries and applications |
 | `EMAIL_FROM` | No | Verified sender for notification email |
 | `SCHOOL_NOTIFY_EMAIL` | No | Recipient for new-enquiry and new-application notifications |
@@ -197,7 +199,8 @@ npm run build
 | `npm run db:push` | Sync the Prisma schema to the local SQLite database (no migration history) |
 | `npm run db:generate` | Regenerate the local (SQLite) Prisma client |
 | `npm run db:generate:pg` | Generate the PostgreSQL schema copy and client |
-| `npm run db:migrate:pg` | Apply PostgreSQL migrations (used by the Docker `migrate` container) |
+| `npm run db:migrate:pg` | Apply PostgreSQL migrations (used by the Docker `migrate` container and Vercel setup) |
+| `npm run db:setup:pg` | Generate the Postgres client, migrate and seed a hosted database (first Vercel deploy) |
 | `npm run db:seed` | Seed pages, programmes, gallery, settings and the first admin |
 | `npm run setup` | Install, generate, push and seed in one command |
 
@@ -407,6 +410,17 @@ How it works:
 - Uploaded images and application documents live in the `uploads` volume, outside the build output.
 - `src/lib/env.ts` refuses to start production with a missing `DATABASE_URL` or a weak/missing `AUTH_SECRET`.
 
+### Deploying to Vercel
+
+Vercel is supported with two managed services: **Neon/Postgres** and a **private Vercel Blob** store. See **[VERCEL.md](VERCEL.md)** for the full walkthrough.
+
+Two constraints shape the Vercel setup:
+
+- Vercel functions do not have a persistent disk, so uploads go to Blob (the storage adapter falls back to local disk only when Blob is not configured).
+- Vercel rejects request bodies over 4.5 MB. Application documents therefore upload **directly from the browser to Blob**; the form submits only metadata, and the server verifies each blob before attaching it. Admin image uploads must stay at or below 4 MB.
+
+Migrations and the first seed are run once from your computer against the hosted database (`npm run db:setup:pg`); they are not part of the Vercel build.
+
 `prisma db push` is convenient locally but does not keep migration history. Production always uses migrations.
 
 ### Post-launch checks
@@ -512,16 +526,19 @@ Dockerfile             Multi-stage web / migrator images
 docker-compose.yml     web + PostgreSQL + Caddy + one-shot migrate
 Caddyfile              Automatic HTTPS reverse proxy
 DEPLOYMENT.md          VPS deployment, updates, backups and restore
+VERCEL.md              Vercel + Neon + private Vercel Blob deployment
+vercel.json            Vercel build command (PostgreSQL client)
 public/images/         Authentic crops from the school admission flyer
 src/
   app/
     (site)/            Public pages (including /apply and /events)
     admin/             Protected dashboard
     actions/           Server actions (public, auth, content, events, applications, settings, ops)
+    api/blob/          Browser-direct upload token exchange (Vercel Blob)
     api/health/        Docker readiness probe
-    media/[id]/        Controlled image serving
+    media/[id]/        Controlled image serving (disk or Blob)
   components/          Public and admin UI
-  lib/                 Auth, content, validation, media, applications, audit, utilities
+  lib/                 Auth, content, validation, media, storage, applications, audit, utilities
 uploads/               Local uploads (gitignored)
 ```
 

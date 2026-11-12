@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { readMediaBuffer } from "@/lib/media";
+import { readMediaObject } from "@/lib/media";
+import { storedBodyInit } from "@/lib/storage";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Serves uploaded images from local disk (UPLOAD_DIR).
+ * Serves uploaded images from local disk (UPLOAD_DIR) or a private Vercel Blob
+ * store.
  *
  * Files are deliberately stored outside /public so that uploads cannot be
  * executed or listed, and every request is checked against the database.
@@ -22,19 +25,21 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.redirect(asset.url);
   }
 
-  try {
-    const buffer = await readMediaBuffer(asset);
-    return new NextResponse(new Uint8Array(buffer), {
-      status: 200,
-      headers: {
-        "Content-Type": asset.mimeType,
-        "Content-Length": String(buffer.byteLength),
-        "Cache-Control": "public, max-age=31536000, immutable",
-        "Content-Disposition": "inline",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
-  } catch {
+  const object = await readMediaObject(asset);
+  if (!object) {
     return new NextResponse("Image file is missing on the server", { status: 404 });
   }
+  if ("redirectTo" in object) {
+    return NextResponse.redirect(object.redirectTo);
+  }
+
+  const headers: Record<string, string> = {
+    "Content-Type": object.contentType ?? asset.mimeType,
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "Content-Disposition": "inline",
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (object.size) headers["Content-Length"] = String(object.size);
+
+  return new NextResponse(storedBodyInit(object), { status: 200, headers });
 }
