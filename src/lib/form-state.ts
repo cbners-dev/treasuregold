@@ -3,6 +3,7 @@ export type FormState = {
   message?: string;
   errors?: Record<string, string[] | undefined>;
   redirectTo?: string;
+  reference?: string;
 };
 
 export const initialFormState: FormState = { status: "idle" };

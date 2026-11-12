@@ -1,9 +1,12 @@
 import { z } from "zod";
 import {
+  APPLICATION_STATUSES,
+  CHILD_GENDERS,
   CONTACT_METHODS,
   CONTACT_STATUSES,
   CONTENT_STATUSES,
   ENQUIRY_STATUSES,
+  RELATIONSHIPS,
   ROLES,
 } from "@/lib/constants";
 
@@ -148,6 +151,48 @@ export const announcementSchema = z.object({
   enabled: z.boolean().default(false),
   startsAt: optionalText(40),
   endsAt: optionalText(40),
+});
+
+export const eventSchema = z.object({
+  title: requiredText("Event title", 3, 180),
+  slug: optionalText(160),
+  summary: optionalText(400),
+  description: optionalText(10000),
+  location: optionalText(200),
+  startsAt: requiredText("Start date and time", 4, 40),
+  endsAt: optionalText(40),
+  allDay: z.boolean().default(false),
+  imageUrl: optionalText(500),
+  imageAlt: optionalText(240),
+  category: optionalText(80),
+  status: z.enum(CONTENT_STATUSES).default("DRAFT"),
+  featured: z.boolean().default(false),
+});
+
+export const admissionApplicationSchema = z.object({
+  parentName: requiredText("Parent/guardian name", 2, 120),
+  relationship: z.enum(RELATIONSHIPS).default("Parent"),
+  phone,
+  email: optionalEmail,
+  preferredContactMethod: z.enum(CONTACT_METHODS).default("call"),
+  childName: requiredText("Child's full name", 2, 120),
+  childDateOfBirth: optionalText(40),
+  childGender: z.enum(CHILD_GENDERS).optional(),
+  programmeOfInterest: requiredText("Programme", 2, 120),
+  previousSchool: optionalText(160),
+  currentClass: optionalText(80),
+  medicalNotes: optionalText(1000),
+  additionalNotes: optionalText(2000),
+  consent: z.literal(true, { errorMap: () => ({ message: "Please confirm the declaration" }) }),
+  website: z.string().max(0, "Spam detected").optional().or(z.literal("")),
+});
+
+export type AdmissionApplicationInput = z.infer<typeof admissionApplicationSchema>;
+
+export const applicationUpdateSchema = z.object({
+  status: z.enum(APPLICATION_STATUSES),
+  assignedToId: optionalText(60),
+  note: optionalText(2000),
 });
 
 export const settingsSchema = z.object({

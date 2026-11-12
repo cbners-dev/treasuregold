@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
-import { getNews, getProgrammes } from "@/lib/content";
+import { getEvents, getNews, getProgrammes } from "@/lib/content";
 
 // Generated per request so new programmes and news posts appear without a rebuild.
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-  const [programmes, news] = await Promise.all([getProgrammes(), getNews()]);
+  const [programmes, news, events] = await Promise.all([getProgrammes(), getNews(), getEvents()]);
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -14,8 +14,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/academics`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
     { url: `${base}/admissions`, lastModified: now, changeFrequency: "weekly", priority: 0.95 },
+    { url: `${base}/apply`, lastModified: now, changeFrequency: "monthly", priority: 0.85 },
     { url: `${base}/life-at-school`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/news`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/events`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/contact`, lastModified: now, changeFrequency: "yearly", priority: 0.6 },
     { url: `${base}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
   ];
@@ -34,5 +36,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...staticRoutes, ...programmeRoutes, ...newsRoutes];
+  const eventRoutes: MetadataRoute.Sitemap = events.map((event) => ({
+    url: `${base}/events/${event.slug}`,
+    lastModified: event.updatedAt,
+    changeFrequency: "weekly",
+    priority: 0.55,
+  }));
+
+  return [...staticRoutes, ...programmeRoutes, ...newsRoutes, ...eventRoutes];
 }

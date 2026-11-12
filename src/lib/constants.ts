@@ -23,6 +23,7 @@ export type Capability =
   | "enquiries:read"
   | "enquiries:write"
   | "enquiries:export"
+  | "applications:delete"
   | "users:manage"
   | "audit:read"
   | "media:write";
@@ -39,6 +40,7 @@ const PERMISSIONS: Record<string, Capability[]> = {
     "enquiries:read",
     "enquiries:write",
     "enquiries:export",
+    "applications:delete",
     "users:manage",
     "audit:read",
     "media:write",
@@ -99,7 +101,62 @@ export const CONTACT_STATUS_LABELS: Record<string, string> = {
 
 export const CONTACT_METHODS = ["call", "whatsapp", "email"] as const;
 
+export const APPLICATION_STATUSES = [
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "SHORTLISTED",
+  "OFFERED",
+  "ACCEPTED",
+  "DECLINED",
+  "WITHDRAWN",
+  "SPAM",
+] as const;
+
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+export const APPLICATION_STATUS_LABELS: Record<string, string> = {
+  SUBMITTED: "Submitted",
+  UNDER_REVIEW: "Under review",
+  SHORTLISTED: "Shortlisted",
+  OFFERED: "Offer made",
+  ACCEPTED: "Accepted",
+  DECLINED: "Declined",
+  WITHDRAWN: "Withdrawn",
+  SPAM: "Spam",
+};
+
+export const APPLICATION_STATUS_STYLES: Record<string, string> = {
+  SUBMITTED: "bg-gold-100 text-gold-600",
+  UNDER_REVIEW: "bg-blue-50 text-blue-700",
+  SHORTLISTED: "bg-indigo-50 text-indigo-700",
+  OFFERED: "bg-amber-50 text-amber-700",
+  ACCEPTED: "bg-emerald-50 text-emerald-700",
+  DECLINED: "bg-rose-50 text-rose-700",
+  WITHDRAWN: "bg-slate-100 text-slate-600",
+  SPAM: "bg-rose-50 text-rose-700",
+};
+
+export const RELATIONSHIPS = ["Parent", "Guardian", "Other"] as const;
+
+export const CHILD_GENDERS = ["female", "male", "other"] as const;
+
+export const CHILD_GENDER_LABELS: Record<string, string> = {
+  female: "Female",
+  male: "Male",
+  other: "Other",
+};
+
 export const CONTENT_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
+
+export const EVENT_CATEGORIES = [
+  "School event",
+  "Academic",
+  "Sports",
+  "Cultural",
+  "Parents' meeting",
+  "Holiday",
+  "Other",
+] as const;
 
 export const GALLERY_CATEGORIES = [
   "Classroom Activities",

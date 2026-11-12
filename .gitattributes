@@ -1,0 +1,5 @@
+# Keep shell scripts and container files LF so Linux servers can run them.
+*.sh text eol=lf
+Dockerfile text eol=lf
+Caddyfile text eol=lf
+docker-compose.yml text eol=lf

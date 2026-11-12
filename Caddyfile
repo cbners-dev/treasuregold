@@ -1,0 +1,19 @@
+# Caddy terminates TLS automatically and proxies to the Next.js container.
+# Set DOMAIN in .env to the real hostname before `docker compose up -d`.
+{$DOMAIN:localhost} {
+	encode zstd gzip
+
+	reverse_proxy web:3000 {
+		# Preserve client IPs for rate limiting and audit logs.
+		header_up X-Real-IP {remote_host}
+	}
+
+	header {
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

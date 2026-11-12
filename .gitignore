@@ -33,11 +33,18 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.production.example
 
 # local database & uploads
 /prisma/*.db
 /prisma/*.db-journal
 /uploads/
+
+# generated for production builds (do not edit)
+/prisma/schema.postgres.prisma
+
+# local backups
+/backups/
 
 # vercel
 .vercel

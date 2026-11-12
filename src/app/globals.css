@@ -178,7 +178,7 @@
   }
 
   .nav-link {
-    @apply relative py-2 text-[0.86rem] font-semibold text-navy/80 transition-colors hover:text-navy;
+    @apply relative py-2 text-[0.8rem] font-semibold text-navy/80 transition-colors hover:text-navy xl:text-[0.86rem];
   }
 
   .nav-link::after {

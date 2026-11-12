@@ -28,7 +28,7 @@ export function AdmissionCta({
             alt=""
             width={220}
             height={220}
-            className="pointer-events-none absolute -bottom-10 right-4 hidden h-52 w-52 object-contain opacity-[0.08] sm:block"
+            className="pointer-events-none absolute -right-12 -top-14 hidden h-56 w-56 object-contain opacity-[0.07] sm:block"
           />
           <div className="relative grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7">

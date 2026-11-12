@@ -14,8 +14,10 @@ const explore = [
 
 const school = [
   { label: "News & Updates", href: "/news" },
+  { label: "Events & Calendar", href: "/events" },
   { label: "Contact Us", href: "/contact" },
   { label: "Admission Enquiry", href: "/admissions#enquiry" },
+  { label: "Apply Online", href: "/apply" },
   { label: "Privacy Policy", href: "/privacy" },
 ];
 

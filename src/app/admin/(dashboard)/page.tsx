@@ -2,6 +2,8 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
+  CalendarDays,
+  ClipboardList,
   FileText,
   GraduationCap,
   ImageIcon,
@@ -25,13 +27,16 @@ export default async function AdminDashboardPage({
 }) {
   const [{ denied }, user] = await Promise.all([searchParams, requireUser()]);
 
-  const [newEnquiries, totalEnquiries, publishedNews, galleryCount, programmeCount, recentEnquiries, recentAudit] =
+  const [newEnquiries, totalEnquiries, newApplications, totalApplications, publishedNews, galleryCount, programmeCount, upcomingEvents, recentEnquiries, recentAudit] =
     await Promise.all([
       prisma.admissionEnquiry.count({ where: { status: "NEW" } }),
       prisma.admissionEnquiry.count(),
+      prisma.admissionApplication.count({ where: { status: "SUBMITTED" } }),
+      prisma.admissionApplication.count(),
       prisma.newsPost.count({ where: { status: "PUBLISHED" } }),
       prisma.galleryImage.count({ where: { published: true } }),
       prisma.programme.count({ where: { status: "PUBLISHED" } }),
+      prisma.event.count({ where: { status: "PUBLISHED", startsAt: { gte: new Date() } } }),
       can(user.role, "enquiries:read")
         ? prisma.admissionEnquiry.findMany({ orderBy: { createdAt: "desc" }, take: 5 })
         : Promise.resolve([]),
@@ -46,12 +51,28 @@ export default async function AdminDashboardPage({
 
   const stats = [
     {
+      label: "New applications",
+      value: newApplications,
+      helper: `${totalApplications} total`,
+      href: "/admin/applications?status=SUBMITTED",
+      icon: ClipboardList,
+      accent: "bg-indigo-50 text-indigo-700",
+    },
+    {
       label: "New enquiries",
       value: newEnquiries,
       helper: `${totalEnquiries} total`,
       href: "/admin/enquiries?status=NEW",
       icon: Inbox,
       accent: "bg-gold text-navy",
+    },
+    {
+      label: "Upcoming events",
+      value: upcomingEvents,
+      helper: "Published dates",
+      href: "/admin/events",
+      icon: CalendarDays,
+      accent: "bg-emerald-50 text-emerald-700",
     },
     {
       label: "Published updates",
@@ -67,7 +88,7 @@ export default async function AdminDashboardPage({
       helper: "Visible publicly",
       href: "/admin/gallery",
       icon: ImageIcon,
-      accent: "bg-emerald-50 text-emerald-700",
+      accent: "bg-blue-50 text-blue-700",
     },
     {
       label: "Programmes",
@@ -75,13 +96,14 @@ export default async function AdminDashboardPage({
       helper: "Published stages",
       href: "/admin/programmes",
       icon: GraduationCap,
-      accent: "bg-blue-50 text-blue-700",
+      accent: "bg-cream text-gold-600",
     },
   ];
 
   const quickActions = [
     { label: "Edit home page", href: "/admin/pages/home", icon: FileText, capability: "content:write" as const },
     { label: "Publish an update", href: "/admin/news/new", icon: Newspaper, capability: "news:write" as const },
+    { label: "Add an event", href: "/admin/events/new", icon: CalendarDays, capability: "content:write" as const },
     { label: "Add a gallery photo", href: "/admin/gallery/new", icon: ImageIcon, capability: "gallery:write" as const },
     { label: "Set an announcement", href: "/admin/announcements", icon: Megaphone, capability: "announcements:write" as const },
   ].filter((action) => can(user.role, action.capability));
@@ -115,7 +137,7 @@ export default async function AdminDashboardPage({
         <h2 id="stats-heading" className="sr-only">
           School website statistics
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {stats.map((stat) => (
             <Link
               key={stat.label}

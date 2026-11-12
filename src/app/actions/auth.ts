@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { clearSession, establishSession, getCurrentUser, verifyPassword } from "@/lib/auth";
 import { loginSchema } from "@/lib/validation";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, clearRateLimit, rateLimit } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import type { FormState } from "@/lib/form-state";
 
@@ -54,6 +54,8 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   }
 
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  clearRateLimit(`login-ip:${ip}`);
+  clearRateLimit(`login-account:${email}`);
   await establishSession({ id: user.id, email: user.email, name: user.name, role: user.role });
   await logAudit({
     actorId: user.id,

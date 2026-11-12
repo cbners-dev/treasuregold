@@ -39,6 +39,8 @@ The public site presents the school honestly and beautifully. The private admin 
 | About | `/about` | Overview, vision, mission, core values, approach to learning |
 | Academics | `/academics` | All three stages with individual programme pages at `/academics/[slug]` |
 | Admissions | `/admissions` | Enquiry process, stages, FAQs, validated admission form, direct contact options |
+| Apply online | `/apply` | Full admission application with parent/child details, reference number and optional document uploads |
+| Events | `/events` | Upcoming and past school events, event detail pages and "add to calendar" downloads |
 | Life at School | `/life-at-school` | Photo gallery with category filters and an accessible lightbox |
 | News | `/news` | Published updates with article pages, share links and related posts |
 | Contact | `/contact` | Contact cards, validated message form, optional map, privacy note |
@@ -60,7 +62,9 @@ Also included:
 - Secure email/password sign-in (JWT in an httpOnly cookie, bcrypt password hashes)
 - Dashboard with enquiry, news, gallery and programme statistics plus recent activity
 - Admission enquiry inbox: search, filter, paginate, assign, update status, add internal notes, export CSV
+- Online application pipeline: full family details, private document downloads, statuses from Submitted through Offered/Accepted, internal notes and CSV export
 - Contact message inbox
+- Event manager with draft/publish states, dates, venues and automatic calendar downloads
 - Page content editor with repeatable section items (add, edit, reorder, hide, delete)
 - Programme manager with SEO fields and its own public page
 - News editor with drafts, scheduling, categories and a plain-text article renderer
@@ -171,11 +175,12 @@ npm run build
 | `ADMIN_NAME` | No | Display name for the first seeded admin |
 | `ADMIN_EMAIL` | No | Email for the first seeded admin |
 | `ADMIN_PASSWORD` | No | Password for the first seeded admin (minimum 10 characters) |
-| `UPLOAD_DIR` | No | Local folder for uploaded images (default `./uploads`) |
+| `UPLOAD_DIR` | No | Local folder for uploaded images and documents (default `./uploads`) |
 | `MAX_UPLOAD_MB` | No | Maximum upload size per image (default `5`) |
-| `RESEND_API_KEY` | No | Enables email notification for new admission enquiries |
+| `MAX_APPLICATION_FILE_MB` | No | Maximum size per application document (default `4`, three files per application) |
+| `RESEND_API_KEY` | No | Enables email notifications for new enquiries and applications |
 | `EMAIL_FROM` | No | Verified sender for notification email |
-| `SCHOOL_NOTIFY_EMAIL` | No | Recipient for new-enquiry notifications |
+| `SCHOOL_NOTIFY_EMAIL` | No | Recipient for new-enquiry and new-application notifications |
 
 ---
 
@@ -185,11 +190,14 @@ npm run build
 | --- | --- |
 | `npm run dev` | Start the development server |
 | `npm run build` | Generate the Prisma client and build for production |
+| `npm run build:prod` | Generate the **PostgreSQL** Prisma client and build (used by Docker) |
 | `npm start` | Start the production server |
 | `npm run lint` | Run Next.js / ESLint checks |
 | `npm run typecheck` | Run the TypeScript compiler with no emit |
-| `npm run db:push` | Sync the Prisma schema to the database (no migration history) |
-| `npm run db:generate` | Regenerate the Prisma client |
+| `npm run db:push` | Sync the Prisma schema to the local SQLite database (no migration history) |
+| `npm run db:generate` | Regenerate the local (SQLite) Prisma client |
+| `npm run db:generate:pg` | Generate the PostgreSQL schema copy and client |
+| `npm run db:migrate:pg` | Apply PostgreSQL migrations (used by the Docker `migrate` container) |
 | `npm run db:seed` | Seed pages, programmes, gallery, settings and the first admin |
 | `npm run setup` | Install, generate, push and seed in one command |
 
@@ -205,7 +213,24 @@ Go to `/admin/login`. Sessions last `SESSION_HOURS` and use a signed, httpOnly c
 
 ### Dashboard
 
-Shows new and total enquiries, published updates, visible gallery photos, published programmes, common tasks, recent enquiries and recent activity (for users allowed to see them).
+Shows new applications, new and total enquiries, upcoming events, published updates, visible gallery photos, published programmes, common tasks, recent enquiries and recent activity (for users allowed to see them).
+
+### Online applications
+
+- Applications arrive from `/apply` with a unique reference (e.g. `TGA-2026-7K2M9Q`)
+- Search by reference, parent, phone, email or child's name; filter by status and programme
+- Uploaded birth certificates and report cards are stored privately and can only be downloaded by signed-in staff; downloads are audited
+- Update status (Submitted → Under review → Shortlisted → Offered → Accepted / Declined / Withdrawn), assign a staff member and add internal notes
+- Export a filtered CSV; deleting an application and its files is restricted to super admins
+- Applications are never published and no public status lookup is exposed
+
+### Events
+
+- Draft, publish or archive events with start/end times, venue, category, image and optional "all day" flag
+- Published events appear at `/events` (upcoming and past tabs) and, when upcoming, on the home page
+- Each event page offers an `.ics` calendar download for parents
+- The home-page events section stays hidden until at least one upcoming event is published
+- Event detail pages include `Event` structured data for search engines
 
 ### Admission enquiries
 
@@ -283,11 +308,12 @@ Every privileged action is recorded with the staff member, action, entity and sa
 | Capability | Super Admin | Content Editor | Admissions Staff |
 | --- | :---: | :---: | :---: |
 | View and edit page content | ✅ | ✅ | — |
-| Manage programmes, news, gallery, announcements | ✅ | ✅ | — |
+| Manage programmes, news, events, gallery, announcements | ✅ | ✅ | — |
 | Manage media library | ✅ | ✅ | — |
-| View enquiries and messages | ✅ | ✅ | ✅ |
-| Update enquiries / notes | ✅ | — | ✅ |
-| Export enquiries | ✅ | — | ✅ |
+| View enquiries, applications and messages | ✅ | ✅ | ✅ |
+| Update enquiries / applications / notes | ✅ | — | ✅ |
+| Export enquiries and applications | ✅ | — | ✅ |
+| Delete applications and their documents | ✅ | — | — |
 | Change school settings | ✅ | — | — |
 | Manage staff accounts | ✅ | — | — |
 | Read audit log | ✅ | — | — |
@@ -323,10 +349,12 @@ Prisma models in `prisma/schema.prisma`:
 - `Page` → `PageSection` → `SectionItem` — editable page content
 - `Programme` — academic stages
 - `NewsPost` — articles with draft/published/archived status
+- `Event` — school diary entries with dates, venue and publish status
 - `GalleryImage` — gallery entries, optionally linked to a `MediaAsset`
 - `MediaAsset` — uploaded file metadata
 - `Announcement` — site-wide banner
 - `AdmissionEnquiry` → `EnquiryNote` — private admission pipeline
+- `AdmissionApplication` → `ApplicationDocument`, `ApplicationNote` — full online applications and private uploads
 - `ContactMessage` — private contact inbox
 - `SchoolSettings` — single row (`id = "default"`)
 - `AuditLog` — append-only activity trail
@@ -346,66 +374,49 @@ Before launch, choose one:
 
 Uploaded files are not virus-scanned. Only staff with media permissions can upload, and accepted types are limited to common image formats.
 
+Online-application documents use the same `UPLOAD_DIR` but live under `applications/<application-id>/` and are never added to the media library. They are served by an authenticated admin route, not by `/media/[id]`, and are deleted with the application.
+
 ---
 
 ## Email notifications
 
-Enquiries are always saved to the database and visible in the dashboard, even without email.
+Enquiries and applications are always saved to the database and visible in the dashboard, even without email.
 
-If `RESEND_API_KEY` is set, `src/lib/email.ts` sends a short notification to `SCHOOL_NOTIFY_EMAIL` when a genuine enquiry arrives. Email failure never blocks the enquiry from being stored. Configure a verified sender in `EMAIL_FROM`.
+If `RESEND_API_KEY` is set, `src/lib/email.ts` sends a short notification to `SCHOOL_NOTIFY_EMAIL` when a genuine enquiry or application arrives. Email failure never blocks the record from being stored. Application emails include the reference number but never attach the uploaded documents. Configure a verified sender in `EMAIL_FROM`.
 
 ---
 
 ## Going to production
 
-### 1. Switch the database to PostgreSQL
+The recommended deployment is a single Linux VPS running Docker Compose with PostgreSQL and Caddy for automatic HTTPS. Full step-by-step instructions are in **[DEPLOYMENT.md](DEPLOYMENT.md)**.
 
-1. Create a managed PostgreSQL database.
-2. In `prisma/schema.prisma`, change:
-   ```prisma
-   datasource db {
-     provider = "postgresql"
-     url      = env("DATABASE_URL")
-   }
-   ```
-3. Set `DATABASE_URL` to the production connection string.
-4. Generate and apply migrations:
-   ```bash
-   npx prisma migrate dev --name init   # locally, to create the migration
-   npx prisma migrate deploy            # in production
-   npm run db:seed                      # first deploy only
-   ```
-
-`prisma db push` is convenient locally but does not keep migration history. Use migrations for production.
-
-### 2. Set production environment variables
-
-At minimum: `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL` (your real HTTPS origin), `AUTH_SECRET`, `UPLOAD_DIR` (or object storage configuration), `MAX_UPLOAD_MB`.
-
-Do not reuse the development `AUTH_SECRET` or the seeded admin password.
-
-### 3. Build and run
+Short version:
 
 ```bash
-npm ci
-npm run build
-npm start
+cp .env.production.example .env   # fill in domain, secrets and admin account
+docker compose build
+docker compose run --rm seed      # applies migrations, then seeds content and the first admin
+docker compose up -d              # starts the site and HTTPS
 ```
 
-`npm run build` runs `prisma generate` first, so the client always matches the schema.
+How it works:
 
-### 4. Serve over HTTPS
+- `prisma/schema.prisma` stays on SQLite for local development.
+- `npm run build:prod` generates `prisma/schema.postgres.prisma` and a PostgreSQL Prisma client, so production builds never touch the laptop database.
+- `prisma/migrations/` contains the PostgreSQL migration history; the `migrate` container applies it on every deploy.
+- Uploaded images and application documents live in the `uploads` volume, outside the build output.
+- `src/lib/env.ts` refuses to start production with a missing `DATABASE_URL` or a weak/missing `AUTH_SECRET`.
 
-Use a reverse proxy or hosting platform with TLS. The CSP only adds `upgrade-insecure-requests` in production. HSTS is already sent.
+`prisma db push` is convenient locally but does not keep migration history. Production always uses migrations.
 
-### 5. Post-launch checks
+### Post-launch checks
 
 - Sign in and change the seeded admin password
 - Replace the temporary crest in School settings
 - Confirm phones, WhatsApp number and address
-- Add only school-approved photographs and news
-- Test the admission and contact forms end to end
-- Confirm a real enquiry appears in the dashboard and (if configured) by email
+- Add only school-approved photographs, news and events
+- Test the enquiry, application (with documents) and contact forms end to end
+- Confirm a real application appears in the dashboard, its documents download, and (if configured) the email arrives
 - Check the site on a phone, with a keyboard, and with reduced motion enabled
 - Submit the sitemap in Google Search Console
 - Review the privacy policy with the school
@@ -416,8 +427,9 @@ Use a reverse proxy or hosting platform with TLS. The CSP only adds `upgrade-ins
 
 Back up **both** the database and uploaded media:
 
+- **Docker deployment:** run `bash scripts/backup.sh` (database dump + uploads archive), schedule it with cron, and copy the files off-site.
 - **SQLite:** copy `prisma/dev.db` while the app is stopped, or use `sqlite3 dev.db ".backup backup.db"`.
-- **PostgreSQL:** use your provider's automated backups or `pg_dump`.
+- **PostgreSQL directly:** use your provider's automated backups or `pg_dump`.
 - **Media:** snapshot the `UPLOAD_DIR` volume (or rely on object-storage versioning).
 - Keep several generations, store at least one copy off-site, and test restoring.
 
@@ -431,6 +443,7 @@ Back up **both** the database and uploaded media:
 - Next.js Server Actions provide built-in CSRF protections for same-origin form submissions.
 - Public forms use Zod validation, a honeypot field and IP-based rate limiting.
 - Uploads are limited by size and verified by file signature; they are stored outside `public/`.
+- Application documents are stored outside `public/`, restricted to admissions staff and served only through an authenticated route; every download is audited.
 - Admin routes send `X-Robots-Tag: noindex` and are protected by middleware plus server-side checks.
 - Security headers include CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and HSTS.
 - The audit log excludes sensitive parent and message data.
@@ -445,12 +458,12 @@ Rate limiting is held in process memory. It resets on restart and is not shared 
 ## Accessibility and SEO
 
 - Semantic landmarks, a skip link, visible focus styles and labelled form fields
-- Keyboard-operable gallery lightbox, mobile menu and FAQ accordions
+- Keyboard-operable gallery lightbox, mobile menu, application form and FAQ accordions
 - `prefers-reduced-motion` respected globally
 - Descriptive alt text is required for gallery entries and encouraged everywhere else
-- Per-page and per-programme/article SEO titles and descriptions
-- Dynamic `sitemap.xml` and `robots.txt`
-- Canonical URLs, Open Graph metadata and `School` JSON-LD
+- Per-page, per-programme, per-article and per-event SEO titles and descriptions
+- Dynamic `sitemap.xml` and `robots.txt` including events and the application page
+- Canonical URLs, Open Graph metadata plus `School` and `Event` JSON-LD
 - Admin pages are excluded from indexing
 
 ---
@@ -458,11 +471,13 @@ Rate limiting is held in process memory. It resets on restart and is not shared 
 ## Known limitations
 
 - The crest is a low-resolution crop of the admission flyer and should be replaced.
+- The bundled photographs are small flyer crops (~321 px wide). They look acceptable at card size but the school should supply full-resolution originals before launch.
 - No automated test suite is included; verification is typecheck, lint, build and manual form testing.
-- Uploads are stored on local disk by default; production needs a persistent volume or object storage.
-- Sign-in rate limiting is in-memory (see above).
-- No payment processing — admission enquiries are a conversation, not an online application.
+- Uploads are stored on local disk; the Docker deployment mounts a persistent volume. Object storage would be needed for multiple app instances.
+- Sign-in and public-form rate limiting is in-memory (see above).
+- No payment processing — applications are a conversation, not a paid transaction.
 - No newsletter, parent portal or results checker was requested or invented.
+- Application documents are stored and access-controlled, but not virus-scanned. Staff should open them with normal caution.
 - The optional map appears only after the school supplies a Google Maps embed URL.
 
 ---
@@ -472,12 +487,14 @@ Rate limiting is held in process memory. It resets on restart and is not shared 
 | Problem | Likely cause / fix |
 | --- | --- |
 | `@prisma/client did not initialize yet` | Run `npm run db:generate` |
-| `The table ... does not exist` | Run `npm run db:push` (local) or `npx prisma migrate deploy` (production) |
+| `The table ... does not exist` | Run `npm run db:push` (local) or `npm run db:migrate:pg` / the Docker `migrate` container (production) |
 | Admin login fails | Confirm the seeded email/password, or re-run `npm run db:seed` only if the account was never created. Re-seeding does not reset an existing password |
-| Upload fails | Check `MAX_UPLOAD_MB`, the file type, and that `UPLOAD_DIR` exists and is writable |
+| Upload fails | Check `MAX_UPLOAD_MB` / `MAX_APPLICATION_FILE_MB`, the file type, and that `UPLOAD_DIR` exists and is writable |
+| Application document fails | Check the total is under 10 MB, each file under 4 MB, and the type is PDF/JPEG/PNG/WebP |
 | Image URL 404s | Confirm the `MediaAsset` row exists and the file is still in `UPLOAD_DIR` |
 | Changes do not appear | Public pages are dynamic, but confirm the section/entity is visible and published; then refresh |
-| Build fails on Prisma | Ensure `npm run build` (which runs `prisma generate`) is used, and that `DATABASE_URL` is set |
+| Build fails on Prisma | Ensure `npm run build` (local) or `npm run build:prod` (Docker) is used, and that `DATABASE_URL` is set |
+| Docker site shows 502 | Check `docker compose logs web`; production refuses to start with missing `DATABASE_URL` or `AUTH_SECRET` |
 
 ---
 
@@ -485,17 +502,26 @@ Rate limiting is held in process memory. It resets on restart and is not shared 
 
 ```text
 prisma/
-  schema.prisma        Provider-portable data model
+  schema.prisma        Provider-portable data model (SQLite for local dev)
+  migrations/          PostgreSQL migration history used by Docker
   seed.mjs             Idempotent content + admin seed
+scripts/
+  build-postgres-schema.mjs   Derives prisma/schema.postgres.prisma for production
+  backup.sh                   Database + uploads backup for the Docker deployment
+Dockerfile             Multi-stage web / migrator images
+docker-compose.yml     web + PostgreSQL + Caddy + one-shot migrate
+Caddyfile              Automatic HTTPS reverse proxy
+DEPLOYMENT.md          VPS deployment, updates, backups and restore
 public/images/         Authentic crops from the school admission flyer
 src/
   app/
-    (site)/            Public pages
+    (site)/            Public pages (including /apply and /events)
     admin/             Protected dashboard
-    actions/           Server actions (public, auth, content, settings, ops)
+    actions/           Server actions (public, auth, content, events, applications, settings, ops)
+    api/health/        Docker readiness probe
     media/[id]/        Controlled image serving
   components/          Public and admin UI
-  lib/                 Auth, content, validation, media, audit, utilities
+  lib/                 Auth, content, validation, media, applications, audit, utilities
 uploads/               Local uploads (gitignored)
 ```
 

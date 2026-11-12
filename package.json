@@ -5,12 +5,15 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
+    "build:prod": "node scripts/build-postgres-schema.mjs && prisma generate --schema prisma/schema.postgres.prisma && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:seed": "node --env-file-if-exists=.env prisma/seed.mjs",
+    "db:generate:pg": "node scripts/build-postgres-schema.mjs && prisma generate --schema prisma/schema.postgres.prisma",
+    "db:migrate:pg": "prisma migrate deploy --schema prisma/schema.postgres.prisma",
     "setup": "npm install && prisma generate && prisma db push && node --env-file-if-exists=.env prisma/seed.mjs"
   },
   "dependencies": {

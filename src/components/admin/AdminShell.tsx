@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  CalendarDays,
+  ClipboardList,
   ExternalLink,
   FileText,
   GraduationCap,
@@ -36,6 +38,7 @@ const NAV: NavGroup[] = [
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
       { href: "/admin/enquiries", label: "Admission enquiries", icon: Inbox, capability: "enquiries:read" },
+      { href: "/admin/applications", label: "Online applications", icon: ClipboardList, capability: "enquiries:read" },
       { href: "/admin/messages", label: "Messages", icon: Mail, capability: "content:read" },
     ],
   },
@@ -45,6 +48,7 @@ const NAV: NavGroup[] = [
       { href: "/admin/pages", label: "Page content", icon: FileText, capability: "content:read" },
       { href: "/admin/programmes", label: "Programmes", icon: GraduationCap, capability: "programmes:write" },
       { href: "/admin/news", label: "News & updates", icon: Newspaper, capability: "news:write" },
+      { href: "/admin/events", label: "Events & calendar", icon: CalendarDays, capability: "content:write" },
       { href: "/admin/gallery", label: "Gallery", icon: Images, capability: "gallery:write" },
       { href: "/admin/media", label: "Media library", icon: ImageIcon, capability: "media:write" },
       { href: "/admin/announcements", label: "Announcements", icon: Megaphone, capability: "announcements:write" },
@@ -63,10 +67,12 @@ const NAV: NavGroup[] = [
 const TITLES: Record<string, string> = {
   admin: "Dashboard",
   enquiries: "Admission enquiries",
+  applications: "Online applications",
   messages: "Messages",
   pages: "Page content",
   programmes: "Programmes",
   news: "News & updates",
+  events: "Events & calendar",
   gallery: "Gallery",
   media: "Media library",
   announcements: "Announcements",

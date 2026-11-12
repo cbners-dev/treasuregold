@@ -32,6 +32,7 @@ const NAV = [
   { label: "Admissions", href: "/admissions" },
   { label: "Life at School", href: "/life-at-school" },
   { label: "News", href: "/news" },
+  { label: "Events", href: "/events" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -148,21 +149,21 @@ export function Header({
                 />
               </span>
               <span className="min-w-0">
-                <span className="block truncate font-display text-[1.05rem] font-bold leading-tight text-navy sm:text-xl">
+                <span className="block truncate font-display text-[1.02rem] font-bold leading-tight text-navy sm:text-xl">
                   {settings.schoolName}
                 </span>
-                <span className="block truncate text-[0.6rem] font-bold uppercase tracking-[0.16em] text-muted sm:text-[0.65rem]">
+                <span className="block truncate text-[0.6rem] font-bold uppercase tracking-[0.16em] text-muted sm:text-[0.65rem] lg:hidden xl:block">
                   {settings.motto}
                 </span>
               </span>
             </Link>
 
-            <div className="hidden items-center gap-5 lg:flex xl:gap-6">
+            <div className="hidden items-center gap-4 lg:flex xl:gap-6">
               {NAV.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="nav-link"
+                  className="nav-link whitespace-nowrap"
                   data-active={isActive(pathname, item.href)}
                   aria-current={isActive(pathname, item.href) ? "page" : undefined}
                 >
@@ -172,7 +173,10 @@ export function Header({
             </div>
 
             <div className="flex items-center gap-2">
-              <Link href="/admissions" className="btn-primary btn-sm hidden sm:inline-flex lg:inline-flex">
+              <Link href="/apply" className="btn-primary btn-sm hidden lg:inline-flex xl:hidden">
+                Apply
+              </Link>
+              <Link href="/admissions" className="btn-primary btn-sm hidden xl:inline-flex">
                 Enquire About Admission
               </Link>
               <button

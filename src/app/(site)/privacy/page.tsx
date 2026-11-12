@@ -50,16 +50,19 @@ export default async function PrivacyPage() {
                   `Treasure-Gold Academy respects the privacy of parents, guardians and pupils who use this website.
 
 ## Information we collect
-We collect the information you choose to provide through our admission enquiry and contact forms: your name, phone number, optional email address, optional child's first name, programme of interest and any message you write. We also record when you gave consent to be contacted.
+We collect the information you choose to provide through our admission enquiry, online application and contact forms: your name, phone number, optional email address, your child's name, date of birth, gender, current or previous school, programme of interest and any health or other notes you choose to share. If you apply online, you may also upload a birth certificate, report card or other supporting document. We also record when you gave consent to be contacted.
+
+## Documents you upload
+Supporting documents are stored privately on the school's server. Only authorised admissions staff can open them, and every download is recorded. We do not publish them or share them with third parties.
 
 ## Why we collect it
-We use this information only to respond to your enquiry, explain admission options, arrange a visit or continue a conversation you started with the school.
+We use this information only to respond to your enquiry, process your child's application, confirm admission requirements, arrange a visit or continue a conversation you started with the school.
 
 ## Who can see it
-Enquiries are stored securely and are available only to authorised school staff who need them to respond. They are never published on the website or sold to third parties.
+Enquiries, applications and uploaded documents are stored securely and are available only to authorised school staff who need them. They are never published on the website or sold to third parties.
 
 ## How long we keep it
-The school retains enquiries for as long as needed to handle the admission conversation and for a reasonable period afterwards. You may ask the school to delete your enquiry at any time.
+The school retains enquiries and applications for as long as needed to handle the admission conversation or application and for a reasonable period afterwards. You may ask the school to delete your enquiry, application or documents at any time.
 
 ## Your choices
 You can ask us to correct or delete the information you submitted by calling the school. If a photograph of your child appears on this website and you would like it removed, contact the school and we will act promptly.

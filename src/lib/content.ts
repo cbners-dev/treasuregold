@@ -142,6 +142,28 @@ export async function getNewsBySlug(slug: string) {
   });
 }
 
+export async function getEvents(
+  options: { includeUnpublished?: boolean; limit?: number; from?: "upcoming" | "past" | "all" } = {}
+) {
+  const now = new Date();
+  const from = options.from ?? "all";
+  const dateFilter =
+    from === "upcoming" ? { startsAt: { gte: now } } : from === "past" ? { startsAt: { lt: now } } : {};
+  return prisma.event.findMany({
+    where: {
+      ...(options.includeUnpublished ? {} : { status: "PUBLISHED" }),
+      ...dateFilter,
+    },
+    // Featured events are pinned to the top of the upcoming list.
+    orderBy: from === "past" ? { startsAt: "desc" } : [{ featured: "desc" }, { startsAt: "asc" }],
+    take: options.limit,
+  });
+}
+
+export async function getEventBySlug(slug: string) {
+  return prisma.event.findFirst({ where: { slug, status: "PUBLISHED" } });
+}
+
 export async function getProgrammeOptions(): Promise<string[]> {
   try {
     const programmes = await prisma.programme.findMany({

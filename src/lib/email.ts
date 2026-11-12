@@ -52,3 +52,51 @@ export async function sendEnquiryNotification(enquiry: EnquiryEmail): Promise<bo
     return false;
   }
 }
+
+export async function sendApplicationNotification(application: {
+  reference: string;
+  parentName: string;
+  phone: string;
+  childName: string;
+  programmeOfInterest: string;
+  documents: number;
+}): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const to = process.env.SCHOOL_NOTIFY_EMAIL;
+  const from = process.env.EMAIL_FROM;
+
+  if (!apiKey || !to || !from) return false;
+
+  const lines = [
+    "New online admission application from the Treasure-Gold Academy website.",
+    "",
+    `Reference: ${application.reference}`,
+    `Parent/guardian: ${application.parentName}`,
+    `Phone: ${application.phone}`,
+    `Child: ${application.childName}`,
+    `Programme: ${application.programmeOfInterest}`,
+    `Supporting documents: ${application.documents}`,
+    "",
+    "Sign in to the admin dashboard to review the application and its documents.",
+  ];
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [to],
+        subject: `New admission application — ${application.reference}`,
+        text: lines.join("\n"),
+      }),
+    });
+    return response.ok;
+  } catch (error) {
+    console.error("Application notification email failed", error);
+    return false;
+  }
+}

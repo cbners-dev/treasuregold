@@ -47,12 +47,12 @@ export default async function AdmissionsPage({ searchParams }: Props) {
         breadcrumb="Admissions"
       >
         <div className="flex flex-wrap gap-3">
-          <Link href="#enquiry" className="btn-primary">
-            Make an enquiry <ArrowRight className="h-4 w-4" />
+          <Link href="/apply" className="btn-primary">
+            Apply online <ArrowRight className="h-4 w-4" />
           </Link>
-          <a href={telHref(settings.phonePrimary)} className="btn-ghost-light">
-            <Phone className="h-4 w-4" /> Call the school
-          </a>
+          <Link href="#enquiry" className="btn-ghost-light">
+            Make an enquiry
+          </Link>
         </div>
       </PageHero>
 
@@ -220,6 +220,37 @@ export default async function AdmissionsPage({ searchParams }: Props) {
               </Reveal>
             </aside>
           </div>
+        </div>
+      </section>
+
+      {/* Online application */}
+      <section id="apply" className="section-tight scroll-mt-28 bg-cream-100">
+        <div className="container-x">
+          <Reveal className="relative overflow-hidden rounded-[2rem] bg-navy px-6 py-8 text-white sm:px-10 sm:py-10">
+            <div className="pointer-events-none absolute inset-0 bg-grid-gold opacity-20" aria-hidden="true" />
+            <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+              <div className="max-w-2xl">
+                <p className="inline-flex items-center gap-2.5 text-[0.68rem] font-bold uppercase tracking-[0.22em] text-gold">
+                  <span className="h-px w-8 bg-gold" /> Ready to apply?
+                </p>
+                <h2 className="mt-3 font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
+                  Complete the full online application
+                </h2>
+                <p className="mt-2 text-sm leading-7 text-white/65">
+                  If you already know the class you want, apply online in one sitting. You can upload the birth
+                  certificate and last report card, and you will receive a reference number to keep.
+                </p>
+              </div>
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row lg:flex-col">
+                <Link href="/apply" className="btn-primary shrink-0">
+                  Apply online <ArrowRight className="h-4 w-4" />
+                </Link>
+                <a href={telHref(settings.phonePrimary)} className="btn-ghost-light shrink-0">
+                  <Phone className="h-4 w-4" /> Ask first
+                </a>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 

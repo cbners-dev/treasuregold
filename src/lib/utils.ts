@@ -53,6 +53,51 @@ export function formatDateTime(date: Date | string | null | undefined): string {
   }).format(d);
 }
 
+/* ------------------------------- Events ---------------------------------- */
+
+export function eventDay(date: Date | string): { day: string; month: string; weekday: string } {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return {
+    day: new Intl.DateTimeFormat("en-NG", { day: "2-digit" }).format(d),
+    month: new Intl.DateTimeFormat("en-NG", { month: "short" }).format(d).toUpperCase(),
+    weekday: new Intl.DateTimeFormat("en-NG", { weekday: "short" }).format(d),
+  };
+}
+
+export function formatEventDate(date: Date | string | null | undefined): string {
+  if (!date) return "—";
+  const d = typeof date === "string" ? new Date(date) : date;
+  return new Intl.DateTimeFormat("en-NG", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(d);
+}
+
+export function formatEventTime(date: Date | string | null | undefined): string {
+  if (!date) return "";
+  const d = typeof date === "string" ? new Date(date) : date;
+  return new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit" }).format(d);
+}
+
+export function formatEventRange(startsAt: Date | string, endsAt: Date | string | null | undefined, allDay = false): string {
+  if (allDay) return "All day";
+  const start = formatEventTime(startsAt);
+  if (!endsAt) return start;
+  const end = formatEventTime(endsAt);
+  return `${start} – ${end}`;
+}
+
+/** Format a Date for an <input type="datetime-local"> in the server's time zone. */
+export function toDateTimeLocalValue(date: Date | string | null | undefined): string {
+  if (!date) return "";
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 /** Split plain-text body into paragraphs on blank lines. */
 export function toParagraphs(body: string | null | undefined): string[] {
   if (!body) return [];

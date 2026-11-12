@@ -27,10 +27,12 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  enquiriesAssigned AdmissionEnquiry[] @relation("AssignedTo")
-  notes             EnquiryNote[]
-  mediaUploaded     MediaAsset[]
-  auditLogs         AuditLog[]
+  enquiriesAssigned    AdmissionEnquiry[]     @relation("AssignedTo")
+  notes                EnquiryNote[]
+  applicationsAssigned AdmissionApplication[] @relation("ApplicationsAssignedTo")
+  applicationNotes     ApplicationNote[]
+  mediaUploaded        MediaAsset[]
+  auditLogs            AuditLog[]
 }
 
 model Page {
@@ -171,6 +173,28 @@ model Announcement {
   updatedAt DateTime  @updatedAt
 }
 
+model Event {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  summary     String?
+  description String?
+  location    String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  allDay      Boolean   @default(false)
+  imageUrl    String?
+  imageAlt    String?
+  category    String?
+  status      String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  featured    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([startsAt])
+  @@index([status])
+}
+
 model AdmissionEnquiry {
   id                     String   @id @default(cuid())
   parentName             String
@@ -204,6 +228,64 @@ model EnquiryNote {
   createdAt DateTime         @default(now())
 
   @@index([enquiryId])
+}
+
+// A full online application. Distinct from a quick admission enquiry: it
+// carries child details, optional supporting documents and an offer pipeline.
+model AdmissionApplication {
+  id                     String    @id @default(cuid())
+  reference              String    @unique
+  parentName             String
+  relationship           String    @default("Parent") // Parent | Guardian | Other
+  phone                  String
+  email                  String?
+  preferredContactMethod String    @default("call") // call | whatsapp | email
+  childName              String
+  childDateOfBirth       DateTime?
+  childGender            String? // female | male | other
+  programmeOfInterest    String
+  previousSchool         String?
+  currentClass           String?
+  medicalNotes           String?
+  additionalNotes        String?
+  status                 String    @default("SUBMITTED") // SUBMITTED | UNDER_REVIEW | SHORTLISTED | OFFERED | ACCEPTED | DECLINED | WITHDRAWN | SPAM
+  assignedToId           String?
+  assignedTo             User?     @relation("ApplicationsAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  consentAt              DateTime  @default(now())
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  documents ApplicationDocument[]
+  notes     ApplicationNote[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ApplicationDocument {
+  id               String               @id @default(cuid())
+  applicationId    String
+  application      AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  storageKey       String
+  originalFilename String
+  mimeType         String
+  fileSize         Int
+  label            String               @default("Supporting document")
+  createdAt        DateTime             @default(now())
+
+  @@index([applicationId])
+}
+
+model ApplicationNote {
+  id            String               @id @default(cuid())
+  applicationId String
+  application   AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  authorId      String
+  author        User                 @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  note          String
+  createdAt     DateTime             @default(now())
+
+  @@index([applicationId])
 }
 
 model ContactMessage {

@@ -38,6 +38,12 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Standalone output is only needed for the Docker image; local `next start`
+  // keeps the standard build layout.
+  output: process.env.DOCKER_BUILD === "1" ? "standalone" : undefined,
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/.prisma/client/**/*"],
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
@@ -47,7 +53,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      bodySizeLimit: "8mb",
+      // Three application documents at 4 MB each, plus form fields.
+      bodySizeLimit: "14mb",
     },
   },
   async headers() {

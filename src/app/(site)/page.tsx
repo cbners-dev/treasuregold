@@ -8,8 +8,10 @@ import { SectionHeading } from "@/components/sections/SectionHeading";
 import { AdmissionCta } from "@/components/sections/AdmissionCta";
 import { ProgrammeCard } from "@/components/cards/ProgrammeCard";
 import { NewsCard } from "@/components/cards/NewsCard";
+import { EventCard } from "@/components/cards/EventCard";
 import { GalleryGrid } from "@/components/gallery/GalleryGrid";
 import {
+  getEvents,
   getGallery,
   getNews,
   getPageBySlug,
@@ -29,12 +31,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [page, settings, programmes, gallery, news] = await Promise.all([
+  const [page, settings, programmes, gallery, news, events] = await Promise.all([
     getPageBySlug("home"),
     getSettings(),
     getProgrammes(),
     getGallery(),
     getNews({ limit: 3 }),
+    getEvents({ from: "upcoming", limit: 3 }),
   ]);
 
   const sections = toSectionMap(page?.sections);
@@ -198,11 +201,7 @@ export default async function HomePage() {
                     className="object-cover"
                     priority
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy/55 via-transparent to-navy/10" aria-hidden="true" />
-                  <div className="absolute inset-x-0 bottom-0 p-6 text-white">
-                    <p className="text-[0.62rem] font-bold uppercase tracking-[0.2em] text-gold">Our school community</p>
-                    <p className="mt-1 font-display text-xl leading-snug">Learning today, leading tomorrow.</p>
-                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy/45 via-transparent to-navy/10" aria-hidden="true" />
                 </div>
 
                 <div className="absolute -bottom-6 -left-3 flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-lift sm:-left-8 sm:px-5">
@@ -485,6 +484,35 @@ export default async function HomePage() {
             <Reveal delay={0.1} className="mt-9">
               <GalleryGrid images={previewImages} showFilters={false} limit={4} />
             </Reveal>
+          </div>
+        </section>
+      ) : null}
+
+      {/* --------------------------------------------------------------- Events */}
+      {events.length ? (
+        <section className="section bg-cream-100">
+          <div className="container-x">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+              <Reveal>
+                <SectionHeading
+                  eyebrow="School calendar"
+                  title="What's Coming Up"
+                  description="Confirmed dates from the school diary — open days, meetings, exams and celebrations."
+                />
+              </Reveal>
+              <Reveal delay={0.08}>
+                <Link href="/events" className="btn-outline btn-sm shrink-0">
+                  All events <ChevronRight className="h-4 w-4" />
+                </Link>
+              </Reveal>
+            </div>
+            <div className="mt-9 grid gap-6 md:grid-cols-3">
+              {events.map((event, index) => (
+                <Reveal key={event.id} delay={index * 0.06}>
+                  <EventCard event={event} />
+                </Reveal>
+              ))}
+            </div>
           </div>
         </section>
       ) : null}

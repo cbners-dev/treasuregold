@@ -29,6 +29,14 @@ export function clientIp(headers: Headers): string {
   return headers.get("x-real-ip") ?? "unknown";
 }
 
+/**
+ * Clear an attempt bucket after a successful sign-in, so routine staff logins
+ * never count towards the failed-attempt lockout.
+ */
+export function clearRateLimit(key: string): void {
+  buckets.delete(key);
+}
+
 // Periodically drop expired buckets so the map cannot grow unbounded.
 if (typeof setInterval === "function") {
   const timer = setInterval(() => {

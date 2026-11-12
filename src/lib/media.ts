@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "crypto";
-import { mkdir, readFile, unlink, writeFile } from "fs/promises";
+import { mkdir, readFile, rm, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { prisma } from "@/lib/db";
 
@@ -104,4 +104,82 @@ export async function deleteMediaFile(storageKey: string) {
 
 export async function readMediaBuffer(asset: { storageKey: string }) {
   return readFile(path.join(uploadDir(), path.basename(asset.storageKey)));
+}
+
+/* ------------------------- Application documents ------------------------- */
+// Supporting documents are private: they never enter the media library, are
+// stored under a per-application folder and are only served to signed-in staff.
+
+export const APPLICATION_MAX_FILE_BYTES =
+  Math.max(1, Number(process.env.MAX_APPLICATION_FILE_MB ?? 4)) * 1024 * 1024;
+export const APPLICATION_MAX_FILES = 3;
+export const APPLICATION_MAX_TOTAL_BYTES = 10 * 1024 * 1024;
+
+const DOCUMENT_SIGNATURES: Array<{ mime: string; ext: string; test: (b: Buffer) => boolean }> = [
+  ...SIGNATURES.filter((sig) => sig.mime !== "image/gif"),
+  {
+    mime: "application/pdf",
+    ext: "pdf",
+    test: (b) => b.length > 5 && b.toString("ascii", 0, 5) === "%PDF-",
+  },
+];
+
+export function detectDocumentType(buffer: Buffer): { mime: string; ext: string } | null {
+  const match = DOCUMENT_SIGNATURES.find((sig) => sig.test(buffer));
+  return match ? { mime: match.mime, ext: match.ext } : null;
+}
+
+function applicationDir(applicationId: string): string {
+  const safeId = path.basename(applicationId).replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!safeId) throw new Error("Invalid application reference.");
+  return path.join(uploadDir(), "applications", safeId);
+}
+
+export async function saveApplicationDocument(input: {
+  file: File;
+  applicationId: string;
+  label?: string;
+}) {
+  const { file, applicationId } = input;
+  if (!file || typeof file === "string" || file.size === 0) {
+    throw new Error("The uploaded document is empty.");
+  }
+  if (file.size > APPLICATION_MAX_FILE_BYTES) {
+    throw new Error(
+      `Each document must be ${Math.round(APPLICATION_MAX_FILE_BYTES / 1024 / 1024)} MB or smaller.`
+    );
+  }
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const detected = detectDocumentType(buffer);
+  if (!detected) {
+    throw new Error("Unsupported document. Upload a PDF, JPEG, PNG or WebP file.");
+  }
+
+  const storageKey = `applications/${path.basename(applicationId).replace(/[^a-zA-Z0-9_-]/g, "")}/${randomUUID()}.${detected.ext}`;
+  const dir = applicationDir(applicationId);
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, path.basename(storageKey)), buffer, { flag: "wx" });
+
+  return {
+    storageKey,
+    originalFilename: (file.name || `document.${detected.ext}`).slice(0, 180),
+    mimeType: detected.mime,
+    fileSize: file.size,
+    label: (input.label || "Supporting document").slice(0, 80),
+  };
+}
+
+export async function readApplicationDocument(doc: { storageKey: string }) {
+  const [folder, file] = doc.storageKey.split("/").slice(-2);
+  return readFile(path.join(applicationDir(folder ?? ""), path.basename(file ?? "")));
+}
+
+export async function deleteApplicationFile(storageKey: string) {
+  const [folder, file] = storageKey.split("/").slice(-2);
+  await unlink(path.join(applicationDir(folder ?? ""), path.basename(file ?? ""))).catch(() => undefined);
+}
+
+export async function deleteApplicationDirectory(applicationId: string) {
+  await rm(applicationDir(applicationId), { recursive: true, force: true }).catch(() => undefined);
 }
