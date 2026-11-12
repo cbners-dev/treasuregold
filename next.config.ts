@@ -25,7 +25,8 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self'",
+      // Vercel Blob client uploads talk to vercel.com and the private store domain.
+      "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com",
       "frame-src 'self' https://www.google.com https://maps.google.com",
       "object-src 'none'",
       "base-uri 'self'",
