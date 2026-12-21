@@ -313,6 +313,18 @@ export async function bootstrapPlatform(): Promise<boolean> {
       enabled = false;
       return false;
     }
+    // An owner can save keys or switch a school's mode while the first seed
+    // is still in flight. Those writes were ignored while sync was disabled,
+    // so copy the latest local snapshot up as well.
+    const latest = usePlatformStore.getState();
+    if (latest !== local) {
+      const reseeded = await seedPlatform(latest);
+      if (reseeded.error) {
+        console.warn('[platform] seeding latest changes failed:', reseeded.error.message);
+        enabled = false;
+        return false;
+      }
+    }
     return true;
   }
 
