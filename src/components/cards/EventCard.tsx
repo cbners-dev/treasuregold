@@ -9,7 +9,7 @@ export function EventCard({ event, compact = false }: { event: Event; compact?: 
   const isPast = event.startsAt.getTime() < Date.now();
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-soft transition hover:-translate-y-1 hover:shadow-lift">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-lift">
       {event.imageUrl && !compact ? (
         <div className="relative aspect-[16/9] overflow-hidden bg-cream-100">
           <Image
@@ -17,18 +17,19 @@ export function EventCard({ event, compact = false }: { event: Event; compact?: 
             alt={event.imageAlt ?? event.title}
             fill
             sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition duration-500 group-hover:scale-[1.03]"
+            className="object-cover transition duration-700 ease-out group-hover:scale-110"
           />
-          <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-navy/90 px-3 py-1.5 text-[0.62rem] font-bold uppercase tracking-wider text-gold backdrop-blur">
+          <div className="absolute inset-0 bg-gradient-to-t from-navy/40 via-transparent to-transparent" aria-hidden="true" />
+          <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-navy/90 px-3 py-1.5 text-[0.62rem] font-bold uppercase tracking-wider text-gold backdrop-blur transition-colors duration-300 group-hover:bg-navy">
             <CalendarDays className="h-3.5 w-3.5" /> {weekday}
           </span>
         </div>
       ) : null}
 
       <div className="flex flex-1 gap-4 p-5 sm:p-6">
-        <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-cream-100 text-center">
-          <span className="font-display text-2xl font-bold leading-none text-navy">{day}</span>
-          <span className="mt-1 text-[0.6rem] font-bold uppercase tracking-[0.16em] text-gold-600">{month}</span>
+        <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-cream-100 text-center ring-1 ring-gold/20 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:bg-navy group-hover:ring-gold/50">
+          <span className="font-display text-2xl font-bold leading-none text-navy transition-colors duration-300 group-hover:text-gold">{day}</span>
+          <span className="mt-1 text-[0.6rem] font-bold uppercase tracking-[0.16em] text-gold-600 transition-colors duration-300 group-hover:text-gold-200">{month}</span>
         </div>
 
         <div className="min-w-0 flex-1">
@@ -36,7 +37,7 @@ export function EventCard({ event, compact = false }: { event: Event; compact?: 
             <p className="text-[0.62rem] font-bold uppercase tracking-[0.18em] text-gold-600">{event.category}</p>
           ) : null}
           <h3 className="mt-1 font-display text-lg font-bold leading-snug text-navy">
-            <Link href={`/events/${event.slug}`} className="transition hover:text-gold-600">
+            <Link href={`/events/${event.slug}`} className="transition-colors duration-300 hover:text-gold-600 group-hover:text-gold-600">
               {event.title}
             </Link>
           </h3>
@@ -60,13 +61,18 @@ export function EventCard({ event, compact = false }: { event: Event; compact?: 
 
           <Link
             href={`/events/${event.slug}`}
-            className="link-arrow mt-3 text-xs"
+            className="link-arrow mt-3 text-xs group-hover:text-gold-600"
             aria-label={`View details for ${event.title}`}
           >
-            {isPast ? "View event" : "Event details"} <ArrowRight className="h-3.5 w-3.5" />
+            {isPast ? "View event" : "Event details"}
+            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
         </div>
       </div>
+      <span
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-gold via-gold-400 to-gold transition-transform duration-500 group-hover:scale-x-100"
+        aria-hidden="true"
+      />
     </article>
   );
 }

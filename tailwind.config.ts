@@ -59,6 +59,7 @@ const config: Config = {
         soft: "0 1px 2px rgba(7, 26, 74, 0.04), 0 12px 32px -12px rgba(7, 26, 74, 0.16)",
         lift: "0 2px 4px rgba(7, 26, 74, 0.05), 0 24px 48px -20px rgba(7, 26, 74, 0.28)",
         gold: "0 18px 40px -18px rgba(214, 165, 29, 0.6)",
+        glow: "0 0 0 1px rgba(214, 165, 29, 0.12), 0 24px 60px -24px rgba(214, 165, 29, 0.55)",
         brand: "0 18px 40px -12px rgba(7, 26, 74, 0.28)",
       },
       borderRadius: {
@@ -82,12 +83,37 @@ const config: Config = {
           from: { transform: "scale(1)" },
           to: { transform: "scale(1.06)" },
         },
+        float: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-10px)" },
+        },
+        "float-slow": {
+          "0%, 100%": { transform: "translateY(0) rotate(0deg)" },
+          "50%": { transform: "translateY(-16px) rotate(2deg)" },
+        },
+        shimmer: {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
+        },
+        "pulse-ring": {
+          "0%": { transform: "scale(0.9)", opacity: "0.75" },
+          "70%, 100%": { transform: "scale(1.9)", opacity: "0" },
+        },
+        "gradient-x": {
+          "0%, 100%": { backgroundPosition: "0% 50%" },
+          "50%": { backgroundPosition: "100% 50%" },
+        },
       },
       animation: {
         "fade-up": "fade-up 0.6s ease-out both",
         "fade-in": "fade-in 0.5s ease-out both",
         "draw-line": "draw-line 1.6s ease-out both",
         "slow-zoom": "slow-zoom 14s ease-in-out infinite alternate",
+        float: "float 5s ease-in-out infinite",
+        "float-slow": "float-slow 8s ease-in-out infinite",
+        shimmer: "shimmer 2.4s linear infinite",
+        "pulse-ring": "pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+        "gradient-x": "gradient-x 6s ease infinite",
       },
     },
   },

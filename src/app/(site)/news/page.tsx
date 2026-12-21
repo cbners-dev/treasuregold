@@ -62,10 +62,10 @@ export default async function NewsPage({ searchParams }: Props) {
                       key={item}
                       href={item === "All" ? "/news" : `/news?category=${encodeURIComponent(item)}`}
                       className={cn(
-                        "rounded-full border px-3.5 py-2 text-xs font-bold transition",
+                        "min-h-[2.5rem] rounded-full border px-3.5 py-2 text-xs font-bold transition-all duration-300 hover:-translate-y-0.5",
                         active === item
-                          ? "border-navy bg-navy text-white"
-                          : "border-line bg-white text-navy hover:border-gold hover:bg-cream"
+                          ? "border-navy bg-navy text-white shadow-soft"
+                          : "border-line bg-white text-navy hover:border-gold hover:bg-cream hover:shadow-soft"
                       )}
                     >
                       {item}
@@ -77,7 +77,7 @@ export default async function NewsPage({ searchParams }: Props) {
           </div>
 
           {filtered.length ? (
-            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-8 grid gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filtered.map((post, index) => (
                 <Reveal key={post.id} delay={Math.min(index * 0.05, 0.25)}>
                   <NewsCard post={post} />
@@ -85,8 +85,8 @@ export default async function NewsPage({ searchParams }: Props) {
               ))}
             </div>
           ) : (
-            <Reveal className="mt-10">
-              <div className="mx-auto max-w-2xl rounded-[2rem] border border-dashed border-line bg-cream-50 px-6 py-14 text-center">
+            <Reveal className="mt-8">
+              <div className="mx-auto max-w-2xl rounded-[2rem] border border-dashed border-line bg-cream-50 px-6 py-12 text-center">
                 <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-white text-gold-600 shadow-sm">
                   <Bell className="h-6 w-6" />
                 </span>
@@ -107,8 +107,8 @@ export default async function NewsPage({ searchParams }: Props) {
             </Reveal>
           )}
 
-          <div className="mt-12 flex items-center justify-center">
-            <Link href="/admissions" className="inline-flex items-center gap-2 text-sm font-semibold text-navy hover:text-gold-600">
+          <div className="mt-9 flex items-center justify-center">
+            <Link href="/admissions" className="inline-flex items-center gap-2 text-sm font-semibold text-navy transition-all duration-300 hover:gap-3 hover:text-gold-600">
               Thinking about admission? Start here <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
@@ -117,7 +117,7 @@ export default async function NewsPage({ searchParams }: Props) {
 
       <section className="section-tight bg-cream-100">
         <div className="container-x">
-          <div className="flex flex-col items-start justify-between gap-5 rounded-[1.75rem] border border-line bg-white p-6 sm:flex-row sm:items-center sm:p-8">
+          <div className="flex flex-col items-start justify-between gap-5 rounded-[1.75rem] border border-line bg-white p-6 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/40 hover:shadow-lift sm:flex-row sm:items-center sm:p-8">
             <div>
               <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-gold-600">Stay informed</p>
               <h2 className="mt-1 font-display text-xl font-bold text-navy sm:text-2xl">

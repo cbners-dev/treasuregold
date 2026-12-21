@@ -55,7 +55,7 @@ export default async function ApplyPage({ searchParams }: Props) {
 
       <section id="application" className="section scroll-mt-28 bg-white">
         <div className="container-x">
-          <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-8">
               <Reveal>
                 <ApplicationForm
@@ -72,7 +72,7 @@ export default async function ApplyPage({ searchParams }: Props) {
             </div>
 
             <aside className="space-y-4 lg:col-span-4">
-              <Reveal delay={0.06} className="rounded-[1.75rem] border border-line bg-cream-50 p-6">
+              <Reveal delay={0.06} className="rounded-[1.75rem] border border-line bg-cream-50 p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/40 hover:shadow-soft">
                 <p className="inline-flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-[0.2em] text-gold-600">
                   <ClipboardList className="h-4 w-4" /> Before you start
                 </p>

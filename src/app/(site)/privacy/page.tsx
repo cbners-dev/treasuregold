@@ -43,7 +43,7 @@ export default async function PrivacyPage() {
               </div>
             </Reveal>
 
-            <Reveal delay={0.06} className="mt-8">
+            <Reveal delay={0.06} className="mt-7 sm:mt-8">
               <ArticleBody
                 content={
                   page?.sections.find((section) => section.sectionKey === "body")?.body ??
@@ -73,7 +73,7 @@ For any privacy question, please contact the school using the phone numbers on o
               />
             </Reveal>
 
-            <Reveal delay={0.1} className="mt-10 rounded-2xl border border-line bg-white p-6 shadow-soft">
+            <Reveal delay={0.1} className="mt-8 rounded-2xl border border-line bg-white p-6 shadow-soft">
               <h2 className="font-display text-xl font-bold text-navy">Questions about this policy?</h2>
               <p className="mt-2 text-sm leading-7 text-muted">
                 Call the school on {settings.phonePrimary}

@@ -65,7 +65,7 @@ export default async function ProgrammePage({ params }: Props) {
 
       <section className="section bg-white">
         <div className="container-x">
-          <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-7">
               <Reveal>
                 <Link href="/academics" className="link-arrow">
@@ -83,12 +83,15 @@ export default async function ProgrammePage({ params }: Props) {
               </Reveal>
 
               {approach?.items.length ? (
-                <Reveal delay={0.08} className="mt-10">
+                <Reveal delay={0.08} className="mt-8">
                   <h2 className="font-display text-2xl font-bold text-navy">What learning looks like</h2>
                   <div className="mt-5 grid gap-3 sm:grid-cols-2">
                     {approach.items.slice(0, 6).map((item) => (
-                      <div key={item.id} className="flex items-start gap-3 rounded-2xl border border-line bg-cream-50 p-4">
-                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-gold-600 shadow-sm">
+                      <div
+                        key={item.id}
+                        className="group flex items-start gap-3 rounded-2xl border border-line bg-cream-50 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/40 hover:bg-white hover:shadow-soft"
+                      >
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-gold-600 shadow-sm transition-all duration-300 group-hover:bg-gold group-hover:text-navy">
                           <Icon name={item.icon} className="h-4 w-4" />
                         </span>
                         <div>
@@ -153,7 +156,7 @@ export default async function ProgrammePage({ params }: Props) {
                         <li key={item.id}>
                           <Link
                             href={`/academics/${item.slug}`}
-                            className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-navy transition hover:text-gold-600"
+                            className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-navy shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-cream hover:text-gold-600 hover:shadow-soft"
                           >
                             <span>{item.name}</span>
                             <span className="text-[0.65rem] font-bold uppercase tracking-wider text-muted">

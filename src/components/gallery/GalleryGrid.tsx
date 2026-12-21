@@ -89,10 +89,10 @@ export function GalleryGrid({
               aria-selected={category === item}
               onClick={() => setCategory(item)}
               className={cn(
-                "rounded-full border px-4 py-2 text-xs font-bold transition",
+                "min-h-[2.5rem] rounded-full border px-4 py-2 text-xs font-bold transition-all duration-300 hover:-translate-y-0.5",
                 category === item
-                  ? "border-navy bg-navy text-white"
-                  : "border-line bg-white text-navy hover:border-gold hover:bg-cream"
+                  ? "border-navy bg-navy text-white shadow-soft"
+                  : "border-line bg-white text-navy hover:border-gold hover:bg-cream hover:shadow-soft"
               )}
             >
               {item}
@@ -118,9 +118,10 @@ export function GalleryGrid({
               alt={image.altText}
               fill
               sizes={index === 0 ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
-              className="object-cover transition duration-700 group-hover:scale-105"
+              className="object-cover transition duration-700 ease-out group-hover:scale-110"
             />
-            <span className="absolute inset-0 bg-gradient-to-t from-navy/80 via-navy/5 to-transparent opacity-80 transition group-hover:opacity-100" />
+            <span className="absolute inset-0 bg-gradient-to-t from-navy/85 via-navy/10 to-transparent opacity-80 transition duration-500 group-hover:opacity-100" />
+            <span className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-gold via-gold-400 to-gold transition-transform duration-500 group-hover:scale-x-100" aria-hidden="true" />
             <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 sm:p-4">
               <span>
                 <span className="block text-[0.6rem] font-bold uppercase tracking-[0.16em] text-gold">
@@ -132,7 +133,7 @@ export function GalleryGrid({
                   </span>
                 ) : null}
               </span>
-              <span className="mb-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-white opacity-0 backdrop-blur transition group-hover:opacity-100">
+              <span className="mb-0.5 inline-flex h-7 w-7 shrink-0 translate-y-1 items-center justify-center rounded-full bg-gold text-navy opacity-0 shadow-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
                 <Expand className="h-3.5 w-3.5" />
               </span>
             </span>

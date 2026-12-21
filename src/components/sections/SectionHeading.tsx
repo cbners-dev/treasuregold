@@ -29,17 +29,17 @@ export function SectionHeading({
       {eyebrow ? (
         <p
           className={cn(
-            "inline-flex items-center gap-2.5 text-[0.7rem] font-bold uppercase tracking-[0.22em]",
+            "group inline-flex items-center gap-2.5 text-[0.66rem] font-bold uppercase tracking-[0.2em] sm:text-[0.7rem] sm:tracking-[0.22em]",
             tone === "dark" ? "text-gold" : "text-gold-600"
           )}
         >
-          <span className={cn("h-px w-8", tone === "dark" ? "bg-gold" : "bg-gold")} />
+          <span className="h-px w-6 bg-gold transition-all duration-300 group-hover:w-9 sm:w-8" />
           {eyebrow}
         </p>
       ) : null}
       <h2
         className={cn(
-          "mt-3 font-display text-[2rem] font-bold leading-[1.12] sm:text-[2.5rem] lg:text-[2.8rem]",
+          "mt-2.5 font-display text-[1.7rem] font-bold leading-[1.14] sm:mt-3 sm:text-[2.3rem] sm:leading-[1.12] lg:text-[2.65rem]",
           tone === "dark" ? "text-white" : "text-navy"
         )}
       >
@@ -48,7 +48,7 @@ export function SectionHeading({
       {description ? (
         <p
           className={cn(
-            "mt-4 text-[0.98rem] leading-8 sm:text-base",
+            "mt-3 text-[0.94rem] leading-7 sm:mt-4 sm:text-base sm:leading-8",
             tone === "dark" ? "text-white/65" : "text-muted"
           )}
         >

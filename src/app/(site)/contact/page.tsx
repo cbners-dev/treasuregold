@@ -70,8 +70,8 @@ export default async function ContactPage() {
               },
             ].map((item, index) => (
               <Reveal key={item.label} delay={index * 0.05}>
-                <div className="flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-soft">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cream text-gold-600">
+                <div className="group flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-gold/40 hover:shadow-lift">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cream text-gold-600 transition-all duration-300 group-hover:rotate-3 group-hover:scale-105 group-hover:bg-gold group-hover:text-navy">
                     <item.icon className="h-5 w-5" />
                   </span>
                   <p className="mt-4 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-muted">{item.label}</p>
@@ -80,7 +80,7 @@ export default async function ContactPage() {
                     <a
                       href={item.action.href}
                       {...("external" in item && item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-gold-600 hover:text-gold-600/80"
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-gold-600 transition-all duration-300 hover:gap-2.5 hover:text-navy"
                     >
                       {item.action.label} <Navigation className="h-3 w-3" />
                     </a>
@@ -90,7 +90,7 @@ export default async function ContactPage() {
             ))}
           </div>
 
-          <div className="mt-12 grid gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="mt-9 grid gap-8 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-7">
               <Reveal>
                 <SectionHeading

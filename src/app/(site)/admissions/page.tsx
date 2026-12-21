@@ -74,14 +74,17 @@ export default async function AdmissionsPage({ searchParams }: Props) {
             </Reveal>
           </div>
 
-          <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
             {(s.how?.items ?? []).map((item, index) => (
               <Reveal key={item.id} delay={index * 0.06}>
-                <li className="relative h-full rounded-2xl border border-line bg-cream-50 p-5">
-                  <span className="absolute right-4 top-4 font-display text-4xl font-bold text-gold/20" aria-hidden="true">
+                <li className="group relative h-full rounded-2xl border border-line bg-cream-50 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-gold/40 hover:bg-white hover:shadow-lift">
+                  <span
+                    className="absolute right-4 top-4 font-display text-4xl font-bold text-gold/20 transition-colors duration-300 group-hover:text-gold/40"
+                    aria-hidden="true"
+                  >
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-navy text-gold">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-navy text-gold transition-transform duration-300 group-hover:rotate-3 group-hover:scale-105">
                     <Icon name={item.icon} className="h-5 w-5" />
                   </span>
                   <h3 className="mt-4 font-display text-lg font-bold text-navy">{item.label}</h3>
@@ -106,11 +109,11 @@ export default async function AdmissionsPage({ searchParams }: Props) {
               }
             />
           </Reveal>
-          <div className="mx-auto mt-10 grid max-w-5xl gap-5 md:grid-cols-3">
+          <div className="mx-auto mt-8 grid max-w-5xl gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3">
             {programmes.map((item, index) => (
               <Reveal key={item.id} delay={index * 0.06}>
-                <article className="flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-soft">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-cream text-gold-600">
+                <article className="group flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-gold/40 hover:shadow-lift">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-cream text-gold-600 transition-all duration-300 group-hover:rotate-3 group-hover:scale-105 group-hover:bg-gold group-hover:text-navy">
                     <Icon name={index === 0 ? "smile" : index === 1 ? "book" : "graduation"} className="h-5 w-5" />
                   </span>
                   <h3 className="mt-4 font-display text-lg font-bold text-navy">{item.name}</h3>
@@ -134,7 +137,7 @@ export default async function AdmissionsPage({ searchParams }: Props) {
       {/* Enquiry form + contact */}
       <section id="enquiry" className="section scroll-mt-28 bg-white">
         <div className="container-x">
-          <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-7">
               <Reveal>
                 <AdmissionForm
@@ -270,7 +273,7 @@ export default async function AdmissionsPage({ searchParams }: Props) {
               <div className="mt-8 space-y-3">
                 {s.faq.items.map((item, index) => (
                   <Reveal key={item.id} delay={Math.min(index * 0.04, 0.2)}>
-                    <details className="group rounded-2xl border border-line bg-white p-5 open:shadow-soft">
+                    <details className="group rounded-2xl border border-line bg-white p-5 transition-all duration-300 hover:border-gold/40 hover:shadow-soft open:border-gold/40 open:shadow-soft">
                       <summary className="flex cursor-pointer list-none items-start justify-between gap-4 text-sm font-bold text-navy marker:hidden">
                         {item.label}
                         <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-gold-600 transition group-open:rotate-180" />

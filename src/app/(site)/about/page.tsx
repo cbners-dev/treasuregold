@@ -41,19 +41,23 @@ export default async function AboutPage() {
 
       <section className="section bg-white">
         <div className="container-x">
-          <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="grid items-start gap-9 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5">
               <Reveal className="relative">
-                <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-lift">
+                <div className="group relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-lift">
                   <Image
                     src={s.overview?.imageUrl ?? "/images/classroom-activity.jpg"}
                     alt={s.overview?.imageAlt ?? "Pupils in class at Treasure-Gold Academy"}
                     fill
                     sizes="(min-width: 1024px) 460px, 90vw"
-                    className="object-cover"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-navy/25 via-transparent to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-40"
+                    aria-hidden="true"
                   />
                 </div>
-                <div className="absolute -bottom-5 -right-3 hidden w-48 rounded-2xl border border-line bg-white p-4 shadow-lift sm:block">
+                <div className="absolute -bottom-5 -right-3 hidden w-48 rounded-2xl border border-gold/30 bg-white p-4 shadow-lift motion-safe:animate-float-slow sm:block">
                   <span className="relative mx-auto block h-12 w-12 overflow-hidden rounded-full bg-cream">
                     <Image src={settings.logoUrl} alt="" fill sizes="48px" className="object-contain p-1" />
                   </span>
@@ -105,7 +109,7 @@ Located in Igoba, Akure North, Ondo State, our school provides a safe, secure an
               description="Our statements of purpose guide teaching, relationships and the everyday life of the school."
             />
           </Reveal>
-          <div className="mx-auto mt-10 grid max-w-5xl gap-6 md:grid-cols-2">
+          <div className="mx-auto mt-8 grid max-w-5xl gap-5 sm:gap-6 md:grid-cols-2">
             {[
               {
                 key: "vision",
@@ -123,11 +127,14 @@ Located in Igoba, Akure North, Ondo State, our school provides a safe, secure an
               const section = s[block.key];
               return (
                 <Reveal key={block.key} delay={index * 0.08}>
-                  <article className="relative h-full overflow-hidden rounded-[1.75rem] border border-line bg-white p-7 shadow-soft sm:p-8">
-                    <span className="absolute right-5 top-5 font-display text-5xl text-gold/15" aria-hidden="true">
+                  <article className="group relative h-full overflow-hidden rounded-[1.75rem] border border-line bg-white p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-gold/40 hover:shadow-lift sm:p-8">
+                    <span
+                      className="absolute right-5 top-5 font-display text-5xl text-gold/15 transition-colors duration-300 group-hover:text-gold/30"
+                      aria-hidden="true"
+                    >
                       0{index + 1}
                     </span>
-                    <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-cream text-gold-600">
+                    <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-cream text-gold-600 transition-all duration-300 group-hover:rotate-3 group-hover:scale-105 group-hover:bg-gold group-hover:text-navy">
                       {index === 0 ? <Icon name="compass" className="h-5 w-5" /> : <Icon name="target" className="h-5 w-5" />}
                     </span>
                     <h3 className="mt-4 font-display text-xl font-bold text-navy">{section?.heading ?? block.label}</h3>
@@ -154,11 +161,11 @@ Located in Igoba, Akure North, Ondo State, our school provides a safe, secure an
               }
             />
           </Reveal>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {(s.values?.items ?? []).map((value, index) => (
               <Reveal key={value.id} delay={Math.min(index * 0.04, 0.3)}>
-                <div className="flex h-full items-start gap-3 rounded-2xl border border-line bg-white p-4 transition hover:border-gold/50 hover:bg-cream-50">
-                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cream text-gold-600">
+                <div className="group flex h-full items-start gap-3 rounded-2xl border border-line bg-white p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/50 hover:bg-cream-50 hover:shadow-soft">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cream text-gold-600 transition-all duration-300 group-hover:bg-gold group-hover:text-navy">
                     <Icon name={value.icon} className="h-4 w-4" />
                   </span>
                   <div>
@@ -174,7 +181,7 @@ Located in Igoba, Akure North, Ondo State, our school provides a safe, secure an
 
       <section className="section bg-navy text-white">
         <div className="container-x">
-          <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
+          <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5">
               <SectionHeading
                 tone="dark"
@@ -186,9 +193,13 @@ Located in Igoba, Akure North, Ondo State, our school provides a safe, secure an
             <div className="lg:col-span-7">
               <div className="grid gap-4 sm:grid-cols-2">
                 {(s.approach?.items ?? []).map((item, index) => (
-                  <Reveal key={item.id} delay={index * 0.05} className="rounded-2xl border border-white/10 bg-white/5 p-5">
+                  <Reveal
+                    key={item.id}
+                    delay={index * 0.05}
+                    className="group rounded-2xl border border-white/10 bg-white/5 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/40 hover:bg-white/10"
+                  >
                     <p className="flex items-center gap-2 text-sm font-bold text-white">
-                      <Check className="h-4 w-4 text-gold" /> {item.label}
+                      <Check className="h-4 w-4 text-gold transition-transform duration-300 group-hover:scale-125" /> {item.label}
                     </p>
                     {item.description ? <p className="mt-2 text-xs leading-6 text-white/55">{item.description}</p> : null}
                   </Reveal>
@@ -198,15 +209,15 @@ Located in Igoba, Akure North, Ondo State, our school provides a safe, secure an
           </div>
 
           {gallery.length ? (
-            <div className="mt-14 grid grid-cols-3 gap-3 sm:gap-4">
+            <div className="mt-10 grid grid-cols-3 gap-3 sm:gap-4">
               {gallery.slice(0, 3).map((image) => (
-                <div key={image.id} className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+                <div key={image.id} className="group relative aspect-[4/3] overflow-hidden rounded-2xl">
                   <Image
                     src={image.imageUrl}
                     alt={image.altText}
                     fill
                     sizes="(min-width: 1024px) 33vw, 33vw"
-                    className="object-cover"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                   />
                 </div>
               ))}

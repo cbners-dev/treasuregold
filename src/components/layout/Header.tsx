@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronRight, MapPin, Menu, MessageCircle, Phone, X } from "lucide-react";
+import { ChevronRight, LogIn, MapPin, Menu, MessageCircle, Phone, X } from "lucide-react";
 import { telHref, whatsappHref, DEFAULT_WHATSAPP_MESSAGE, formatPhone, cn } from "@/lib/utils";
 
 export type HeaderSettings = {
@@ -33,7 +33,6 @@ const NAV = [
   { label: "Life at School", href: "/life-at-school" },
   { label: "News", href: "/news" },
   { label: "Events", href: "/events" },
-  { label: "Portal", href: "/portal/login" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -81,10 +80,10 @@ export function Header({
   return (
     <header className="sticky top-0 z-50">
       {announcement ? (
-        <div className="bg-gold text-navy">
-          <div className="container-x flex items-center justify-between gap-4 py-2 text-xs sm:text-[0.8rem]">
-            <p className="font-semibold">
-              <span className="mr-2 hidden rounded-full bg-navy px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider text-gold sm:inline">
+        <div className="relative overflow-hidden bg-gradient-to-r from-gold via-gold-400 to-gold bg-[length:200%_100%] text-navy motion-safe:animate-gradient-x">
+          <div className="container-x flex items-center justify-between gap-3 py-1.5 text-[0.7rem] sm:gap-4 sm:py-2 sm:text-[0.8rem]">
+            <p className="line-clamp-2 font-semibold leading-snug sm:line-clamp-none">
+              <span className="mr-2 hidden rounded-full bg-navy px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-gold sm:inline">
                 Notice
               </span>
               {announcement.message}
@@ -92,7 +91,7 @@ export function Header({
             {announcement.linkUrl && announcement.linkLabel ? (
               <Link
                 href={announcement.linkUrl}
-                className="hidden shrink-0 items-center gap-1 font-bold underline decoration-navy/30 underline-offset-4 hover:decoration-navy sm:inline-flex"
+                className="hidden shrink-0 items-center gap-1 font-bold underline decoration-navy/30 underline-offset-4 transition hover:gap-2 hover:decoration-navy sm:inline-flex"
               >
                 {announcement.linkLabel}
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -105,13 +104,16 @@ export function Header({
       <div className="hidden bg-navy text-white/80 md:block">
         <div className="container-x flex items-center justify-between gap-6 py-1.5 text-[0.72rem]">
           <div className="flex items-center gap-5">
-            <a href={telHref(settings.phonePrimary)} className="inline-flex items-center gap-1.5 transition hover:text-gold">
+            <a
+              href={telHref(settings.phonePrimary)}
+              className="inline-flex items-center gap-1.5 transition-all duration-300 hover:translate-x-0.5 hover:text-gold"
+            >
               <Phone className="h-3.5 w-3.5 text-gold" />
               {formatPhone(settings.phonePrimary)}
             </a>
             <a
               href={telHref(settings.phoneSecondary)}
-              className="inline-flex items-center gap-1.5 transition hover:text-gold"
+              className="inline-flex items-center gap-1.5 transition-all duration-300 hover:translate-x-0.5 hover:text-gold"
             >
               <Phone className="h-3.5 w-3.5 text-gold" />
               {formatPhone(settings.phoneSecondary)}
@@ -121,23 +123,25 @@ export function Header({
               {settings.address}
             </span>
           </div>
-          <p className="font-semibold uppercase tracking-[0.18em] text-gold">{settings.motto}</p>
+          <p className="hidden font-semibold uppercase tracking-[0.18em] text-gold sm:block">{settings.motto}</p>
         </div>
       </div>
 
       <div
         className={cn(
-          "border-b border-line/80 bg-white/95 backdrop-blur transition-shadow",
-          scrolled && "shadow-[0_10px_30px_-20px_rgba(7,26,74,0.5)]"
+          "border-b border-line/70 transition-all duration-300",
+          scrolled
+            ? "glass-panel shadow-[0_12px_34px_-22px_rgba(7,26,74,0.55)]"
+            : "bg-white/90 backdrop-blur-md"
         )}
       >
         <nav className="container-x" aria-label="Main navigation">
-          <div className={cn("flex items-center justify-between gap-4 transition-all", scrolled ? "py-2" : "py-3")}>
-            <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`${settings.schoolName} home`}>
+          <div className={cn("flex items-center justify-between gap-3 transition-all duration-300", scrolled ? "py-1.5" : "py-2.5")}>
+            <Link href="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3" aria-label={`${settings.schoolName} home`}>
               <span
                 className={cn(
-                  "relative shrink-0 overflow-hidden rounded-full border border-gold/30 bg-cream p-1 shadow-sm transition-all",
-                  scrolled ? "h-11 w-11" : "h-14 w-14"
+                  "relative shrink-0 overflow-hidden rounded-full border border-gold/35 bg-cream p-1 shadow-sm ring-2 ring-transparent transition-all duration-500 group-hover:rotate-3 group-hover:border-gold group-hover:ring-gold/20",
+                  scrolled ? "h-10 w-10 sm:h-11 sm:w-11" : "h-11 w-11 sm:h-14 sm:w-14"
                 )}
               >
                 <Image
@@ -145,21 +149,21 @@ export function Header({
                   alt={`${settings.schoolName} crest`}
                   fill
                   sizes="56px"
-                  className="object-contain p-0.5"
+                  className="object-contain p-0.5 transition-transform duration-500 group-hover:scale-110"
                   priority
                 />
               </span>
               <span className="min-w-0">
-                <span className="block truncate font-display text-[1.02rem] font-bold leading-tight text-navy sm:text-xl">
+                <span className="block truncate font-display text-[0.98rem] font-bold leading-tight text-navy transition-colors duration-300 group-hover:text-navy-800 sm:text-xl">
                   {settings.schoolName}
                 </span>
-                <span className="block truncate text-[0.6rem] font-bold uppercase tracking-[0.16em] text-muted sm:text-[0.65rem] lg:hidden xl:block">
+                <span className="block truncate text-[0.58rem] font-bold uppercase tracking-[0.16em] text-muted sm:text-[0.65rem] lg:hidden xl:block">
                   {settings.motto}
                 </span>
               </span>
             </Link>
 
-            <div className="hidden items-center gap-4 lg:flex xl:gap-6">
+            <div className="hidden items-center gap-3 lg:flex xl:gap-5">
               {NAV.map((item) => (
                 <Link
                   key={item.href}
@@ -173,17 +177,31 @@ export function Header({
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <Link
+                href="/portal/login"
+                className="group inline-flex min-h-[2.45rem] items-center gap-1.5 rounded-full bg-navy px-3 text-[0.72rem] font-bold text-white shadow-[0_10px_24px_-12px_rgba(7,26,74,0.65)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-navy-800 hover:shadow-lift sm:gap-2 sm:px-4 sm:text-xs"
+                aria-label="Portal login"
+              >
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-70" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-gold" />
+                </span>
+                <LogIn className="hidden h-3.5 w-3.5 text-gold transition-transform duration-300 group-hover:translate-x-0.5 sm:block" />
+                <span>
+                  Portal<span className="hidden sm:inline"> Login</span>
+                </span>
+              </Link>
               <Link href="/apply" className="btn-primary btn-sm hidden lg:inline-flex xl:hidden">
                 Apply
               </Link>
-              <Link href="/admissions" className="btn-primary btn-sm hidden xl:inline-flex">
-                Enquire About Admission
+              <Link href="/apply" className="btn-primary btn-sm hidden xl:inline-flex">
+                Apply Now
               </Link>
               <button
                 type="button"
                 onClick={() => setOpen((value) => !value)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-navy transition hover:bg-cream lg:hidden"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white text-navy shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-gold hover:bg-cream hover:shadow-soft active:scale-95 lg:hidden"
                 aria-expanded={open}
                 aria-controls="mobile-menu"
                 aria-label={open ? "Close menu" : "Open menu"}
@@ -206,7 +224,7 @@ export function Header({
             transition={{ duration: 0.2 }}
           >
             <div
-              className="absolute inset-0 bg-navy-950/60 backdrop-blur-sm"
+              className="absolute inset-0 bg-navy-950/65 backdrop-blur-sm"
               onClick={() => setOpen(false)}
               aria-hidden="true"
             />
@@ -220,56 +238,82 @@ export function Header({
               exit={reduced ? undefined : { x: "100%" }}
               transition={{ type: "tween", duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5 sm:px-5">
                 <div className="flex items-center gap-3">
-                  <span className="relative h-11 w-11 overflow-hidden rounded-full bg-cream p-1">
+                  <span className="relative h-10 w-10 overflow-hidden rounded-full border border-gold/30 bg-cream p-1">
                     <Image src={settings.logoUrl} alt="" fill sizes="44px" className="object-contain" />
                   </span>
                   <div>
-                    <p className="font-display text-lg font-bold leading-tight">{settings.schoolName}</p>
-                    <p className="text-[0.6rem] uppercase tracking-[0.18em] text-gold">{settings.motto}</p>
+                    <p className="font-display text-base font-bold leading-tight sm:text-lg">{settings.schoolName}</p>
+                    <p className="text-[0.58rem] uppercase tracking-[0.18em] text-gold sm:text-[0.6rem]">{settings.motto}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 hover:bg-white/10"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition hover:rotate-90 hover:bg-white/10"
                   aria-label="Close menu"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              <nav className="flex-1 px-3 py-4" aria-label="Mobile navigation">
-                <ul className="space-y-1">
+              <div className="px-4 pt-4">
+                <Link
+                  href="/portal/login"
+                  className="group flex items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3 transition-all duration-300 hover:border-gold hover:bg-gold/20"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold text-navy transition-transform duration-300 group-hover:scale-105">
+                      <LogIn className="h-5 w-5" />
+                    </span>
+                    <span>
+                      <span className="block text-sm font-bold text-white">Portal Login</span>
+                      <span className="block text-[0.68rem] leading-snug text-white/55">Students, parents, teachers & staff</span>
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-gold transition-transform duration-300 group-hover:translate-x-0.5" />
+                </Link>
+              </div>
+
+              <nav className="flex-1 px-3 py-3" aria-label="Mobile navigation">
+                <ul className="space-y-0.5">
                   {NAV.map((item, index) => (
                     <motion.li
                       key={item.href}
                       initial={reduced ? false : { opacity: 0, x: 18 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.05 + index * 0.04, duration: 0.3 }}
+                      transition={{ delay: 0.04 + index * 0.03, duration: 0.28 }}
                     >
                       <Link
                         href={item.href}
                         className={cn(
-                          "flex items-center justify-between rounded-xl px-4 py-3 text-[0.95rem] font-semibold transition",
+                          "flex min-h-[2.65rem] items-center justify-between rounded-xl px-4 py-2.5 text-[0.92rem] font-semibold transition-all duration-300",
                           isActive(pathname, item.href)
                             ? "bg-white/10 text-gold"
-                            : "text-white/90 hover:bg-white/5 hover:text-white"
+                            : "text-white/90 hover:translate-x-1 hover:bg-white/5 hover:text-white"
                         )}
                         aria-current={isActive(pathname, item.href) ? "page" : undefined}
                       >
                         {item.label}
-                        <ChevronRight className="h-4 w-4 opacity-60" />
+                        <ChevronRight
+                          className={cn(
+                            "h-4 w-4 transition-transform duration-300",
+                            isActive(pathname, item.href) ? "text-gold" : "opacity-50"
+                          )}
+                        />
                       </Link>
                     </motion.li>
                   ))}
                 </ul>
               </nav>
 
-              <div className="space-y-3 border-t border-white/10 px-5 py-5">
-                <Link href="/admissions" className="btn-primary w-full">
+              <div className="space-y-2.5 border-t border-white/10 px-4 py-4">
+                <Link href="/admissions#enquiry" className="btn-primary w-full">
                   Enquire About Admission
+                </Link>
+                <Link href="/apply" className="btn-ghost-light btn-sm w-full">
+                  Apply Online
                 </Link>
                 <div className="grid grid-cols-2 gap-2">
                   <a href={telHref(settings.phonePrimary)} className="btn-ghost-light btn-sm w-full">

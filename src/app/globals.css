@@ -20,6 +20,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 7rem;
+    scroll-behavior: smooth;
   }
 
   body {
@@ -66,15 +67,15 @@
 
 @layer components {
   .container-x {
-    @apply mx-auto w-full max-w-container px-5 sm:px-8 lg:px-10;
+    @apply mx-auto w-full max-w-container px-4 sm:px-6 lg:px-8;
   }
 
   .section {
-    @apply py-16 sm:py-20 lg:py-24;
+    @apply py-10 sm:py-14 lg:py-16;
   }
 
   .section-tight {
-    @apply py-12 sm:py-16;
+    @apply py-8 sm:py-10 lg:py-12;
   }
 
   .eyebrow {
@@ -87,45 +88,65 @@
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold transition duration-200 disabled:pointer-events-none disabled:opacity-50;
+    @apply relative inline-flex min-h-[2.65rem] items-center justify-center gap-2 overflow-hidden rounded-full px-5 py-2.5 text-center text-sm font-bold leading-tight transition-all duration-300 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 sm:min-h-[2.85rem] sm:px-6 sm:py-3;
+  }
+
+  .btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transform: translateX(-130%) skewX(-18deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+    transition: transform 0.65s ease;
+  }
+
+  .btn:hover::after,
+  .btn:focus-visible::after {
+    transform: translateX(130%) skewX(-18deg);
   }
 
   .btn-primary {
-    @apply btn bg-gold text-navy shadow-gold hover:-translate-y-0.5 hover:bg-gold-400;
+    @apply btn bg-gradient-to-r from-gold via-gold-400 to-gold text-navy shadow-gold hover:-translate-y-0.5 hover:shadow-[0_22px_46px_-16px_rgba(214,165,29,0.78)];
+    background-size: 160% 100%;
+  }
+
+  .btn-primary:hover {
+    background-position: 100% 50%;
   }
 
   .btn-navy {
-    @apply btn bg-navy text-white hover:-translate-y-0.5 hover:bg-navy-800;
+    @apply btn bg-navy text-white shadow-[0_16px_34px_-18px_rgba(7,26,74,0.65)] hover:-translate-y-0.5 hover:bg-navy-800 hover:shadow-lift;
   }
 
   .btn-outline {
-    @apply btn border border-navy/25 bg-transparent text-navy hover:-translate-y-0.5 hover:border-navy hover:bg-navy hover:text-white;
+    @apply btn border border-navy/20 bg-white/70 text-navy backdrop-blur hover:-translate-y-0.5 hover:border-navy hover:bg-navy hover:text-white hover:shadow-lift;
   }
 
   .btn-ghost-light {
-    @apply btn border border-white/30 bg-white/5 text-white hover:-translate-y-0.5 hover:bg-white hover:text-navy;
+    @apply btn border border-white/25 bg-white/5 text-white backdrop-blur hover:-translate-y-0.5 hover:border-white hover:bg-white hover:text-navy hover:shadow-lift;
   }
 
   .btn-sm {
-    @apply px-4 py-2 text-xs;
+    @apply min-h-[2.35rem] px-3.5 py-1.5 text-xs sm:min-h-[2.5rem] sm:px-4 sm:py-2;
   }
 
   .link-arrow {
-    @apply inline-flex items-center gap-1.5 text-sm font-bold text-navy transition-colors hover:text-gold-600;
+    @apply inline-flex items-center gap-1.5 text-sm font-bold text-navy transition-all duration-300 hover:gap-2.5 hover:text-gold-600;
   }
 
   .card {
-    @apply rounded-3xl border border-line bg-white shadow-soft;
+    @apply rounded-3xl border border-line bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-gold/35 hover:shadow-lift;
   }
 
   .field-label {
-    @apply mb-1.5 block text-[0.8rem] font-bold text-navy;
+    @apply mb-1.5 block text-[0.82rem] font-bold text-navy sm:text-[0.8rem];
   }
 
   .input,
   .select,
   .textarea {
-    @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink shadow-sm transition placeholder:text-muted/60 focus:border-gold focus:outline-none focus:ring-4 focus:ring-gold/15;
+    @apply min-h-[3rem] w-full rounded-xl border border-line bg-white px-4 py-3 text-base text-ink shadow-sm transition placeholder:text-muted/60 focus:border-gold focus:outline-none focus:ring-4 focus:ring-gold/15 sm:text-sm;
   }
 
   .textarea {
@@ -141,11 +162,11 @@
   }
 
   .prose-school {
-    @apply max-w-prose text-[1.02rem] leading-8 text-ink;
+    @apply max-w-prose text-[0.96rem] leading-7 text-ink sm:text-[1.02rem] sm:leading-8;
   }
 
   .prose-school > * + * {
-    @apply mt-5;
+    @apply mt-4 sm:mt-5;
   }
 
   .prose-school h2 {
@@ -178,7 +199,7 @@
   }
 
   .nav-link {
-    @apply relative py-2 text-[0.8rem] font-semibold text-navy/80 transition-colors hover:text-navy xl:text-[0.86rem];
+    @apply relative py-2 text-[0.77rem] font-semibold text-navy/75 transition-colors duration-300 hover:text-navy xl:text-[0.84rem];
   }
 
   .nav-link::after {
@@ -251,5 +272,27 @@
   .bg-grid-gold {
     background-image: radial-gradient(rgba(214, 165, 29, 0.16) 1px, transparent 1px);
     background-size: 22px 22px;
+  }
+
+  .text-gradient-gold {
+    background-image: linear-gradient(100deg, #9E7308 0%, #D6A51D 38%, #A2760B 62%, #9E7308 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hover-lift {
+    @apply transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lift;
+  }
+
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .pause-on-hover:hover {
+    animation-play-state: paused;
   }
 }

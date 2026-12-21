@@ -92,7 +92,7 @@ export default async function EventDetailPage({ params }: Props) {
 
       <section className="section bg-white">
         <div className="container-x">
-          <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
+          <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-8">
               <Reveal>
                 <div className="grid gap-3 rounded-3xl border border-line bg-cream-50 p-5 sm:grid-cols-3 sm:p-6">
@@ -179,7 +179,7 @@ export default async function EventDetailPage({ params }: Props) {
           </div>
 
           {related.length ? (
-            <div className="mt-16 border-t border-line pt-12">
+            <div className="mt-12 border-t border-line pt-10">
               <div className="flex items-end justify-between gap-4">
                 <h2 className="font-display text-2xl font-bold text-navy">More upcoming events</h2>
                 <Link href="/events" className="link-arrow text-xs">

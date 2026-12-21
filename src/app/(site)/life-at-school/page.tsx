@@ -61,7 +61,7 @@ export default async function LifeAtSchoolPage() {
 
       <section className="section-tight bg-white">
         <div className="container-x">
-          <div className="grid gap-8 lg:grid-cols-12 lg:gap-14">
+          <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-6">
               <Reveal>
                 <SectionHeading

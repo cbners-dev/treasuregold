@@ -44,8 +44,8 @@ export default async function NewsArticlePage({ params }: Props) {
     <>
       <section className="relative overflow-hidden bg-navy text-white">
         <div className="pointer-events-none absolute inset-0 bg-grid-gold opacity-20" aria-hidden="true" />
-        <div className="container-x relative py-12 sm:py-16">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[0.72rem] text-white/50">
+        <div className="container-x relative py-10 sm:py-14">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[0.7rem] text-white/50 sm:text-xs">
             <Link href="/" className="hover:text-gold">Home</Link>
             <span aria-hidden="true">/</span>
             <Link href="/news" className="hover:text-gold">News</Link>
@@ -98,7 +98,7 @@ export default async function NewsArticlePage({ params }: Props) {
               <ArticleBody content={post.body} />
             </div>
 
-            <div className="mt-10 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-8 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
               <ShareLinks url={`${base}/news/${post.slug}`} title={post.title} />
               <Link href="/admissions#enquiry" className="btn-navy btn-sm">
                 Admission enquiry <ArrowRight className="h-4 w-4" />

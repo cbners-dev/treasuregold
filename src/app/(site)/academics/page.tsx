@@ -45,7 +45,7 @@ export default async function AcademicsPage() {
 
       <section className="section bg-white">
         <div className="container-x">
-          <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
+          <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5">
               <Reveal>
                 <SectionHeading
@@ -57,7 +57,7 @@ export default async function AcademicsPage() {
             </div>
             <div className="lg:col-span-7">
               <Reveal delay={0.08} className="max-w-prose">
-                <p className="text-[1.02rem] leading-8 text-ink/75">
+                <p className="text-[0.95rem] leading-7 text-ink/75 sm:text-[1.02rem] sm:leading-8">
                   {s.intro?.body ??
                     "Our classes are organised into three stages so that teaching, expectations and care are matched to each child's development. Children are known individually, encouraged to ask questions, and supported to grow in confidence alongside their academic work."}
                 </p>
@@ -80,10 +80,10 @@ export default async function AcademicsPage() {
             </div>
           </div>
 
-          <div className="mt-12 space-y-6">
+          <div className="mt-8 space-y-5 sm:mt-10 sm:space-y-6">
             {programmes.map((programme, index) => (
               <Reveal key={programme.id} delay={0.04}>
-                <article className="group grid overflow-hidden rounded-[2rem] border border-line bg-white shadow-soft transition hover:shadow-lift md:grid-cols-12">
+                <article className="group grid overflow-hidden rounded-[2rem] border border-line bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-gold/40 hover:shadow-lift md:grid-cols-12">
                   <div className={`relative min-h-64 md:col-span-5 ${index % 2 === 1 ? "md:order-2" : ""}`}>
                     {programme.imageUrl ? (
                       <Image
@@ -139,11 +139,11 @@ export default async function AcademicsPage() {
               }
             />
           </Reveal>
-          <div className="mx-auto mt-10 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mx-auto mt-8 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {(s.approach?.items ?? []).map((item, index) => (
               <Reveal key={item.id} delay={Math.min(index * 0.05, 0.25)}>
-                <div className="h-full rounded-2xl border border-line bg-white p-5">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cream text-gold-600">
+                <div className="group h-full rounded-2xl border border-line bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-gold/40 hover:shadow-lift">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cream text-gold-600 transition-all duration-300 group-hover:rotate-3 group-hover:scale-105 group-hover:bg-gold group-hover:text-navy">
                     <Icon name={item.icon} className="h-5 w-5" />
                   </span>
                   <h3 className="mt-3 font-display text-lg font-bold text-navy">{item.label}</h3>
@@ -161,7 +161,7 @@ export default async function AcademicsPage() {
             <Reveal>
               <SectionHeading align="center" eyebrow="At a glance" title="Choose a Stage to Explore" />
             </Reveal>
-            <div className="mt-8 grid gap-6 md:grid-cols-3">
+            <div className="mt-7 grid gap-5 sm:gap-6 md:grid-cols-3">
               {programmes.map((programme) => (
                 <ProgrammeCard key={programme.id} programme={programme} />
               ))}
