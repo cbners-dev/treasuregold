@@ -641,13 +641,13 @@ function SidebarBody({
       </nav>
 
       <div className="shrink-0 space-y-1 border-t border-white/5 p-3">
-        <Link
-          to="/"
+        <a
+          href="/"
           className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold text-white/60 transition-colors hover:bg-white/5 hover:text-white"
         >
           <ExternalLink className="h-[18px] w-[18px]" strokeWidth={1.9} />
           Visit public website
-        </Link>
+        </a>
         <button
           type="button"
           onClick={onLogout}

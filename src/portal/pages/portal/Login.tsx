@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { Logo } from '@/portal/components/brand/Logo';
 import { ThemeToggle } from '@/portal/components/ui/ThemeToggle';
@@ -89,14 +89,14 @@ export default function PortalLogin() {
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             <ThemeToggle />
-            <Link
-              to="/"
+            <a
+              href="/"
               className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-500 hover:text-brand-red"
             >
               <span className="hidden sm:inline">Back to website</span>
               <span className="sm:hidden">Website</span>
               <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            </a>
           </div>
         </div>
 
@@ -160,9 +160,9 @@ export default function PortalLogin() {
 
             <p className="mt-6 text-center text-[11px] leading-5 text-slate-400">
               Are you a prospective parent?{' '}
-              <Link to="/admissions#apply" className="font-semibold text-brand-red hover:underline">
+              <a href="/admissions#apply" className="font-semibold text-brand-red hover:underline">
                 Apply for admission
-              </Link>
+              </a>
             </p>
           </div>
         </div>

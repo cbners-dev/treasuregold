@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { cn } from '@/portal/lib/cn';
 
 export function Logo({
@@ -13,7 +12,7 @@ export function Logo({
   inverse?: boolean;
 }) {
   return (
-    <Link to="/" className={cn('flex min-w-0 max-w-full items-center gap-3', className)} aria-label="Treasure-Gold Academy — home">
+    <a href="/" className={cn('flex min-w-0 max-w-full items-center gap-3', className)} aria-label="Treasure-Gold Academy — home">
       <span className="logo-chip flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-cream p-1 shadow-sm ring-1 ring-brand-gold/35">
         <img
           src="/brand/tga-crest.png"
@@ -41,6 +40,6 @@ export function Logo({
           </span>
         </span>
       )}
-    </Link>
+    </a>
   );
 }
