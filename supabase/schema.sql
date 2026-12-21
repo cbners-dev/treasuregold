@@ -1127,6 +1127,67 @@ revoke execute on function public.school_fee_payment_config(text) from public;
 grant execute on function public.school_fee_payment_config(text) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
+-- 13b. Private payment evidence storage
+-- ---------------------------------------------------------------------------
+-- Receipts and transfer screenshots attached during fee payments live in a
+-- private Supabase Storage bucket under <studentId>/<reference>/<filename>.
+-- Families may upload/read evidence only for linked pupils; finance staff who
+-- can read/manage payments can review it. The portal opens short-lived signed
+-- URLs instead of exposing the bucket publicly.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'payment-evidence',
+  'payment-evidence',
+  false,
+  10485760,
+  array[
+    'application/pdf', 'image/jpeg', 'image/png', 'image/webp',
+    'image/gif', 'image/heic', 'image/heif'
+  ]
+)
+on conflict (id) do update
+set public = false,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists payment_evidence_select on storage.objects;
+create policy payment_evidence_select on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'payment-evidence'
+    and (
+      (
+        public.is_family()
+        and (storage.foldername(name))[1] = any (public.current_linked_ids())
+      )
+      or (public.is_staff() and public.can_read('payments'))
+    )
+  );
+
+drop policy if exists payment_evidence_insert on storage.objects;
+create policy payment_evidence_insert on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'payment-evidence'
+    and (
+      (
+        public.is_family()
+        and (storage.foldername(name))[1] = any (public.current_linked_ids())
+      )
+      or (public.is_staff() and public.can_manage('payments'))
+    )
+  );
+
+drop policy if exists payment_evidence_delete on storage.objects;
+create policy payment_evidence_delete on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'payment-evidence'
+    and public.is_staff()
+    and public.can_manage('payments')
+  );
+
+-- ---------------------------------------------------------------------------
 -- 14. Verification queries (unchanged)
 -- ---------------------------------------------------------------------------
 -- select collection, count(*) from public.documents group by collection order by 1;

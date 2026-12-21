@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, BarChart3, CreditCard, Download, FileText, Loader2, Printer, Receipt, Search, Tags, Wallet } from 'lucide-react';
+import { AlertCircle, BarChart3, CreditCard, Download, FileText, Loader2, Paperclip, Printer, Receipt, Search, Tags, Wallet } from 'lucide-react';
 import { useAuthStore } from '@/portal/store/useAuthStore';
 import {
   currentTerm,
@@ -20,6 +20,12 @@ import { useActiveDivision } from '@/portal/lib/division';
 import { cn } from '@/portal/lib/cn';
 import { flushDataNow, refreshData } from '@/portal/lib/dataSync';
 import { makePaymentReference, resolveSchoolPaystackPublicKey, startPaystackCheckout, type SchoolFeePaymentConfig } from '@/portal/lib/payments';
+import {
+  openPaymentEvidence,
+  paymentEvidenceError,
+  uploadPaymentEvidence,
+  type UploadedPaymentEvidence,
+} from '@/portal/lib/paymentEvidence';
 import { supabase } from '@/portal/lib/supabase';
 import { school } from '@/portal/data/school';
 
@@ -38,7 +44,8 @@ export default function PortalFees() {
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [payNotice, setPayNotice] = useState<string | null>(null);
-  const [evidenceFileName, setEvidenceFileName] = useState('');
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [evidenceOpenError, setEvidenceOpenError] = useState<string | null>(null);
   const [posTerminal, setPosTerminal] = useState('');
   const isFamily = user?.role === 'PARENT' || user?.role === 'STUDENT';
   const canRecord = canManage(user?.role, 'fees');
@@ -160,7 +167,8 @@ export default function PortalFees() {
     setTerm(defaultTerm);
     setPayError(null);
     setPayNotice(null);
-    setEvidenceFileName('');
+    setEvidenceFile(null);
+    setEvidenceOpenError(null);
     setPosTerminal('');
   };
 
@@ -172,10 +180,17 @@ export default function PortalFees() {
       setPayError('Enter a valid amount.');
       return;
     }
-    // Staff-recorded (offline) payments require evidence upload.
-    if (!isFamily && !evidenceFileName) {
+    // Staff-recorded (offline) payments require a real evidence upload.
+    if (!isFamily && !evidenceFile) {
       setPayError('Attach payment evidence (receipt, transfer screenshot or similar) before recording.');
       return;
+    }
+    if (!isFamily && evidenceFile) {
+      const evidenceProblem = paymentEvidenceError(evidenceFile);
+      if (evidenceProblem) {
+        setPayError(evidenceProblem);
+        return;
+      }
     }
     // POS payments require a terminal identifier.
     if (!isFamily && method === 'POS' && !posTerminal.trim()) {
@@ -185,10 +200,28 @@ export default function PortalFees() {
 
     // Staff record confirmed/offline payments directly in the ledger.
     if (!isFamily) {
+      const evidenceToUpload = evidenceFile as File;
       const startedAt = Date.now();
       setPaying(true);
       setPayError(null);
       try {
+        const reference = makePaymentReference('TGA-FEE');
+        let uploadedEvidence: UploadedPaymentEvidence;
+        try {
+          uploadedEvidence = await uploadPaymentEvidence({
+            file: evidenceToUpload,
+            studentId: payFor.id,
+            reference,
+          });
+        } catch (uploadError) {
+          setPayError(
+            uploadError instanceof Error
+              ? uploadError.message
+              : 'Could not upload the payment evidence. Please try again.',
+          );
+          return;
+        }
+
         const student = students.find((s) => s.id === payFor.id);
         const cat =
           feeCategories.find(
@@ -199,9 +232,13 @@ export default function PortalFees() {
           amount: value,
           method,
           term,
+          reference,
           categoryId: cat?.id,
           categoryName: cat?.name,
-          evidenceName: evidenceFileName || undefined,
+          evidenceName: uploadedEvidence.name,
+          evidencePath: uploadedEvidence.path,
+          evidenceMime: uploadedEvidence.mimeType,
+          evidenceSize: uploadedEvidence.size,
           terminalId: method === 'POS' ? posTerminal.trim() || undefined : undefined,
           recordedBy: user?.name ?? 'School office',
         });
@@ -241,6 +278,14 @@ export default function PortalFees() {
       setPayError('Online payments need the school portal to be connected. Please contact the school office.');
       return;
     }
+    const evidenceToUpload = evidenceFile;
+    if (evidenceToUpload) {
+      const evidenceProblem = paymentEvidenceError(evidenceToUpload);
+      if (evidenceProblem) {
+        setPayError(evidenceProblem);
+        return;
+      }
+    }
 
     setPaying(true);
     setPayError(null);
@@ -266,7 +311,7 @@ export default function PortalFees() {
         setPayError('Online card payments are not configured yet. Please contact the school office to pay by transfer or at the bursary.');
         return;
       }
-      const reference = makePaymentReference('KOK-FEE');
+      const reference = makePaymentReference('TGA-FEE');
       paymentReference = reference;
       const result = await startPaystackCheckout({
         email: user?.email ?? 'parent@treasuregold.edu.ng',
@@ -302,12 +347,34 @@ export default function PortalFees() {
         }
       }
 
+      // Upload any chosen evidence before server verification so the recorded
+      // payment carries its private storage path. A failed upload must never
+      // stop a successful Paystack charge from being verified and receipted.
+      let uploadedEvidence: UploadedPaymentEvidence | null = null;
+      let evidenceUploadWarning = '';
+      if (evidenceToUpload) {
+        try {
+          uploadedEvidence = await uploadPaymentEvidence({
+            file: evidenceToUpload,
+            studentId: payFor.id,
+            reference: result.reference,
+          });
+        } catch (uploadError) {
+          console.warn('[payments] evidence upload failed; confirming payment without it:', uploadError);
+          evidenceUploadWarning =
+            uploadError instanceof Error
+              ? uploadError.message
+              : 'The payment evidence could not be uploaded.';
+        }
+      }
+
       const { data, error } = await supabase.functions.invoke('verify-payment', {
         body: {
           reference: result.reference,
           studentId: payFor.id,
           term,
-          evidenceName: evidenceFileName.trim() || undefined,
+          evidenceName: uploadedEvidence?.name,
+          evidencePath: uploadedEvidence?.path,
         },
       });
       if (error || !data?.ok) {
@@ -336,12 +403,29 @@ export default function PortalFees() {
       await refreshData(user?.id);
       setPayFor(null);
       setAmount('');
-      setPayNotice(`Payment confirmed. Reference: ${result.reference}. A receipt is available below.`);
+      setEvidenceFile(null);
+      setPayNotice(
+        evidenceUploadWarning
+          ? `Payment confirmed. Reference: ${result.reference}. A receipt is available below. Payment evidence was not uploaded (${evidenceUploadWarning}) Please send it to the school office.`
+          : `Payment confirmed. Reference: ${result.reference}. A receipt is available below.`,
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The payment could not be completed.';
       setPayError(`${message} If you were debited, contact the school office with reference ${paymentReference}.`);
     } finally {
       setPaying(false);
+    }
+  };
+
+  const viewEvidence = async (payment: Payment) => {
+    if (!payment.evidencePath) return;
+    setEvidenceOpenError(null);
+    try {
+      await openPaymentEvidence(payment.evidencePath);
+    } catch (error) {
+      setEvidenceOpenError(
+        error instanceof Error ? error.message : 'Could not open the payment evidence.',
+      );
     }
   };
 
@@ -483,6 +567,12 @@ export default function PortalFees() {
           <p>{payNotice}</p>
         </div>
       )}
+      {evidenceOpenError && (
+        <div className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-700" role="alert">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>{evidenceOpenError}</p>
+        </div>
+      )}
 
       <Panel bodyClassName="p-0">
         <div className="flex flex-col gap-3 border-b border-black/5 p-4 sm:flex-row sm:items-center">
@@ -611,8 +701,19 @@ export default function PortalFees() {
                       {p.terminalId && <p className="truncate text-[10px] text-slate-500">POS terminal: {p.terminalId}</p>}
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5">
                     <span className="text-xs font-bold text-emerald-600">{naira(p.amount)}</span>
+                    {p.evidencePath && (
+                      <button
+                        type="button"
+                        onClick={() => void viewEvidence(p)}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-black/10 text-slate-400 hover:border-brand-red/40 hover:text-brand-red"
+                        aria-label={`Open payment evidence for ${p.reference}`}
+                        title="Open payment evidence"
+                      >
+                        <Paperclip className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     <button type="button" onClick={() => printReceipt(p, student)} className="flex h-7 w-7 items-center justify-center rounded-lg border border-black/10 text-slate-400 hover:border-brand-red/40 hover:text-brand-red" aria-label={`Print receipt ${p.reference}`} title="Print receipt">
                       <Printer className="h-3.5 w-3.5" />
                     </button>
@@ -679,17 +780,36 @@ export default function PortalFees() {
             <Field
               label="Payment evidence"
               required={!isFamily}
-              hint={isFamily ? "Optional: attach a receipt, transfer screenshot or other proof for this payment." : "Upload a receipt, transfer screenshot or other proof for this payment."}
+              hint={
+                isFamily
+                  ? 'Optional: attach a receipt, transfer screenshot or other proof (PDF or image, up to 10 MB).'
+                  : 'Upload a receipt, transfer screenshot or other proof for this payment (PDF or image, up to 10 MB).'
+              }
             >
               <input
                 type="file"
-                accept="image/*,application/pdf"
-                onChange={(e) => setEvidenceFileName(e.target.files?.[0]?.name ?? '')}
+                accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  if (!file) {
+                    setEvidenceFile(null);
+                    return;
+                  }
+                  const problem = paymentEvidenceError(file);
+                  if (problem) {
+                    setEvidenceFile(null);
+                    setPayError(problem);
+                    e.target.value = '';
+                    return;
+                  }
+                  setEvidenceFile(file);
+                  setPayError(null);
+                }}
                 className="block w-full rounded-xl border border-black/10 bg-white p-2 text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-ink file:px-3 file:py-2 file:text-[11px] file:font-bold file:text-white"
               />
             </Field>
-            {evidenceFileName && (
-              <p className="text-[11px] font-semibold text-emerald-700">Evidence: {evidenceFileName}</p>
+            {evidenceFile && (
+              <p className="text-[11px] font-semibold text-emerald-700">Evidence ready: {evidenceFile.name}</p>
             )}
             {!isFamily && method === 'POS' && (
               <Field label="POS terminal" required>

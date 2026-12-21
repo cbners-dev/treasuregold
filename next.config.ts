@@ -2,6 +2,21 @@ import type { NextConfig } from "next";
 
 const isProduction = process.env.NODE_ENV === "production";
 
+// The portal talks to Supabase Auth/PostgREST/Functions/Storage directly from
+// the browser. Without its origin in connect-src, CSP blocks sign-in and data
+// sync (which looks like an offline connection failure to the app).
+const supabaseConnectOrigins = (() => {
+  const raw = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
+  if (!raw) return "https://*.supabase.co wss://*.supabase.co";
+  try {
+    const url = new URL(raw);
+    const wsProtocol = url.protocol === "https:" ? "wss:" : "ws:";
+    return `${url.origin} ${wsProtocol}//${url.host}`;
+  } catch {
+    return "https://*.supabase.co wss://*.supabase.co";
+  }
+})();
+
 const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "on" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
@@ -26,9 +41,10 @@ const securityHeaders = [
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
       // Vercel Blob client uploads talk to vercel.com and the private store
-      // domain; Paystack checkout talks to its API and checkout frame.
-      "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com https://api.paystack.co https://checkout.paystack.com https://*.paystack.co https://*.paystack.com",
-      "frame-src 'self' https://www.google.com https://maps.google.com https://checkout.paystack.com https://standard.paystack.co https://*.paystack.co https://*.paystack.com",
+      // domain; Supabase serves auth/data/storage; Paystack checkout talks to
+      // its API and checkout frame.
+      `connect-src 'self' ${supabaseConnectOrigins} https://vercel.com https://*.blob.vercel-storage.com https://api.paystack.co https://checkout.paystack.com https://*.paystack.co https://*.paystack.com`,
+      "frame-src 'self' https://www.google.com https://maps.google.com https://paystack.com https://checkout.paystack.com https://standard.paystack.co https://*.paystack.co https://*.paystack.com",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",

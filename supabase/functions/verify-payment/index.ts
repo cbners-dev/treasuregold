@@ -54,6 +54,7 @@ type PaymentDoc = {
   categoryId?: string;
   categoryName?: string;
   evidenceName?: string;
+  evidencePath?: string;
 };
 
 function asString(value: unknown): string {
@@ -214,7 +215,13 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  let body: { reference?: unknown; studentId?: unknown; term?: unknown; evidenceName?: unknown } = {};
+  let body: {
+    reference?: unknown;
+    studentId?: unknown;
+    term?: unknown;
+    evidenceName?: unknown;
+    evidencePath?: unknown;
+  } = {};
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -225,9 +232,25 @@ Deno.serve(async (request: Request) => {
   const studentId = asString(body.studentId);
   const term = asString(body.term) || 'School Fees';
   const evidenceName = asString(body.evidenceName).slice(0, 200);
+  const evidencePathInput = asString(body.evidencePath).slice(0, 400);
   if (!reference || !studentId || reference.length > 120 || studentId.length > 120) {
     return json({ error: 'bad_request' }, 400);
   }
+  // Evidence must live under this pupil's folder in the private bucket:
+  // <studentId>/<payment reference>/<filename>. Ignore anything else.
+  const evidenceSegments = evidencePathInput ? evidencePathInput.split('/') : [];
+  const evidencePath =
+    evidenceSegments.length === 3 &&
+    evidenceSegments[0] === studentId &&
+    evidenceSegments.every(
+      (segment) =>
+        Boolean(segment) &&
+        segment !== '.' &&
+        segment !== '..' &&
+        /^[A-Za-z0-9._-]+$/.test(segment),
+    )
+      ? evidencePathInput
+      : '';
 
   // Caller profile decides who they are allowed to pay for.
   const { data: profile } = await admin
@@ -337,6 +360,7 @@ Deno.serve(async (request: Request) => {
     verifiedAt: new Date().toISOString(),
     gateway: 'paystack',
     ...(evidenceName ? { evidenceName } : {}),
+    ...(evidencePath ? { evidencePath } : {}),
   };
 
   // Tag the receipt with the tuition category for this division so the

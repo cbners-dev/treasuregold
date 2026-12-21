@@ -434,6 +434,12 @@ export interface Payment {
   categoryName?: string;
   /** Name of the uploaded payment evidence (e.g. a receipt or transfer screenshot). */
   evidenceName?: string;
+  /** Private storage path of the uploaded evidence in the payment-evidence bucket. */
+  evidencePath?: string;
+  /** MIME type of the uploaded evidence file. */
+  evidenceMime?: string;
+  /** Size in bytes of the uploaded evidence file. */
+  evidenceSize?: number;
   /** ISO timestamp for manual (staff-recorded) payments. */
   recordedAt?: string;
   /** Staff member who recorded the payment. */
@@ -589,6 +595,9 @@ interface DataState {
     categoryId?: string;
     categoryName?: string;
     evidenceName?: string;
+    evidencePath?: string;
+    evidenceMime?: string;
+    evidenceSize?: number;
     terminalId?: string;
     recordedBy?: string;
   }) => void;
@@ -2611,7 +2620,7 @@ export const useDataStore = create<DataState>()(
       },
       updateStudent: (id, data) => set({ students: get().students.map((s) => (s.id === id ? { ...s, ...data } : s)) }),
       removeStudent: (id) => set({ students: get().students.filter((s) => s.id !== id) }),
-      recordPayment: ({ studentId, amount, method, term, reference, categoryId, categoryName, evidenceName, terminalId, recordedBy }: {
+      recordPayment: ({ studentId, amount, method, term, reference, categoryId, categoryName, evidenceName, evidencePath, evidenceMime, evidenceSize, terminalId, recordedBy }: {
         studentId: string;
         amount: number;
         method: Payment['method'];
@@ -2620,6 +2629,9 @@ export const useDataStore = create<DataState>()(
         categoryId?: string;
         categoryName?: string;
         evidenceName?: string;
+        evidencePath?: string;
+        evidenceMime?: string;
+        evidenceSize?: number;
         terminalId?: string;
         recordedBy?: string;
       }) => {
@@ -2641,6 +2653,9 @@ export const useDataStore = create<DataState>()(
           categoryId,
           categoryName,
           evidenceName,
+          evidencePath,
+          evidenceMime,
+          evidenceSize,
           terminalId,
           recordedAt: new Date().toISOString(),
           recordedBy,

@@ -66,7 +66,16 @@ export function resolveSchoolPaystackPublicKey(
     if (active) return active;
     if (alternate) return alternate;
   }
-  return usablePaystackKey(resolvePaystackPublicKey(legacyConfig));
+  // Only explicit legacy school payment settings may substitute for the
+  // campus account; the build-time env key has no guaranteed matching server
+  // secret, so opening Paystack with it would leave the family charged but
+  // unable to verify. When no key is configured the UI explains that first.
+  if (legacyConfig && legacyConfig.enabled !== false) {
+    const mode = legacyConfig.mode === 'live' ? 'live' : 'test';
+    const legacyKey = usablePaystackKey(mode === 'live' ? legacyConfig.livePublicKey : legacyConfig.testPublicKey);
+    if (legacyKey) return legacyKey;
+  }
+  return '';
 }
 
 export function isPaystackConfigured(config?: {
