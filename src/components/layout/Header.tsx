@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -33,6 +33,7 @@ const NAV = [
   { label: "Life at School", href: "/life-at-school" },
   { label: "News", href: "/news" },
   { label: "Events", href: "/events" },
+  { label: "Portal", href: "/portal/login" },
   { label: "Contact", href: "/contact" },
 ];
 

@@ -1,10 +1,12 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/portal/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {
@@ -34,6 +36,16 @@ const config: Config = {
         line: "#E6E8EE",
         success: "#15803D",
         danger: "#B42318",
+        brand: {
+          gold: "#D6A51D",
+          "gold-dark": "#B88A0F",
+          "gold-light": "#FBF1D6",
+          red: "#0A2260",
+          "red-dark": "#071A4A",
+          ink: "#071A4A",
+          slate: "#1C2A45",
+          cream: "#FFF6E7",
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
@@ -47,6 +59,7 @@ const config: Config = {
         soft: "0 1px 2px rgba(7, 26, 74, 0.04), 0 12px 32px -12px rgba(7, 26, 74, 0.16)",
         lift: "0 2px 4px rgba(7, 26, 74, 0.05), 0 24px 48px -20px rgba(7, 26, 74, 0.28)",
         gold: "0 18px 40px -18px rgba(214, 165, 29, 0.6)",
+        brand: "0 18px 40px -12px rgba(7, 26, 74, 0.28)",
       },
       borderRadius: {
         "4xl": "2rem",
@@ -54,8 +67,12 @@ const config: Config = {
       },
       keyframes: {
         "fade-up": {
-          from: { opacity: "0", transform: "translateY(16px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
+          "0%": { opacity: "0", transform: "translateY(18px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        "fade-in": {
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
         },
         "draw-line": {
           from: { strokeDashoffset: "300" },
@@ -67,7 +84,8 @@ const config: Config = {
         },
       },
       animation: {
-        "fade-up": "fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "fade-up": "fade-up 0.6s ease-out both",
+        "fade-in": "fade-in 0.5s ease-out both",
         "draw-line": "draw-line 1.6s ease-out both",
         "slow-zoom": "slow-zoom 14s ease-in-out infinite alternate",
       },

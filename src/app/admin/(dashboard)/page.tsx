@@ -177,6 +177,25 @@ export default async function AdminDashboardPage({
         </section>
       ) : null}
 
+      <section className="rounded-2xl border border-line bg-white p-5 shadow-soft sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display text-lg font-bold text-navy">School portal</h2>
+            <p className="mt-1 text-sm leading-7 text-muted">
+              Open the Treasure-Gold school portal. The portal is a separate system with its own login and management.
+            </p>
+          </div>
+          <a
+            href="/portal/login"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-navy px-5 py-3 text-sm font-bold text-white transition hover:bg-navy-800"
+          >
+            Open school portal <ArrowUpRight className="h-4 w-4" />
+          </a>
+        </div>
+      </section>
+
       <div className="grid gap-6 xl:grid-cols-12">
         {can(user.role, "enquiries:read") ? (
           <section className="rounded-2xl border border-line bg-white shadow-soft xl:col-span-7">

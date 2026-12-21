@@ -29,7 +29,7 @@ import { logoutAction } from "@/app/actions/auth";
 import { can, ROLE_LABELS, type Capability } from "@/lib/constants";
 import { cn, initials } from "@/lib/utils";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; capability?: Capability; exact?: boolean };
+type NavItem = { href: string; label: string; icon: LucideIcon; capability?: Capability; exact?: boolean; external?: boolean };
 type NavGroup = { label: string; items: NavItem[] };
 
 const NAV: NavGroup[] = [
@@ -40,6 +40,7 @@ const NAV: NavGroup[] = [
       { href: "/admin/enquiries", label: "Admission enquiries", icon: Inbox, capability: "enquiries:read" },
       { href: "/admin/applications", label: "Online applications", icon: ClipboardList, capability: "enquiries:read" },
       { href: "/admin/messages", label: "Messages", icon: Mail, capability: "content:read" },
+      { href: "/portal/login", label: "School portal", icon: ExternalLink, external: true },
     ],
   },
   {
@@ -132,19 +133,32 @@ export function AdminShell({
                 const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
                 return (
                   <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.82rem] font-semibold transition",
-                        active
-                          ? "bg-gold text-navy shadow-sm"
-                          : "text-white/70 hover:bg-white/10 hover:text-white"
-                      )}
-                      aria-current={active ? "page" : undefined}
-                    >
-                      <item.icon className={cn("h-4 w-4 shrink-0", active ? "text-navy" : "text-gold/80")} />
-                      {item.label}
-                    </Link>
+                    {item.external ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.82rem] font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"
+                      >
+                        <item.icon className="h-4 w-4 shrink-0 text-gold/80" />
+                        <span className="flex-1">{item.label}</span>
+                        <ExternalLink className="h-3.5 w-3.5 text-white/35" />
+                      </a>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        className={cn(
+                          "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.82rem] font-semibold transition",
+                          active
+                            ? "bg-gold text-navy shadow-sm"
+                            : "text-white/70 hover:bg-white/10 hover:text-white"
+                        )}
+                        aria-current={active ? "page" : undefined}
+                      >
+                        <item.icon className={cn("h-4 w-4 shrink-0", active ? "text-navy" : "text-gold/80")} />
+                        {item.label}
+                      </Link>
+                    )}
                   </li>
                 );
               })}
