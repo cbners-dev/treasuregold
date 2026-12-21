@@ -303,7 +303,12 @@ export default function PortalFees() {
       }
 
       const { data, error } = await supabase.functions.invoke('verify-payment', {
-        body: { reference: result.reference, studentId: payFor.id, term },
+        body: {
+          reference: result.reference,
+          studentId: payFor.id,
+          term,
+          evidenceName: evidenceFileName.trim() || undefined,
+        },
       });
       if (error || !data?.ok) {
         let message =
@@ -671,16 +676,19 @@ export default function PortalFees() {
                 </select>
               </Field>
             </div>
-            {!isFamily && (
-              <Field label="Payment evidence" required hint="Upload a receipt, transfer screenshot or other proof for this payment.">
-                <input
-                  type="file"
-                  onChange={(e) => setEvidenceFileName(e.target.files?.[0]?.name ?? '')}
-                  className="block w-full rounded-xl border border-black/10 bg-white p-2 text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-ink file:px-3 file:py-2 file:text-[11px] file:font-bold file:text-white"
-                />
-              </Field>
-            )}
-            {!isFamily && evidenceFileName && (
+            <Field
+              label="Payment evidence"
+              required={!isFamily}
+              hint={isFamily ? "Optional: attach a receipt, transfer screenshot or other proof for this payment." : "Upload a receipt, transfer screenshot or other proof for this payment."}
+            >
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                onChange={(e) => setEvidenceFileName(e.target.files?.[0]?.name ?? '')}
+                className="block w-full rounded-xl border border-black/10 bg-white p-2 text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-ink file:px-3 file:py-2 file:text-[11px] file:font-bold file:text-white"
+              />
+            </Field>
+            {evidenceFileName && (
               <p className="text-[11px] font-semibold text-emerald-700">Evidence: {evidenceFileName}</p>
             )}
             {!isFamily && method === 'POS' && (

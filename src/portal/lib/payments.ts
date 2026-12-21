@@ -84,18 +84,27 @@ export function loadPaystack(): Promise<boolean> {
   if (loading) return loading;
 
   loading = new Promise<boolean>((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      if (!ok) {
+        // Allow the next click to retry after a blocked or interrupted load.
+        loading = null;
+        script?.parentNode?.removeChild(script);
+      }
+      resolve(ok && Boolean(window.PaystackPop));
+    };
+
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${PAYSTACK_SCRIPT}"]`);
-    if (existing) {
-      existing.addEventListener('load', () => resolve(Boolean(window.PaystackPop)), { once: true });
-      existing.addEventListener('error', () => resolve(false), { once: true });
-      return;
+    const script = existing ?? document.createElement('script');
+    script.addEventListener('load', () => finish(true), { once: true });
+    script.addEventListener('error', () => finish(false), { once: true });
+    if (!existing) {
+      script.src = PAYSTACK_SCRIPT;
+      script.async = true;
+      document.head.appendChild(script);
     }
-    const script = document.createElement('script');
-    script.src = PAYSTACK_SCRIPT;
-    script.async = true;
-    script.onload = () => resolve(Boolean(window.PaystackPop));
-    script.onerror = () => resolve(false);
-    document.head.appendChild(script);
   });
 
   return loading;

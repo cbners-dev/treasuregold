@@ -21,13 +21,14 @@ const securityHeaders = [
       "default-src 'self'",
       // Next.js hydration requires inline bootstrap scripts; no third-party scripts are allowed.
       // React Fast Refresh (development only) evaluates modules, so allow eval in dev.
-      `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"} https://www.google.com https://www.gstatic.com`,
+      `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"} https://www.google.com https://www.gstatic.com https://js.paystack.co`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      // Vercel Blob client uploads talk to vercel.com and the private store domain.
-      "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com",
-      "frame-src 'self' https://www.google.com https://maps.google.com",
+      // Vercel Blob client uploads talk to vercel.com and the private store
+      // domain; Paystack checkout talks to its API and checkout frame.
+      "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com https://api.paystack.co https://checkout.paystack.com https://*.paystack.co https://*.paystack.com",
+      "frame-src 'self' https://www.google.com https://maps.google.com https://checkout.paystack.com https://standard.paystack.co https://*.paystack.co https://*.paystack.com",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
