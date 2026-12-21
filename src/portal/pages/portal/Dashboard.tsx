@@ -300,7 +300,7 @@ export default function PortalDashboard() {
     if (canSee('fee-analytics')) {
       staffKpis.push({
         label: 'Daily Fees Collection Records',
-        value: dailyTotal > 0 ? naira(dailyTotal) : '—',
+        value: dailyTotal > 0 ? naira(dailyTotal) : '-',
         hint: `Total collected on ${new Date(dailyFilterDate).toLocaleDateString('en-GB')}`,
         icon: <Wallet className="h-5 w-5" />,
         tone: 'emerald',
@@ -388,7 +388,7 @@ export default function PortalDashboard() {
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {[
               ['Sex', myStudent.gender],
-              ['Class', `${myStudent.className}${myStudent.arm ? ` · ${myStudent.arm}` : ''}`],
+              ['Class', `${myStudent.className}${myStudent.arm ? ` Â· ${myStudent.arm}` : ''}`],
               ['Admission number', myStudent.admissionNo],
               ['Session', currentSession],
               ['Term', currentTerm],
@@ -500,27 +500,27 @@ export default function PortalDashboard() {
                 <div className="mt-3 rounded-lg bg-slate-50 p-2.5 text-[10px] leading-5 text-slate-500">
                   {row.nextQuiz ? (
                     <>
-                      <strong className="text-brand-ink">{row.nextQuiz.title}</strong> · {quizStatus(row.nextQuiz) === 'open' ? 'Open now' : `opens ${formatDateTime(row.nextQuiz.opensAt)}`} · {row.nextQuiz.durationMinutes} min
+                      <strong className="text-brand-ink">{row.nextQuiz.title}</strong> Â· {quizStatus(row.nextQuiz) === 'open' ? 'Open now' : `opens ${formatDateTime(row.nextQuiz.opensAt)}`} Â· {row.nextQuiz.durationMinutes} min
                     </>
                   ) : row.pendingAssignments[0] ? (
                     <>
-                      Next due: <strong className="text-brand-ink">{row.pendingAssignments[0].title}</strong> · {row.pendingAssignments[0].subject}
+                      Next due: <strong className="text-brand-ink">{row.pendingAssignments[0].title}</strong> Â· {row.pendingAssignments[0].subject}
                     </>
                   ) : (
-                    'No pending assignments or quizzes — a good time for weekend reading.'
+                    'No pending assignments or quizzes - a good time for weekend reading.'
                   )}
                 </div>
 
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <div className="rounded-lg border border-black/5 p-2.5">
                     <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                      <CalendarDays className="h-3 w-3" /> Today · {todayName}
+                      <CalendarDays className="h-3 w-3" /> Today Â· {todayName}
                     </p>
                     {row.todaySlots.length ? (
                       <ul className="mt-1 space-y-0.5">
                         {row.todaySlots.map((slot) => (
                           <li key={slot.id} className="flex items-center justify-between gap-2 text-[10px] text-slate-600">
-                            <span className="truncate font-semibold">{slot.start} · {slot.subject}</span>
+                            <span className="truncate font-semibold">{slot.start} Â· {slot.subject}</span>
                             <span className="shrink-0 text-slate-400">{slot.room}</span>
                           </li>
                         ))}
@@ -528,7 +528,7 @@ export default function PortalDashboard() {
                     ) : (
                       <p className="mt-1 text-[10px] text-slate-400">
                         {todayName === 'Saturday' || todayName === 'Sunday'
-                          ? 'Weekend — a good time for the reading club.'
+                          ? 'Weekend - a good time for the reading club.'
                           : 'No lessons scheduled today.'}
                       </p>
                     )}
@@ -539,13 +539,13 @@ export default function PortalDashboard() {
                     </p>
                     <ul className="mt-1 space-y-0.5 text-[10px] text-slate-600">
                       {row.latestAttempt && (
-                        <li>Quiz · <strong className="text-brand-ink">{row.latestAttempt.score}/{row.latestAttempt.total}</strong></li>
+                        <li>Quiz Â· <strong className="text-brand-ink">{row.latestAttempt.score}/{row.latestAttempt.total}</strong></li>
                       )}
                       {row.latestGrade && row.latestAssignment && (
-                        <li className="truncate">Assignment · <strong className="text-brand-ink">{row.latestGrade.score}/{row.latestAssignment.points}</strong></li>
+                        <li className="truncate">Assignment Â· <strong className="text-brand-ink">{row.latestGrade.score}/{row.latestAssignment.points}</strong></li>
                       )}
                       {row.termAverage !== null && (
-                        <li>Term average · <strong className="text-brand-ink">{row.termAverage}%</strong></li>
+                        <li>Term average Â· <strong className="text-brand-ink">{row.termAverage}%</strong></li>
                       )}
                       {!row.latestAttempt && !row.latestGrade && row.termAverage === null && (
                         <li className="text-slate-400">Scores appear after the first quiz or graded assignment.</li>
@@ -590,7 +590,7 @@ export default function PortalDashboard() {
                         {s.firstName} {s.surname}
                       </p>
                       <p className="text-[11px] text-slate-400">
-                        {s.className} · {divisionName(s.division)}
+                        {s.className} Â· {divisionName(s.division)}
                       </p>
                     </div>
                   </div>
@@ -778,7 +778,7 @@ export default function PortalDashboard() {
               <Link key={a.id} to="/portal/announcements" className="block rounded-xl border border-black/5 p-3 transition-colors hover:bg-slate-50">
                 <p className="text-[12px] font-bold leading-5 text-brand-ink">{a.title}</p>
                 <p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                  {new Date(a.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · {a.audience}
+                  {new Date(a.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} Â· {a.audience}
                 </p>
               </Link>
             ))}
