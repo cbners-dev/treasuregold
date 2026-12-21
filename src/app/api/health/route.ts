@@ -11,14 +11,9 @@ export async function GET() {
       { status: "ok", database: "ok", time: new Date().toISOString() },
       { headers: { "Cache-Control": "no-store" } }
     );
-  } catch (error) {
+  } catch {
     return Response.json(
-      {
-        status: "degraded",
-        database: "unavailable",
-        error: error instanceof Error ? error.message.slice(0, 600) : String(error).slice(0, 600),
-        time: new Date().toISOString(),
-      },
+      { status: "degraded", database: "unavailable", time: new Date().toISOString() },
       { status: 503, headers: { "Cache-Control": "no-store" } }
     );
   }
