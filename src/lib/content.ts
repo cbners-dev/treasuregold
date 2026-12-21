@@ -63,16 +63,23 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
 });
 
 export const getPageBySlug = cache(async (slug: string) => {
-  return prisma.page.findUnique({
-    where: { slug },
-    include: {
-      sections: {
-        where: { visible: true },
-        orderBy: { displayOrder: "asc" },
-        include: { items: { where: { visible: true }, orderBy: { displayOrder: "asc" } } },
+  try {
+    return await prisma.page.findUnique({
+      where: { slug },
+      include: {
+        sections: {
+          where: { visible: true },
+          orderBy: { displayOrder: "asc" },
+          include: { items: { where: { visible: true }, orderBy: { displayOrder: "asc" } } },
+        },
       },
-    },
-  });
+    });
+  } catch (error) {
+    // Public pages should still render (with defaults) when the CMS database
+    // is not configured, e.g. a Supabase-only portal deployment.
+    console.error(`Unable to load page ${slug}`, error);
+    return null;
+  }
 });
 
 export type SectionMap = Record<string, SectionWithItems>;
@@ -101,45 +108,72 @@ export async function getActiveAnnouncement() {
   }
 }
 
+async function safeList<T>(label: string, query: () => Promise<T[]>): Promise<T[]> {
+  try {
+    return await query();
+  } catch (error) {
+    console.error(`Unable to load ${label}`, error);
+    return [];
+  }
+}
+
 export async function getProgrammes(options: { includeUnpublished?: boolean } = {}) {
-  return prisma.programme.findMany({
-    where: options.includeUnpublished ? {} : { status: "PUBLISHED" },
-    orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
-  });
+  return safeList("programmes", () =>
+    prisma.programme.findMany({
+      where: options.includeUnpublished ? {} : { status: "PUBLISHED" },
+      orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+    })
+  );
 }
 
 export async function getProgrammeBySlug(slug: string) {
-  return prisma.programme.findFirst({ where: { slug, status: "PUBLISHED" } });
+  try {
+    return await prisma.programme.findFirst({ where: { slug, status: "PUBLISHED" } });
+  } catch (error) {
+    console.error(`Unable to load programme ${slug}`, error);
+    return null;
+  }
 }
 
 export async function getGallery(options: { includeUnpublished?: boolean } = {}) {
-  return prisma.galleryImage.findMany({
-    where: options.includeUnpublished ? {} : { published: true },
-    orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
-    include: { asset: { select: { id: true, altText: true } } },
-  });
+  return safeList("gallery", () =>
+    prisma.galleryImage.findMany({
+      where: options.includeUnpublished ? {} : { published: true },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
+      include: { asset: { select: { id: true, altText: true } } },
+    })
+  );
 }
 
 export async function getFeaturedGallery(limit = 4) {
-  return prisma.galleryImage.findMany({
-    where: { published: true, featured: true },
-    orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
-    take: limit,
-  });
+  return safeList("featured gallery", () =>
+    prisma.galleryImage.findMany({
+      where: { published: true, featured: true },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
+      take: limit,
+    })
+  );
 }
 
 export async function getNews(options: { includeUnpublished?: boolean; limit?: number } = {}) {
-  return prisma.newsPost.findMany({
-    where: options.includeUnpublished ? {} : { status: "PUBLISHED", publishedAt: { lte: new Date() } },
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-    take: options.limit,
-  });
+  return safeList("news", () =>
+    prisma.newsPost.findMany({
+      where: options.includeUnpublished ? {} : { status: "PUBLISHED", publishedAt: { lte: new Date() } },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: options.limit,
+    })
+  );
 }
 
 export async function getNewsBySlug(slug: string) {
-  return prisma.newsPost.findFirst({
-    where: { slug, status: "PUBLISHED", publishedAt: { lte: new Date() } },
-  });
+  try {
+    return await prisma.newsPost.findFirst({
+      where: { slug, status: "PUBLISHED", publishedAt: { lte: new Date() } },
+    });
+  } catch (error) {
+    console.error(`Unable to load news ${slug}`, error);
+    return null;
+  }
 }
 
 export async function getEvents(
@@ -149,19 +183,26 @@ export async function getEvents(
   const from = options.from ?? "all";
   const dateFilter =
     from === "upcoming" ? { startsAt: { gte: now } } : from === "past" ? { startsAt: { lt: now } } : {};
-  return prisma.event.findMany({
-    where: {
-      ...(options.includeUnpublished ? {} : { status: "PUBLISHED" }),
-      ...dateFilter,
-    },
-    // Featured events are pinned to the top of the upcoming list.
-    orderBy: from === "past" ? { startsAt: "desc" } : [{ featured: "desc" }, { startsAt: "asc" }],
-    take: options.limit,
-  });
+  return safeList("events", () =>
+    prisma.event.findMany({
+      where: {
+        ...(options.includeUnpublished ? {} : { status: "PUBLISHED" }),
+        ...dateFilter,
+      },
+      // Featured events are pinned to the top of the upcoming list.
+      orderBy: from === "past" ? { startsAt: "desc" } : [{ featured: "desc" }, { startsAt: "asc" }],
+      take: options.limit,
+    })
+  );
 }
 
 export async function getEventBySlug(slug: string) {
-  return prisma.event.findFirst({ where: { slug, status: "PUBLISHED" } });
+  try {
+    return await prisma.event.findFirst({ where: { slug, status: "PUBLISHED" } });
+  } catch (error) {
+    console.error(`Unable to load event ${slug}`, error);
+    return null;
+  }
 }
 
 export async function getProgrammeOptions(): Promise<string[]> {
