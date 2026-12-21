@@ -5,7 +5,7 @@ import { school } from '@/portal/data/school';
 export function printPaymentReceipt(payment: Payment, student?: Student): void {
   const win = window.open('', '_blank', 'width=480,height=640');
   if (!win) return;
-  const logoUrl = window.location.origin + '/brand/kok-logo-256.png';
+  const logoUrl = window.location.origin + '/brand/tga-icon-256.png';
   const recordedAt = payment.recordedAt ?? payment.verifiedAt;
   win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>Receipt ${payment.reference}</title>
       <style>

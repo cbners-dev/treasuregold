@@ -77,12 +77,13 @@ export default function PortalAdmissions() {
   const printLetter = (application: AdmissionApplication) => {
     const win = window.open('', '_blank', 'width=820,height=920');
     if (!win) return;
+    const crestUrl = window.location.origin + '/brand/tga-icon-256.png';
     const body = `<!doctype html><html><head><meta charset="utf-8" /><title>Admission Letter — ${application.reference}</title>
       <style>
         body{font-family:Georgia,'Times New Roman',serif;color:#111;margin:0;padding:40px;line-height:1.6}
         .wrap{max-width:720px;margin:0 auto;border:1px solid #e5e5e5;padding:48px}
-        .head{display:flex;gap:20px;align-items:center;border-bottom:4px solid #FED104;padding-bottom:18px}
-        .crest{width:74px;height:74px;border-radius:12px;background:#0b0b0f;color:#FED104;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;letter-spacing:1px}
+        .head{display:flex;gap:20px;align-items:center;border-bottom:4px solid #D6A51D;padding-bottom:18px}
+        .crest{width:74px;height:74px;border-radius:12px;background:#FFF6E7;border:1px solid #E6D9B8;display:block;object-fit:contain}
         h1{font-size:20px;margin:0}
         .sub{font-size:11px;letter-spacing:2px;color:#B80000;text-transform:uppercase;margin-top:4px}
         .meta{display:flex;justify-content:space-between;font-size:12px;color:#555;margin-top:22px}
@@ -97,8 +98,8 @@ export default function PortalAdmissions() {
       </style></head><body>
       <div class="wrap">
         <div class="head">
-          <div class="crest">KOK</div>
-          <div><h1>Treasure-Gold Academy</h1><div class="sub">Nursery &amp; Primary · International High School</div></div>
+          <img class="crest" src="${crestUrl}" alt="Treasure-Gold Academy crest" />
+          <div><h1>Treasure-Gold Academy</h1><div class="sub">Nursery &amp; Primary · Secondary School</div></div>
         </div>
         <div class="meta"><span>Ref: ${application.reference}</span><span>Date: ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
         <h2>Offer of Admission</h2>

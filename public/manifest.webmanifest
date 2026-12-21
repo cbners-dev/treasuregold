@@ -1,0 +1,30 @@
+{
+  "name": "Treasure-Gold Academy",
+  "short_name": "Treasure-Gold",
+  "description": "Treasure-Gold Academy, Igoba, Akure North, Ondo State — Growing Bright Minds. Building Godly Character.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFF6E7",
+  "theme_color": "#071A4A",
+  "icons": [
+    {
+      "src": "/brand/tga-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/tga-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/tga-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

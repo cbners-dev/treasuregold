@@ -14,11 +14,11 @@ export function Logo({
 }) {
   return (
     <Link to="/" className={cn('flex min-w-0 max-w-full items-center gap-3', className)} aria-label="Treasure-Gold Academy — home">
-      <span className="logo-chip flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm ring-1 ring-black/5">
+      <span className="logo-chip flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-cream p-1 shadow-sm ring-1 ring-brand-gold/35">
         <img
-          src="/brand/kok-logo-256.png"
+          src="/brand/tga-crest.png"
           alt="Treasure-Gold Academy crest"
-          className={cn('h-full w-full object-contain p-0.5', imgClassName)}
+          className={cn('h-full w-full object-contain', imgClassName)}
         />
       </span>
       {showText && (
@@ -33,11 +33,11 @@ export function Logo({
           </span>
           <span
             className={cn(
-              'block truncate text-[9px] font-semibold uppercase tracking-[0.08em] sm:text-[9px] sm:tracking-[0.1em]',
+              'block truncate text-[10px] font-bold uppercase tracking-[0.22em]',
               inverse ? 'text-brand-gold' : 'text-brand-red',
             )}
           >
-            International City Schools
+            Academy
           </span>
         </span>
       )}

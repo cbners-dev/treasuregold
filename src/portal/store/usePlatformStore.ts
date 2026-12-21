@@ -121,7 +121,7 @@ const seedSchools: PlatformSchool[] = [
   {
     id: 'ssch-kok-primary',
     name: 'Treasure-Gold Nursery & Primary School',
-    shortName: 'KOK Primary',
+    shortName: 'Treasure-Gold Primary',
     division: 'Nursery & Primary',
     adminName: 'Mrs. Chinedu Okafor',
     adminEmail: 'primaryadmin@treasuregold.edu.ng',
@@ -140,7 +140,7 @@ const seedSchools: PlatformSchool[] = [
   {
     id: 'ssch-kok-high',
     name: 'Treasure-Gold Secondary School',
-    shortName: 'KOK High School',
+    shortName: 'Treasure-Gold Secondary',
     division: 'High School',
     adminName: 'Mr. Adebola Adeyemi',
     adminEmail: 'secondaryadmin@treasuregold.edu.ng',
@@ -269,7 +269,7 @@ const seedAudit: AuditEntry[] = [
     at: '2026-12-13T16:05:00.000Z',
     actor: 'Mayowa Bamise',
     action: 'Recorded subscription payment of ₦180,000',
-    scope: 'KOK High School',
+    scope: 'Treasure-Gold Secondary',
     tone: 'emerald',
   },
   {

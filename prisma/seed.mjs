@@ -623,7 +623,7 @@ async function seedSettings() {
       officialEmail: null,
       openingHours: null,
       mapEmbedUrl: null,
-      logoUrl: "/images/crest.png",
+      logoUrl: "/brand/tga-crest.png",
       defaultSeoTitle: "Treasure-Gold Academy | Igoba, Akure North, Ondo State",
       defaultSeoDescription:
         "A caring learning community committed to academic excellence, discipline, creativity, and values that prepare children for a brighter tomorrow.",

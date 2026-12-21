@@ -62,7 +62,7 @@ export async function saveSettings(_prev: FormState, formData: FormData): Promis
     instagramUrl: data.instagramUrl ?? null,
     xUrl: data.xUrl ?? null,
     youtubeUrl: data.youtubeUrl ?? null,
-    logoUrl: data.logoUrl ?? "/images/crest.png",
+    logoUrl: data.logoUrl ?? "/brand/tga-crest.png",
     faviconUrl: data.faviconUrl ?? null,
     defaultSeoTitle: data.defaultSeoTitle,
     defaultSeoDescription: data.defaultSeoDescription,

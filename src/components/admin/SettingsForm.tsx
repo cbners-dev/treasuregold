@@ -36,20 +36,20 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
             <label htmlFor="logoUrl" className="admin-label">
               Logo / crest URL
             </label>
-            <input id="logoUrl" name="logoUrl" defaultValue={settings.logoUrl} className="admin-input" placeholder="/images/crest.png" />
+            <input id="logoUrl" name="logoUrl" defaultValue={settings.logoUrl} className="admin-input" placeholder="/brand/tga-crest.png" />
             <p className="mt-1 text-[0.65rem] leading-5 text-muted">
-              The current crest is a temporary low-resolution scan. Upload an official high-resolution crest in the{" "}
+              Use the default Treasure-Gold crest, or upload a replacement in the{" "}
               <Link href="/admin/media" className="font-semibold text-navy underline decoration-gold/60 underline-offset-2">
                 media library
               </Link>{" "}
-              and paste its URL here when available.
+              and paste its URL here.
             </p>
           </div>
           <div>
             <label htmlFor="faviconUrl" className="admin-label">
               Favicon URL
             </label>
-            <input id="faviconUrl" name="faviconUrl" defaultValue={settings.faviconUrl ?? ""} className="admin-input" placeholder="/images/crest.png" />
+            <input id="faviconUrl" name="faviconUrl" defaultValue={settings.faviconUrl ?? ""} className="admin-input" placeholder="/brand/tga-favicon.ico" />
             <p className="mt-1 text-[0.65rem] text-muted">Optional. Leave blank to use the site default.</p>
           </div>
         </div>

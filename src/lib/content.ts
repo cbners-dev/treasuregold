@@ -43,7 +43,7 @@ const FALLBACK_SETTINGS: SiteSettings = {
   instagramUrl: null,
   xUrl: null,
   youtubeUrl: null,
-  logoUrl: "/images/crest.png",
+  logoUrl: "/brand/tga-crest.png",
   faviconUrl: null,
   defaultSeoTitle: "Treasure-Gold Academy | Igoba, Akure North, Ondo State",
   defaultSeoDescription:

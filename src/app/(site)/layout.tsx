@@ -12,12 +12,26 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
-  const icon = settings.faviconUrl || settings.logoUrl;
+  const customIcon = settings.faviconUrl?.trim();
+  const icons: Metadata["icons"] = customIcon
+    ? {
+        icon: [{ url: customIcon }],
+        apple: [{ url: customIcon }],
+        shortcut: [customIcon],
+      }
+    : {
+        icon: [
+          { url: "/brand/tga-favicon.ico", sizes: "any" },
+          { url: "/brand/tga-icon-192.png", type: "image/png", sizes: "192x192" },
+          { url: "/brand/tga-icon-512.png", type: "image/png", sizes: "512x512" },
+        ],
+        apple: [{ url: "/brand/tga-apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+        shortcut: ["/brand/tga-favicon.ico"],
+      };
+
   return {
-    icons: {
-      icon: [{ url: icon }],
-      apple: [{ url: icon }],
-    },
+    icons,
+    manifest: "/manifest.webmanifest",
   };
 }
 

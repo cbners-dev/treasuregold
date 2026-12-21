@@ -95,16 +95,16 @@ function Hero() {
             <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-red/25 blur-2xl" />
             <div className="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-brand-gold/20 blur-2xl" />
             <div className="relative flex flex-col items-center text-center">
-              <div className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-3xl bg-white p-2 shadow-xl sm:h-48 sm:w-48">
+              <div className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-3xl bg-brand-cream p-3 shadow-xl sm:h-48 sm:w-48">
                 <img
-                  src="/brand/kok-logo.png"
+                  src="/brand/tga-crest.png"
                   alt="Treasure-Gold Academy crest"
                   className="h-full w-full object-contain"
                 />
               </div>
               <p className="mt-6 font-display text-2xl font-bold text-white">Treasure-Gold</p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.28em] text-brand-gold">
-                International City Schools
+              <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.28em] text-brand-gold">
+                Academy
               </p>
               <div className="mt-6 h-px w-16 bg-white/15" />
               <p className="mt-5 max-w-[16rem] text-xs leading-6 text-white/60">
@@ -402,7 +402,7 @@ function NewsAndEvents() {
           <div>
             <div className="flex items-end justify-between gap-4">
               <Reveal>
-                <SectionHeading eyebrow="Latest News" title="What's happening at KOK" />
+                <SectionHeading eyebrow="Latest News" title="What's happening at Treasure-Gold" />
               </Reveal>
               <Reveal>
                 <Link to="/news" className="link-underline hidden shrink-0 text-sm sm:inline-flex">
