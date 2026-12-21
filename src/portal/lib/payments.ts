@@ -28,6 +28,47 @@ export function resolvePaystackPublicKey(config?: {
   return getPaystackPublicKeyFromEnv();
 }
 
+export interface SchoolFeePaymentConfig {
+  schoolId?: string;
+  schoolName?: string;
+  mode?: 'test' | 'live';
+  testPublicKey?: string;
+  livePublicKey?: string;
+}
+
+/** A usable Paystack public key; ignores empty values and demo placeholders. */
+export function usablePaystackKey(value?: string | null): string {
+  const key = (value ?? '').trim();
+  if (!key || /demo/i.test(key)) return '';
+  return key;
+}
+
+/**
+ * Public key for a pupil's fee checkout. The campus Paystack account set by
+ * the platform owner (platform_school_keys) wins; its active mode is used
+ * first, then the other mode if the active one is still empty. Legacy school
+ * payment settings and the build-time env key remain as fallbacks.
+ */
+export function resolveSchoolPaystackPublicKey(
+  schoolConfig?: SchoolFeePaymentConfig | null,
+  legacyConfig?: {
+    mode?: 'test' | 'live';
+    testPublicKey?: string;
+    livePublicKey?: string;
+    enabled?: boolean;
+  } | null,
+): string {
+  if (schoolConfig) {
+    const live = usablePaystackKey(schoolConfig.livePublicKey);
+    const test = usablePaystackKey(schoolConfig.testPublicKey);
+    const active = schoolConfig.mode === 'live' ? live : test;
+    const alternate = schoolConfig.mode === 'live' ? test : live;
+    if (active) return active;
+    if (alternate) return alternate;
+  }
+  return usablePaystackKey(resolvePaystackPublicKey(legacyConfig));
+}
+
 export function isPaystackConfigured(config?: {
   mode?: 'test' | 'live';
   testPublicKey?: string;

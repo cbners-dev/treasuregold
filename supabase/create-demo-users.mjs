@@ -162,7 +162,7 @@ const accounts = [
     division: 'ALL',
     title: 'Parent',
     phone: '+234 803 000 0006',
-    linked_student_ids: ['tga-1002', 'tga-1008'],
+    linked_student_ids: ['kok-1002', 'kok-1008'],
   },
   {
     email: 'student@treasuregold.edu.ng',
@@ -172,7 +172,7 @@ const accounts = [
     division: 'HIGH_SCHOOL',
     title: 'SSS 2 Student',
     phone: '+234 803 000 0007',
-    linked_student_ids: ['tga-1002'],
+    linked_student_ids: ['kok-1002'],
   },
   {
     email: 'primarystudent@treasuregold.edu.ng',
@@ -182,7 +182,7 @@ const accounts = [
     division: 'NURSERY_PRIMARY',
     title: 'Primary 4 Student',
     phone: '+234 803 000 0010',
-    linked_student_ids: ['tga-1008'],
+    linked_student_ids: ['kok-1008'],
   },
   {
     email: 'secondarystudent@treasuregold.edu.ng',
@@ -192,7 +192,7 @@ const accounts = [
     division: 'HIGH_SCHOOL',
     title: 'SSS 2 Student',
     phone: '+234 803 000 0011',
-    linked_student_ids: ['tga-1002'],
+    linked_student_ids: ['kok-1002'],
   },
   {
     email: 'owner@treasuregold.software',

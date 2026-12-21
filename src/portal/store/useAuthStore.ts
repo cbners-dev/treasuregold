@@ -456,16 +456,14 @@ export const useAuthStore = create<AuthState>()(
               return { success: true };
             }
           }
-          // Always fall back to demo account if Supabase sign-in fails
-          if (demo) {
-            set({ user: demo.user, isAuthenticated: true });
-            setSyncMode('anon');
-            disablePlatformSync();
-            return { success: true };
-          }
+          // A real credential rejection must stay a rejection. Silently
+          // falling back to the local demo account used to hide bad passwords
+          // and send owners/staff into offline mode where their edits (such as
+          // school Paystack keys) never reached Supabase.
           if (error && !isOffline(error)) {
             return { success: false, error: errorMessage(error) };
           }
+          // Only a genuine network/offline failure may continue to demo mode.
           console.warn('[auth] Supabase unavailable, using offline demo mode:', error?.message);
         }
 

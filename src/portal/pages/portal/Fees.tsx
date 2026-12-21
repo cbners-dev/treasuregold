@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, BarChart3, CreditCard, Download, FileText, Loader2, Printer, Receipt, Search, Tags, Wallet } from 'lucide-react';
 import { useAuthStore } from '@/portal/store/useAuthStore';
@@ -19,7 +19,7 @@ import { canAccessFeature, canManage } from '@/portal/lib/access';
 import { useActiveDivision } from '@/portal/lib/division';
 import { cn } from '@/portal/lib/cn';
 import { flushDataNow, refreshData } from '@/portal/lib/dataSync';
-import { isPaystackConfigured, makePaymentReference, resolvePaystackPublicKey, startPaystackCheckout } from '@/portal/lib/payments';
+import { makePaymentReference, resolveSchoolPaystackPublicKey, startPaystackCheckout, type SchoolFeePaymentConfig } from '@/portal/lib/payments';
 import { supabase } from '@/portal/lib/supabase';
 import { school } from '@/portal/data/school';
 
@@ -43,8 +43,35 @@ export default function PortalFees() {
   const isFamily = user?.role === 'PARENT' || user?.role === 'STUDENT';
   const canRecord = canManage(user?.role, 'fees');
   const canEditCategories = canManage(user?.role, 'fee-categories');
-  const paystackReady = isPaystackConfigured(paymentPublicConfig);
-  const paystackPublicKey = resolvePaystackPublicKey(paymentPublicConfig);
+  const [schoolPayConfig, setSchoolPayConfig] = useState<SchoolFeePaymentConfig | null>(null);
+  const payForId = payFor?.id ?? null;
+
+  // Pupil fee checkout uses the campus Paystack account managed by the
+  // platform owner (Owner -> Paystack Setup -> School Paystack accounts).
+  useEffect(() => {
+    if (!supabase || !payForId || !isFamily) {
+      setSchoolPayConfig(null);
+      return;
+    }
+    let active = true;
+    void supabase
+      .rpc('school_fee_payment_config', { p_student_id: payForId })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          console.warn('[payments] school fee config lookup failed:', error.message);
+          setSchoolPayConfig(null);
+          return;
+        }
+        setSchoolPayConfig((data as SchoolFeePaymentConfig | null) ?? null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [payForId, isFamily]);
+
+  const paystackPublicKey = resolveSchoolPaystackPublicKey(schoolPayConfig, paymentPublicConfig);
+  const paystackReady = Boolean(paystackPublicKey);
 
 
 
@@ -214,22 +241,38 @@ export default function PortalFees() {
       setPayError('Online payments need the school portal to be connected. Please contact the school office.');
       return;
     }
-    if (!paystackReady) {
-      setPayError('Online card payments are not configured yet. Please contact the school office to pay by transfer or at the bursary.');
-      return;
-    }
 
     setPaying(true);
     setPayError(null);
     let paymentReference = '';
     try {
+      // Re-read the campus checkout config right before opening Paystack so a
+      // key saved by the owner a moment ago is picked up without a page reload.
+      let checkoutPublicKey = paystackPublicKey;
+      if (payFor.id) {
+        const { data: freshConfig, error: configError } = await supabase.rpc('school_fee_payment_config', {
+          p_student_id: payFor.id,
+        });
+        if (configError) {
+          console.warn('[payments] school fee config lookup failed:', configError.message);
+        } else {
+          checkoutPublicKey = resolveSchoolPaystackPublicKey(
+            (freshConfig as SchoolFeePaymentConfig | null) ?? null,
+            paymentPublicConfig,
+          );
+        }
+      }
+      if (!checkoutPublicKey) {
+        setPayError('Online card payments are not configured yet. Please contact the school office to pay by transfer or at the bursary.');
+        return;
+      }
       const reference = makePaymentReference('KOK-FEE');
       paymentReference = reference;
       const result = await startPaystackCheckout({
         email: user?.email ?? 'parent@treasuregold.edu.ng',
         amountNaira: value,
         reference,
-        publicKey: paystackPublicKey,
+        publicKey: checkoutPublicKey,
         metadata: {
           studentId: payFor.id,
           studentName: fullName(payFor),

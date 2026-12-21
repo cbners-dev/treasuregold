@@ -413,6 +413,13 @@ security definer
 set search_path = public
 as $$
 begin
+  -- Trusted server-side jobs (Edge Functions using the service role key)
+  -- must be able to record verified payments and update fee balances.
+  if coalesce(auth.role(), '') = 'service_role'
+     or coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'service_role' then
+    return new;
+  end if;
+
   if not public.is_staff() then
     if new.collection <> old.collection
        or new.record_id <> old.record_id
@@ -906,7 +913,7 @@ create trigger platform_schools_sync_admin
   for each row execute function public.sync_platform_school_admin();
 
 -- Backfill the binding for schools that already exist, plus the shared group
--- administrator account that oversees both King of Kings campuses.
+-- administrator account that oversees both Treasure-Gold campuses.
 insert into public.platform_school_admins (school_id, email)
 select s.id, lower(trim(s.admin_email))
 from public.platform_schools s
@@ -916,7 +923,7 @@ on conflict (school_id, email) do nothing;
 insert into public.platform_school_admins (school_id, email)
 select s.id, lower(alias.email)
 from public.platform_schools s
-cross join (values ('admin@kingofkings.sch.ng')) as alias(email)
+cross join (values ('admin@treasuregold.edu.ng')) as alias(email)
 where s.id in ('ssch-kok-primary', 'ssch-kok-high')
 on conflict (school_id, email) do nothing;
 
@@ -1050,6 +1057,74 @@ begin
 end;
 $$;
 grant execute on function public.record_school_subscription_payment(text, integer, text, text) to authenticated;
+
+-- School-level Paystack checkout config for pupil fees. Each Treasure-Gold
+-- campus (Nursery & Primary / High School) keeps its own keys in
+-- platform_school_keys; the client needs only the public keys, never secrets.
+create or replace function public.school_fee_payment_config(p_student_id text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_division text;
+  v_school public.platform_schools;
+  v_keys public.platform_school_keys;
+begin
+  if auth.uid() is null then
+    return null;
+  end if;
+
+  select d.division into v_division
+  from public.documents d
+  where d.collection = 'students' and d.record_id = p_student_id
+  limit 1;
+
+  if v_division is null then
+    return null;
+  end if;
+
+  select s.* into v_school
+  from public.platform_schools s
+  where s.active
+    and (
+      lower(s.admin_email) like '%@treasuregold.edu.ng'
+      or s.id in ('ssch-kok-primary', 'ssch-kok-high')
+      or lower(s.name) like 'treasure-gold%'
+    )
+    and case
+      when v_division = 'NURSERY_PRIMARY' then
+        (lower(s.division) like '%primary%' or lower(s.division) like '%nursery%')
+        and lower(s.division) not like '%high%'
+        and lower(s.division) not like '%secondary%'
+      when v_division = 'HIGH_SCHOOL' then
+        lower(s.division) like '%high%' or lower(s.division) like '%secondary%'
+      else false
+    end
+  order by s.id
+  limit 1;
+
+  if not found then
+    return null;
+  end if;
+
+  select k.* into v_keys
+  from public.platform_school_keys k
+  where k.school_id = v_school.id;
+
+  return jsonb_build_object(
+    'schoolId', v_school.id,
+    'schoolName', v_school.name,
+    'mode', case when v_school.paystack_mode = 'live' then 'live' else 'test' end,
+    'testPublicKey', coalesce(v_keys.test_public, ''),
+    'livePublicKey', coalesce(v_keys.live_public, '')
+  );
+end;
+$$;
+revoke execute on function public.school_fee_payment_config(text) from public;
+grant execute on function public.school_fee_payment_config(text) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- 14. Verification queries (unchanged)

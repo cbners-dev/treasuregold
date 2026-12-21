@@ -288,10 +288,11 @@ export async function bootstrapPlatform(): Promise<boolean> {
     supabase.from('platform_settings').select('*').eq('id', 'owner').maybeSingle(),
   ]);
 
-  if (schoolsRes.error || auditRes.error || invoicesRes.error || settingsRes.error) {
+  if (schoolsRes.error || keysRes.error || auditRes.error || invoicesRes.error || settingsRes.error) {
     console.warn(
       '[platform] could not load owner data:',
       schoolsRes.error?.message ??
+        keysRes.error?.message ??
         auditRes.error?.message ??
         invoicesRes.error?.message ??
         settingsRes.error?.message,
@@ -319,6 +320,58 @@ export async function bootstrapPlatform(): Promise<boolean> {
   for (const row of (keysRes.data ?? []) as KeysRow[]) {
     keysMap[row.school_id] = fromKeysRow(row);
   }
+
+  // Never let placeholder demo keys from the database overwrite real keys
+  // that were saved locally (for example while a previous session was still
+  // in offline mode). Repair those rows upward instead of discarding them.
+  const emptyKeys: SchoolPaystackKeys = { testPublic: '', testSecret: '', livePublic: '', liveSecret: '' };
+  const usable = (value: string | undefined) => {
+    const trimmed = (value ?? '').trim();
+    return Boolean(trimmed) && !/demo/i.test(trimmed);
+  };
+  const repairs: Array<PromiseLike<unknown>> = [];
+  for (const row of (schoolsRes.data as SchoolRow[])) {
+    const localKeys = local.schoolKeys[row.id];
+    if (!localKeys) continue;
+    const dbKeys = keysMap[row.id] ?? emptyKeys;
+    const pick = (dbValue: string, localValue: string) => {
+      const dbTrimmed = (dbValue ?? '').trim();
+      const localTrimmed = (localValue ?? '').trim();
+      if (usable(dbTrimmed)) return dbTrimmed;
+      if (usable(localTrimmed)) return localTrimmed;
+      return dbTrimmed || localTrimmed;
+    };
+    const merged: SchoolPaystackKeys = {
+      testPublic: pick(dbKeys.testPublic, localKeys.testPublic),
+      testSecret: pick(dbKeys.testSecret, localKeys.testSecret),
+      livePublic: pick(dbKeys.livePublic, localKeys.livePublic),
+      liveSecret: pick(dbKeys.liveSecret, localKeys.liveSecret),
+    };
+    if (
+      merged.testPublic !== dbKeys.testPublic ||
+      merged.testSecret !== dbKeys.testSecret ||
+      merged.livePublic !== dbKeys.livePublic ||
+      merged.liveSecret !== dbKeys.liveSecret
+    ) {
+      keysMap[row.id] = merged;
+      repairs.push(
+        supabase
+          .from('platform_school_keys')
+          .upsert(
+            {
+              school_id: row.id,
+              test_public: merged.testPublic,
+              test_secret: merged.testSecret,
+              live_public: merged.livePublic,
+              live_secret: merged.liveSecret,
+            },
+            { onConflict: 'school_id' },
+          )
+          .then(({ error }) => warn('school keys repair', error)),
+      );
+    }
+  }
+  if (repairs.length > 0) await Promise.all(repairs);
 
   usePlatformStore.setState({
     schools: (schoolsRes.data as SchoolRow[]).map(fromSchoolRow),

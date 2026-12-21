@@ -7,7 +7,9 @@
 // student's feesPaid using the service role. The operation is idempotent on the
 // Paystack reference.
 //
-// Secrets: PAYSTACK_SECRET_KEY (required for live verification)
+// Secrets: school-level keys in platform_school_keys (managed by the software
+// owner under Paystack Setup), then legacy documents settings, then the
+// optional PAYSTACK_SECRET_KEY environment secret.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ENV_PAYSTACK_SECRET_KEY = Deno.env.get('PAYSTACK_SECRET_KEY') ?? '';
@@ -80,11 +82,86 @@ function canRecord(role: string): boolean {
 
 type PaystackSecret = { secret: string; mode: 'test' | 'live' | 'env' };
 
-async function resolvePaystackSecrets(admin: ReturnType<typeof createClient>): Promise<PaystackSecret[]> {
-  // Prefer the configured mode, but also try the alternate portal key and the
-  // environment secret. This lets us recover payments made just before a key
-  // or mode change instead of telling a debited customer "not found".
+type PlatformSchoolRow = {
+  id?: unknown;
+  name?: unknown;
+  admin_email?: unknown;
+  division?: unknown;
+  paystack_mode?: unknown;
+  active?: unknown;
+};
+
+function schoolServesDivision(school: PlatformSchoolRow, division: string): boolean {
+  const value = String(school.division ?? '').toLowerCase();
+  if (division === 'NURSERY_PRIMARY') {
+    return (
+      (value.includes('primary') || value.includes('nursery')) &&
+      !value.includes('high') &&
+      !value.includes('secondary')
+    );
+  }
+  if (division === 'HIGH_SCHOOL') {
+    return value.includes('high') || value.includes('secondary');
+  }
+  return false;
+}
+
+function isTreasureGoldPlatformSchool(school: PlatformSchoolRow): boolean {
+  const id = String(school.id ?? '');
+  const email = String(school.admin_email ?? '').toLowerCase();
+  const name = String(school.name ?? '').toLowerCase();
+  return (
+    email.endsWith('@treasuregold.edu.ng') ||
+    id === 'ssch-kok-primary' ||
+    id === 'ssch-kok-high' ||
+    name.startsWith('treasure-gold')
+  );
+}
+
+async function resolvePaystackSecrets(
+  admin: ReturnType<typeof createClient>,
+  division: string,
+): Promise<PaystackSecret[]> {
+  // Collect every plausible secret so a payment made just before a key or
+  // mode change can still be verified instead of telling a debited family
+  // "not found". The campus account for the pupil's division is tried first.
   const candidates: PaystackSecret[] = [];
+  const add = (value: unknown, mode: PaystackSecret['mode']) => {
+    const secret = typeof value === 'string' ? value.trim() : '';
+    if (!secret || /demo/i.test(secret) || /^pk_/i.test(secret)) return;
+    if (candidates.some((candidate) => candidate.secret === secret)) return;
+    candidates.push({ secret, mode });
+  };
+
+  // 1. Campus Paystack accounts managed by the platform owner.
+  try {
+    const [{ data: schoolRows }, { data: keyRows }] = await Promise.all([
+      admin.from('platform_schools').select('id, name, admin_email, division, paystack_mode, active').order('id'),
+      admin.from('platform_school_keys').select('school_id, test_secret, live_secret'),
+    ]);
+    const schools = ((schoolRows ?? []) as PlatformSchoolRow[]).filter(isTreasureGoldPlatformSchool);
+    const keysBySchool = new Map<string, { test_secret?: unknown; live_secret?: unknown }>();
+    for (const row of (keyRows ?? []) as Array<{ school_id?: unknown; test_secret?: unknown; live_secret?: unknown }>) {
+      if (typeof row.school_id === 'string') keysBySchool.set(row.school_id, row);
+    }
+    const ordered = schools.filter((school) => schoolServesDivision(school, division));
+    for (const school of ordered) {
+      if (school.active === false) continue;
+      const keys = keysBySchool.get(String(school.id ?? ''));
+      if (!keys) continue;
+      if (String(school.paystack_mode ?? '') === 'live') {
+        add(keys.live_secret, 'live');
+        add(keys.test_secret, 'test');
+      } else {
+        add(keys.test_secret, 'test');
+        add(keys.live_secret, 'live');
+      }
+    }
+  } catch (error) {
+    console.warn('school payment config lookup failed', error);
+  }
+
+  // 2. Legacy school-level payment settings stored in documents.
   try {
     const [{ data: publicRow }, { data: secretRow }] = await Promise.all([
       admin.from('documents').select('data').eq('collection', 'settings').eq('record_id', 'paymentPublicConfig').maybeSingle(),
@@ -92,23 +169,19 @@ async function resolvePaystackSecrets(admin: ReturnType<typeof createClient>): P
     ]);
     const mode = (publicRow?.data as { mode?: string } | null)?.mode === 'live' ? 'live' : 'test';
     const secrets = (secretRow?.data ?? {}) as { testSecretKey?: unknown; liveSecretKey?: unknown };
-    const configured = mode === 'live' ? secrets.liveSecretKey : secrets.testSecretKey;
-    const alternate = mode === 'live' ? secrets.testSecretKey : secrets.liveSecretKey;
-    for (const [value, keyMode] of [
-      [configured, mode],
-      [alternate, mode === 'live' ? 'test' : 'live'],
-    ] as const) {
-      const secret = typeof value === 'string' ? value.trim() : '';
-      if (secret && !candidates.some((candidate) => candidate.secret === secret)) {
-        candidates.push({ secret, mode: keyMode as PaystackSecret['mode'] });
-      }
+    if (mode === 'live') {
+      add(secrets.liveSecretKey, 'live');
+      add(secrets.testSecretKey, 'test');
+    } else {
+      add(secrets.testSecretKey, 'test');
+      add(secrets.liveSecretKey, 'live');
     }
   } catch (error) {
     console.warn('payment config lookup failed, falling back to env', error);
   }
-  if (ENV_PAYSTACK_SECRET_KEY && !candidates.some((candidate) => candidate.secret === ENV_PAYSTACK_SECRET_KEY)) {
-    candidates.push({ secret: ENV_PAYSTACK_SECRET_KEY, mode: 'env' });
-  }
+
+  // 3. Build-time / project secret.
+  add(ENV_PAYSTACK_SECRET_KEY, 'env');
   return candidates;
 }
 
@@ -139,11 +212,6 @@ Deno.serve(async (request: Request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-
-  const paystackSecrets = await resolvePaystackSecrets(admin);
-  if (paystackSecrets.length === 0) {
-    return json({ error: 'payments_not_configured' }, 503);
-  }
 
   let body: { reference?: unknown; studentId?: unknown; term?: unknown } = {};
   try {
@@ -192,6 +260,15 @@ Deno.serve(async (request: Request) => {
     .maybeSingle();
   if (existing?.data) {
     return json({ ok: true, alreadyRecorded: true, payment: existing.data });
+  }
+
+  // Resolve the campus Paystack secrets that apply to this pupil's division
+  // (Owner -> Paystack Setup -> School Paystack accounts), plus legacy/env
+  // fallbacks.
+  const studentDivision = asString(student.division) || asString(studentRow.division);
+  const paystackSecrets = await resolvePaystackSecrets(admin, studentDivision);
+  if (paystackSecrets.length === 0) {
+    return json({ error: 'payments_not_configured' }, 503);
   }
 
   // Verify with Paystack server-side. Try every configured secret so a payment

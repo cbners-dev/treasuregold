@@ -222,6 +222,16 @@ async function hydrate(userId?: string): Promise<void> {
     try {
       await ensureSeeded();
       const rows = await fetchRows();
+      if (rows.length === 0) {
+        // Never wipe the portal with an empty dataset when the cloud database
+        // is still empty (for example after a failed seed call): keep the
+        // bundled data on screen until seeding succeeds.
+        const { data: stillEmpty, error: emptyError } = await supabase.rpc('documents_is_empty');
+        if (!emptyError && stillEmpty === true) {
+          console.warn('[sync] database is still empty; keeping local data');
+          return;
+        }
+      }
       applyRows(rows);
       bootedForUser = userId ?? null;
     } catch (error) {
