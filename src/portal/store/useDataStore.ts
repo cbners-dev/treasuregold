@@ -446,6 +446,64 @@ export interface Payment {
   recordedBy?: string;
 }
 
+export type ManualPaymentMethod = 'Bank Transfer' | 'Cash';
+
+export type PaymentApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
+
+export type PaymentApprovalSlot = 'accountant' | 'staff';
+
+export interface ApprovalSigner {
+  name: string;
+  email?: string;
+  role: Role;
+  division?: Division;
+}
+
+export interface PaymentApproval {
+  id: string;
+  /** Generated request reference shown to the family and used on the receipt. */
+  reference: string;
+  studentId: string;
+  studentName: string;
+  className: string;
+  division: DivisionKey;
+  amount: number;
+  method: ManualPaymentMethod;
+  term: string;
+  note?: string;
+  evidenceName: string;
+  evidencePath: string;
+  evidenceMime?: string;
+  evidenceSize?: number;
+  status: PaymentApprovalStatus;
+  submittedBy: string;
+  submittedByEmail?: string;
+  submittedByRole?: Role;
+  submittedAt: string;
+  accountantApprovedAt?: string;
+  accountantApprovedBy?: string;
+  accountantApprovedEmail?: string;
+  staffApprovedAt?: string;
+  staffApprovedBy?: string;
+  staffApprovedRole?: Role;
+  staffApprovedEmail?: string;
+  rejectedAt?: string;
+  rejectedBy?: string;
+  rejectionReason?: string;
+  /** Set when the request has been posted to the payments ledger. */
+  paymentId?: string;
+  paymentReference?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+}
+
+export interface ApprovalActionResult {
+  ok: boolean;
+  error?: string;
+  completed?: boolean;
+  approval?: PaymentApproval;
+}
+
 export type AnnouncementCategory =
   | 'General notice'
   | 'Examination timetable'
@@ -535,6 +593,7 @@ interface DataState {
   students: Student[];
   applications: AdmissionApplication[];
   payments: Payment[];
+  paymentApprovals: PaymentApproval[];
   announcements: Announcement[];
   resources: LibraryResource[];
   results: TermResult[];
@@ -601,6 +660,31 @@ interface DataState {
     terminalId?: string;
     recordedBy?: string;
   }) => void;
+  submitPaymentApproval: (data: {
+    studentId: string;
+    amount: number;
+    method: ManualPaymentMethod;
+    term: string;
+    reference?: string;
+    note?: string;
+    evidenceName: string;
+    evidencePath: string;
+    evidenceMime?: string;
+    evidenceSize?: number;
+    submittedBy: string;
+    submittedByEmail?: string;
+    submittedByRole?: Role;
+  }) => PaymentApproval | null;
+  signPaymentApproval: (
+    id: string,
+    slot: PaymentApprovalSlot,
+    signer: ApprovalSigner,
+  ) => ApprovalActionResult;
+  rejectPaymentApproval: (
+    id: string,
+    reviewer: ApprovalSigner,
+    reason?: string,
+  ) => ApprovalActionResult;
   addAnnouncement: (data: Omit<Announcement, 'id' | 'date'>) => void;
   removeAnnouncement: (id: string) => void;
   addFeeCategory: (data: Omit<FeeCategory, 'id'>) => number;
@@ -2441,10 +2525,13 @@ const seedEnquiries: Enquiry[] = [
 
 /** Pristine demo dataset. Used to seed Supabase once and to reset the browser
  *  after sign-out so one account's data never leaks into the next session. */
+export const seedPaymentApprovals: PaymentApproval[] = [];
+
 export const SEED_COLLECTIONS = {
   students: seedStudents,
   applications: seedApplications,
   payments: seedPayments,
+  paymentApprovals: seedPaymentApprovals,
   announcements: seedAnnouncements,
   resources: seedResources,
   results: seedResults,
@@ -2528,6 +2615,7 @@ export const useDataStore = create<DataState>()(
       students: seedStudents,
       applications: seedApplications,
       payments: seedPayments,
+      paymentApprovals: seedPaymentApprovals,
       announcements: seedAnnouncements,
       feeCategories: seedFeeCategories,
       resources: seedResources,
@@ -2674,6 +2762,157 @@ export const useDataStore = create<DataState>()(
           payments: nextPayments,
           students: get().students.map((s) => (s.id === studentId ? { ...s, feesPaid: nextPaid } : s)),
         });
+      },
+      submitPaymentApproval: ({
+        studentId,
+        amount,
+        method,
+        term,
+        reference,
+        note,
+        evidenceName,
+        evidencePath,
+        evidenceMime,
+        evidenceSize,
+        submittedBy,
+        submittedByEmail,
+        submittedByRole,
+      }) => {
+        const student = get().students.find((s) => s.id === studentId);
+        if (!student) return null;
+        const stamp = Date.now().toString(36).toUpperCase();
+        const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+        const ref = (reference ?? '').trim() || `TGA-REQ-${stamp}-${rand}`;
+        const approval: PaymentApproval = {
+          id: `pa-${Date.now()}-${rand}`,
+          reference: ref,
+          studentId: student.id,
+          studentName: `${student.firstName} ${student.surname}`,
+          className: student.className,
+          division: student.division,
+          amount,
+          method,
+          term,
+          note,
+          evidenceName,
+          evidencePath,
+          evidenceMime,
+          evidenceSize,
+          status: 'Pending',
+          submittedBy,
+          submittedByEmail,
+          submittedByRole,
+          submittedAt: new Date().toISOString(),
+        };
+        set({ paymentApprovals: [approval, ...get().paymentApprovals] });
+        return approval;
+      },
+      signPaymentApproval: (id, slot, signer) => {
+        const approval = get().paymentApprovals.find((a) => a.id === id);
+        if (!approval) return { ok: false, error: 'Payment request not found.' };
+        if (approval.status !== 'Pending') {
+          return { ok: false, error: 'This payment request has already been reviewed.' };
+        }
+        const student = get().students.find((s) => s.id === approval.studentId);
+        if (!student) return { ok: false, error: 'The student record could not be found.' };
+        const role = signer.role;
+        const adminRoles: Role[] = ['SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY'];
+        const staffRoles: Role[] = [...adminRoles, 'REGISTRAR', 'TEACHER'];
+        const divisionScoped = signer.division && signer.division !== 'ALL';
+        if (divisionScoped && signer.division !== student.division) {
+          return { ok: false, error: 'This payment request belongs to another division.' };
+        }
+        const now = new Date().toISOString();
+        let next: PaymentApproval;
+        if (slot === 'accountant') {
+          if (role !== 'ACCOUNTANT') {
+            return { ok: false, error: 'Only the accountant or bursar can give finance approval.' };
+          }
+          if (approval.accountantApprovedAt) {
+            return { ok: false, error: 'Accountant approval has already been recorded.' };
+          }
+          next = {
+            ...approval,
+            accountantApprovedAt: now,
+            accountantApprovedBy: signer.name,
+            accountantApprovedEmail: signer.email,
+          };
+        } else {
+          if (!staffRoles.includes(role)) {
+            return { ok: false, error: 'Only concerned staff can give this approval.' };
+          }
+          if (approval.staffApprovedAt) {
+            return { ok: false, error: 'Staff approval has already been recorded.' };
+          }
+          next = {
+            ...approval,
+            staffApprovedAt: now,
+            staffApprovedBy: signer.name,
+            staffApprovedRole: role,
+            staffApprovedEmail: signer.email,
+          };
+        }
+
+        if (!(next.accountantApprovedAt && next.staffApprovedAt)) {
+          set({ paymentApprovals: get().paymentApprovals.map((a) => (a.id === id ? next : a)) });
+          return { ok: true, completed: false, approval: next };
+        }
+
+        // Both required sign-offs are present. The ledger row and the pupil's
+        // updated feesPaid are written atomically by the database trigger
+        // (finalize_payment_approval) in the same transaction as this approval
+        // update, then loaded fresh by refreshData.
+        if (
+          get().payments.some(
+            (p) => p.reference === next.reference || p.id === next.reference || p.id === next.id,
+          )
+        ) {
+          return { ok: false, error: 'A payment with this reference is already in the ledger.' };
+        }
+        const approved: PaymentApproval = {
+          ...next,
+          status: 'Approved',
+          paymentReference: next.reference,
+          reviewedAt: now,
+          reviewedBy: signer.name,
+        };
+        set({ paymentApprovals: get().paymentApprovals.map((a) => (a.id === id ? approved : a)) });
+        return { ok: true, completed: true, approval: approved };
+      },
+      rejectPaymentApproval: (id, reviewer, reason) => {
+        const approval = get().paymentApprovals.find((a) => a.id === id);
+        if (!approval) return { ok: false, error: 'Payment request not found.' };
+        if (approval.status !== 'Pending') {
+          return { ok: false, error: 'This payment request has already been reviewed.' };
+        }
+        const role = reviewer.role;
+        const eligible: Role[] = [
+          'SUPER_ADMIN',
+          'ADMIN',
+          'ADMIN_PRIMARY',
+          'ADMIN_SECONDARY',
+          'REGISTRAR',
+          'TEACHER',
+          'ACCOUNTANT',
+        ];
+        if (!eligible.includes(role)) {
+          return { ok: false, error: 'You are not allowed to review payment requests.' };
+        }
+        if (reviewer.division && reviewer.division !== 'ALL' && reviewer.division !== approval.division) {
+          return { ok: false, error: 'This payment request belongs to another division.' };
+        }
+        const now = new Date().toISOString();
+        const rejected: PaymentApproval = {
+          ...approval,
+          status: 'Rejected',
+          rejectedAt: now,
+          rejectedBy: reviewer.name,
+          rejectionReason: reason?.trim() || undefined,
+          reviewedAt: now,
+          reviewedBy: reviewer.name,
+        };
+        set({ paymentApprovals: get().paymentApprovals.map((a) => (a.id === id ? rejected : a)) });
+        return { ok: true, approval: rejected };
       },
       addAnnouncement: (data) => {
         const announcement: Announcement = {

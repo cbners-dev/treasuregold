@@ -10,9 +10,11 @@ import {
   CalendarCheck2,
   CalendarDays,
   Church,
+  ClipboardCheck,
   ClipboardList,
   FileBarChart2,
   Globe,
+  IdCard,
   LayoutDashboard,
   LibraryBig,
   ListChecks,
@@ -68,8 +70,10 @@ const dashboard: NavItem = { label: 'Dashboard', to: '/portal', icon: LayoutDash
 const admissions: NavItem = { label: 'Admissions', to: '/portal/admissions', icon: ClipboardList, feature: 'admissions' };
 const students: NavItem = { label: 'My Students', to: '/portal/students', icon: Users, feature: 'students' };
 const fees: NavItem = { label: 'Fees & Payments', to: '/portal/fees', icon: Wallet, feature: 'fees' };
+const paymentApprovals: NavItem = { label: 'Payment Approvals', to: '/portal/payment-approvals', icon: ClipboardCheck, feature: 'fee-approvals' };
 const feeCategories: NavItem = { label: 'Fee Categories', to: '/portal/fee-categories', icon: Tags, feature: 'fee-categories' };
 const feeAnalytics: NavItem = { label: 'Fee Analytics', to: '/portal/fee-analytics', icon: BarChart3, feature: 'fee-analytics' };
+const idCards: NavItem = { label: 'ID Cards', to: '/portal/id-cards', icon: IdCard, feature: 'id-cards' };
 const paymentSettings: NavItem = { label: 'Payment Settings', to: '/portal/payment-settings', icon: CreditCard, feature: 'payment-settings' };
 const subscription: NavItem = { label: 'Subscription', to: '/portal/subscription', icon: CreditCard, feature: 'subscription' };
 const library: NavItem = { label: 'Digital Library', to: '/portal/library', icon: LibraryBig, feature: 'library' };
@@ -103,6 +107,8 @@ const platformSettings: NavItem = { label: 'Platform Settings', to: '/portal/pla
 const MOBILE_SHORT_LABELS: Record<string, string> = {
   Dashboard: 'Home',
   'Fees & Payments': 'Fees',
+  'Payment Approvals': 'Approvals',
+  'ID Cards': 'ID Cards',
   'Points & Rewards': 'Rewards',
   'Progress Tracker': 'Progress',
   'Weekly Quiz': 'Quiz',
@@ -157,7 +163,7 @@ function rawNavFor(role: Role): NavGroup[] {
     case 'ADMIN_SECONDARY':
       return [
         { label: 'Overview', items: [dashboard] },
-        { label: 'School Operations', items: [admissions, students, fees, feeAnalytics, feeCategories] },
+        { label: 'School Operations', items: [admissions, students, fees, paymentApprovals, feeAnalytics, feeCategories, idCards] },
         { label: 'Academics', items: [assignments, quizzes, progress, lms, timetable, results, attendance, library, academics] },
         { label: 'Engagement', items: [achievements, reading, tutor, competitions, kingdom] },
         { label: 'Communication', items: [announcements, messages] },
@@ -166,8 +172,8 @@ function rawNavFor(role: Role): NavGroup[] {
     case 'REGISTRAR':
       return [
         { label: 'Overview', items: [dashboard] },
-        { label: 'Admissions', items: [admissions, students] },
-        { label: 'Finance', items: [feeAnalytics, feeCategories] },
+        { label: 'Admissions', items: [admissions, students, idCards] },
+        { label: 'Finance', items: [paymentApprovals, feeAnalytics, feeCategories] },
         { label: 'Academics', items: [results, progress] },
         { label: 'Communication', items: [announcements, messages] },
         { label: 'Account', items: [profile] },
@@ -175,7 +181,7 @@ function rawNavFor(role: Role): NavGroup[] {
     case 'ACCOUNTANT':
       return [
         { label: 'Overview', items: [dashboard] },
-        { label: 'Finance', items: [fees, feeAnalytics, feeCategories, students] },
+        { label: 'Finance', items: [fees, paymentApprovals, feeAnalytics, feeCategories, students] },
         { label: 'Communication', items: [announcements] },
         { label: 'Account', items: [profile] },
       ];
@@ -192,6 +198,7 @@ function rawNavFor(role: Role): NavGroup[] {
         { label: 'Teaching', items: [assignments, quizzes, progress, lms, timetable, students, results, attendance] },
         { label: 'Engagement', items: [achievements, reading, tutor, competitions, kingdom, library] },
         { label: 'Communication', items: [announcements] },
+        { label: 'Administration', items: [paymentApprovals] },
         { label: 'Account', items: [profile] },
       ];
     case 'PARENT':
@@ -199,7 +206,7 @@ function rawNavFor(role: Role): NavGroup[] {
         { label: 'Overview', items: [dashboard] },
         { label: 'Daily Learning', items: [assignments, quizzes, lms, reading, tutor] },
         { label: 'Progress & Rewards', items: [progress, achievements, competitions, kingdom, results] },
-        { label: 'School Life', items: [timetable, attendance, fees, library] },
+        { label: 'School Life', items: [timetable, attendance, fees, library, idCards] },
         { label: 'Communication', items: [announcements] },
         { label: 'Account', items: [profile] },
       ];
@@ -208,7 +215,7 @@ function rawNavFor(role: Role): NavGroup[] {
         { label: 'Overview', items: [dashboard] },
         { label: 'Daily Learning', items: [assignments, quizzes, lms, reading, tutor] },
         { label: 'Progress & Rewards', items: [progress, achievements, competitions, kingdom, results] },
-        { label: 'School Life', items: [timetable, attendance, fees, library] },
+        { label: 'School Life', items: [timetable, attendance, fees, library, idCards] },
         { label: 'Communication', items: [announcements] },
         { label: 'Account', items: [profile] },
       ];

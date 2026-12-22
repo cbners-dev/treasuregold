@@ -177,6 +177,7 @@ function applyRows(rows: Row[]) {
   if (settings.has('engagementSettings')) patch.engagementSettings = settings.get('engagementSettings');
   if (settings.has('paymentPublicConfig')) patch.paymentPublicConfig = settings.get('paymentPublicConfig');
   if (settings.has('teacherAssignments')) patch.teacherAssignments = settings.get('teacherAssignments');
+  if (settings.has('people')) patch.people = settings.get('people');
 
   suppress = true;
   useDataStore.setState(patch as unknown as Partial<DataState>);
@@ -420,6 +421,9 @@ function handleChange(state: DataState, prev: DataState) {
     }
     if (state.teacherAssignments !== prev.teacherAssignments) {
       enqueue(settingsRow('teacherAssignments', state.teacherAssignments));
+    }
+    if (state.people !== prev.people) {
+      enqueue(settingsRow('people', state.people));
     }
   }
 }

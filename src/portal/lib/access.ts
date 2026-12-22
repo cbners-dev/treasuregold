@@ -14,8 +14,10 @@ export const FEATURES = [
   'admissions',
   'students',
   'fees',
+  'fee-approvals',
   'fee-categories',
   'fee-analytics',
+  'id-cards',
   'library',
   'lms',
   'timetable',
@@ -59,12 +61,15 @@ const REGISTRAR_FEATURES: Feature[] = [
   'profile',
   'fee-categories',
   'fee-analytics',
+  'fee-approvals',
+  'id-cards',
 ];
 
 const ACCOUNTANT_FEATURES: Feature[] = [
   'dashboard',
   'students',
   'fees',
+  'fee-approvals',
   'fee-categories',
   'fee-analytics',
   'announcements',
@@ -89,6 +94,7 @@ const TEACHER_FEATURES: Feature[] = [
   'competitions',
   'kingdom',
   'progress',
+  'fee-approvals',
 ];
 
 const LIBRARIAN_FEATURES: Feature[] = [
@@ -118,6 +124,7 @@ const PARENT_FEATURES: Feature[] = [
   'competitions',
   'kingdom',
   'progress',
+  'id-cards',
 ];
 
 /** Students get the learning experience and can settle their own fee
@@ -194,6 +201,10 @@ export function canManage(role: Role | undefined, area: Feature): boolean {
     case 'fees':
     case 'fee-categories':
       return role === 'ACCOUNTANT';
+    case 'fee-approvals':
+      return role === 'ACCOUNTANT' || role === 'REGISTRAR' || role === 'TEACHER';
+    case 'id-cards':
+      return role === 'REGISTRAR';
     case 'students':
       return role === 'REGISTRAR';
     case 'library':
@@ -249,9 +260,19 @@ export const STAFF_PERMISSION_ROWS: Array<{
     allowed: rolesFor('fees'),
   },
   {
+    area: 'Fee approvals',
+    description: 'Accountant and concerned-staff sign-off for manual and cash payments',
+    allowed: rolesFor('fee-approvals'),
+  },
+  {
     area: 'Fee analytics',
     description: 'Collection analysis by category, class, term and method',
     allowed: rolesFor('fee-analytics'),
+  },
+  {
+    area: 'ID cards',
+    description: 'Generate and print pupil and staff identity cards',
+    allowed: rolesFor('id-cards').filter((role) => role !== 'PARENT' && role !== 'STUDENT'),
   },
   {
     area: 'Results',

@@ -14,8 +14,7 @@ export const school = {
   intro:
     'Treasure-Gold Academy is a modern international school community made up of two distinct but connected divisions — Treasure-Gold Nursery and Primary School, and Treasure-Gold Secondary School.',
   contact: {
-    address:
-      'Treasure-Gold Academy, Hallelujah Area, Ilupeju Community, Ikere Ekiti, Ekiti State, Nigeria',
+    address: 'Igoba, Akure North, Ondo State, Nigeria',
     phone: '+2349137159116',
     email: 'info@tresuregold.com.ng',
     admissionsEmail: 'admissions@tresuregold.com.ng',

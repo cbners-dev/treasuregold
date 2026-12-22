@@ -225,7 +225,7 @@ immutable
 as $$
   select array[
     'submissions', 'quizAttempts', 'cbtAttempts', 'readingSubmissions', 'characterEntries',
-    'redemptions', 'pointEntries'
+    'redemptions', 'pointEntries', 'paymentApprovals'
   ]::text[];
 $$;
 
@@ -242,15 +242,15 @@ as $$
     when 'ADMIN' then true
     when 'ADMIN_PRIMARY' then true
     when 'ADMIN_SECONDARY' then true
-    when 'REGISTRAR' then coll in ('applications', 'students', 'enquiries', 'announcements')
-    when 'ACCOUNTANT' then coll in ('students', 'payments', 'announcements')
+    when 'REGISTRAR' then coll in ('applications', 'students', 'enquiries', 'announcements', 'paymentApprovals')
+    when 'ACCOUNTANT' then coll in ('students', 'payments', 'paymentApprovals', 'announcements')
     when 'LIBRARIAN' then coll in ('resources', 'announcements')
     when 'TEACHER' then coll in (
       'announcements', 'materials', 'timetable', 'assignments', 'quizzes',
       'cbtTests', 'readingResources', 'results', 'attendance', 'competitions',
       'competitionScores', 'devotionals', 'characterChallenges',
       'characterNominations', 'pointEntries', 'studentBadges', 'submissions',
-      'redemptions', 'settings'
+      'redemptions', 'paymentApprovals', 'settings'
     )
     else false
   end
@@ -279,7 +279,7 @@ as $$
       when 'REGISTRAR' then coll <> 'payments'
       -- Finance sees students and fees only.
       when 'ACCOUNTANT' then coll in (
-        'students', 'payments', 'feeCategories', 'announcements', 'settings'
+        'students', 'payments', 'paymentApprovals', 'feeCategories', 'announcements', 'settings'
       )
       when 'LIBRARIAN' then coll in (
         'students', 'resources', 'readingResources', 'readingSubmissions',
@@ -295,7 +295,7 @@ as $$
         'competitions', 'competitionScores', 'devotionals',
         'characterChallenges', 'characterEntries', 'characterNominations',
         'pointEntries', 'badges', 'studentBadges', 'rewards', 'redemptions',
-        'settings'
+        'paymentApprovals', 'settings'
       )
       else false
     end
@@ -490,6 +490,283 @@ drop trigger if exists documents_guard_insert on public.documents;
 create trigger documents_guard_insert
   before insert on public.documents
   for each row execute function public.guard_document_insert();
+
+-- Manual payment requests (cash / bank transfer submitted by families) must
+-- stay immutable and start pending; they can only become Approved once both
+-- the accountant and concerned staff sign-offs are present. Only an ACCOUNTANT
+-- may write the accountant sign-off, and only concerned staff may write the
+-- staff sign-off.
+create or replace function public.guard_payment_approval()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  payload jsonb := coalesce(new.data, '{}'::jsonb);
+  old_data jsonb := case when tg_op = 'UPDATE' then coalesce(old.data, '{}'::jsonb) else '{}'::jsonb end;
+  signoff_roles text[] := array['SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY', 'REGISTRAR', 'TEACHER'];
+  student_id text := nullif(payload ->> 'studentId', '');
+  student_division text;
+  amount_value numeric;
+begin
+  if coalesce(auth.role(), '') = 'service_role'
+     or coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'service_role' then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    if new.collection <> 'paymentApprovals' then
+      return new;
+    end if;
+    -- Supabase writes updates as INSERT ... ON CONFLICT DO UPDATE. PostgreSQL
+    -- fires the BEFORE INSERT trigger for the proposed row before detecting the
+    -- conflict, so when the row already exists let the BEFORE UPDATE branch
+    -- validate the sign-off / rejection instead of requiring a pristine pending
+    -- insert here.
+    if exists (
+      select 1 from public.documents
+      where collection = 'paymentApprovals' and record_id = new.record_id
+    ) then
+      return new;
+    end if;
+    if student_id is null then
+      raise exception 'payment request must name a student';
+    end if;
+    select division into student_division
+      from public.documents
+      where collection = 'students' and record_id = student_id
+      limit 1;
+    if student_division is null or new.division is distinct from student_division then
+      raise exception 'payment request division must match the student record';
+    end if;
+    if not (new.owner_ids @> array[student_id]) then
+      raise exception 'payment request must belong to the named student';
+    end if;
+    if coalesce(payload ->> 'status', '') <> 'Pending'
+       or coalesce(payload ->> 'paymentId', '') <> ''
+       or coalesce(payload ->> 'paymentReference', '') <> ''
+       or coalesce(payload ->> 'accountantApprovedAt', '') <> ''
+       or coalesce(payload ->> 'staffApprovedAt', '') <> ''
+       or coalesce(payload ->> 'rejectedAt', '') <> '' then
+      raise exception 'manual payment requests must start pending without approvals';
+    end if;
+    if coalesce(payload ->> 'reference', '') = ''
+       or coalesce(payload ->> 'evidencePath', '') = ''
+       or coalesce(payload ->> 'term', '') = '' then
+      raise exception 'payment request is missing its reference, term or evidence';
+    end if;
+    if coalesce(payload ->> 'method', '') not in ('Bank Transfer', 'Cash') then
+      raise exception 'manual payment requests must be a bank transfer or cash';
+    end if;
+    amount_value := nullif(payload ->> 'amount', '')::numeric;
+    if amount_value is null or amount_value <= 0 then
+      raise exception 'payment request amount must be greater than zero';
+    end if;
+    if left(payload ->> 'evidencePath', length(student_id) + 1) <> student_id || '/' then
+      raise exception 'payment evidence path must belong to the student';
+    end if;
+    return new;
+  end if;
+
+  -- UPDATE
+  if old.collection <> 'paymentApprovals' and new.collection <> 'paymentApprovals' then
+    return new;
+  end if;
+  if old.collection <> 'paymentApprovals' or new.collection <> 'paymentApprovals' then
+    raise exception 'payment approval collection cannot change';
+  end if;
+  if new.record_id <> old.record_id
+     or new.owner_ids <> old.owner_ids
+     or new.division is distinct from old.division then
+    raise exception 'payment approval identity cannot change';
+  end if;
+  if (payload ->> 'studentId') is distinct from (old_data ->> 'studentId')
+     or (payload ->> 'amount') is distinct from (old_data ->> 'amount')
+     or (payload ->> 'method') is distinct from (old_data ->> 'method')
+     or (payload ->> 'term') is distinct from (old_data ->> 'term')
+     or (payload ->> 'reference') is distinct from (old_data ->> 'reference')
+     or (payload ->> 'evidencePath') is distinct from (old_data ->> 'evidencePath') then
+    raise exception 'payment request details cannot change after submission';
+  end if;
+  if coalesce(payload ->> 'accountantApprovedAt', '') is distinct from coalesce(old_data ->> 'accountantApprovedAt', '') then
+    if public.current_role() <> 'ACCOUNTANT' then
+      raise exception 'only an accountant may record accountant approval';
+    end if;
+  end if;
+  if coalesce(payload ->> 'staffApprovedAt', '') is distinct from coalesce(old_data ->> 'staffApprovedAt', '') then
+    if not (public.current_role() = any (signoff_roles)) then
+      raise exception 'only concerned staff may record staff approval';
+    end if;
+  end if;
+  if coalesce(payload ->> 'status', '') = 'Approved'
+     and (coalesce(payload ->> 'accountantApprovedAt', '') = ''
+          or coalesce(payload ->> 'staffApprovedAt', '') = '') then
+    raise exception 'approval requires accountant and concerned staff sign-off';
+  end if;
+  if coalesce(old_data ->> 'status', '') = 'Approved'
+     and coalesce(payload ->> 'status', '') <> 'Approved' then
+    raise exception 'an approved payment request cannot be changed';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists documents_guard_payment_approval on public.documents;
+create trigger documents_guard_payment_approval
+  before insert or update on public.documents
+  for each row execute function public.guard_payment_approval();
+
+-- Once both sign-offs are present the payment request becomes Approved. In
+-- the same transaction (and regardless of whether the accountant or the
+-- concerned staff member signs second) create the ledger payment and raise
+-- the pupil's feesPaid. The trigger is idempotent: a retried sync never
+-- creates a second payment for the same request reference.
+create or replace function public.finalize_payment_approval()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  payload jsonb := coalesce(new.data, '{}'::jsonb);
+  old_payload jsonb := case when tg_op = 'UPDATE' then coalesce(old.data, '{}'::jsonb) else '{}'::jsonb end;
+  v_student_id text;
+  v_reference text;
+  v_amount numeric;
+  v_student_payload jsonb;
+  v_student_division text;
+  v_payment_id text;
+  v_existing_payment_id text;
+  v_ledger_before numeric := 0;
+  v_previous_paid numeric := 0;
+  v_next_paid numeric := 0;
+  v_category_id text;
+  v_category_name text;
+  v_recorded_by text;
+  v_now timestamptz := now();
+begin
+  if tg_op <> 'UPDATE' or new.collection <> 'paymentApprovals' then
+    return new;
+  end if;
+  if coalesce(old_payload ->> 'status', '') = 'Approved'
+     or coalesce(payload ->> 'status', '') <> 'Approved' then
+    return new;
+  end if;
+  if coalesce(payload ->> 'accountantApprovedAt', '') = ''
+     or coalesce(payload ->> 'staffApprovedAt', '') = '' then
+    return new;
+  end if;
+
+  v_student_id := nullif(payload ->> 'studentId', '');
+  v_reference := nullif(payload ->> 'reference', '');
+  if v_student_id is null or v_reference is null then
+    return new;
+  end if;
+  v_amount := greatest(0, coalesce(nullif(payload ->> 'amount', '')::numeric, 0));
+  if v_amount <= 0 then
+    return new;
+  end if;
+
+  select data into v_student_payload
+    from public.documents
+    where collection = 'students' and record_id = v_student_id
+    for update;
+  if v_student_payload is null then
+    raise exception 'the student for this payment request no longer exists';
+  end if;
+  v_student_division := coalesce(v_student_payload ->> 'division', new.division);
+
+  select record_id into v_existing_payment_id
+    from public.documents
+    where collection = 'payments'
+      and data ->> 'reference' = v_reference
+    limit 1;
+
+  if v_existing_payment_id is null then
+    select coalesce(sum(greatest(0, coalesce(nullif(d.data ->> 'amount', '')::numeric, 0))), 0)
+      into v_ledger_before
+      from public.documents d
+      where d.collection = 'payments'
+        and d.data ->> 'studentId' = v_student_id;
+    select coalesce(nullif(data ->> 'feesPaid', '')::numeric, 0)
+      into v_previous_paid
+      from public.documents
+      where collection = 'students' and record_id = v_student_id;
+    v_next_paid := greatest(v_previous_paid, v_ledger_before) + v_amount;
+
+    select record_id, data ->> 'name'
+      into v_category_id, v_category_name
+      from public.documents
+      where collection = 'feeCategories'
+        and division = v_student_division
+        and coalesce((data ->> 'isActive')::boolean, false)
+      order by case when data ->> 'type' = 'tuition' then 0 else 1 end, record_id
+      limit 1;
+
+    v_payment_id := 'pay-' || replace(gen_random_uuid()::text, '-', '');
+    v_recorded_by := concat_ws(
+      ' & ',
+      nullif(payload ->> 'accountantApprovedBy', ''),
+      nullif(payload ->> 'staffApprovedBy', '')
+    );
+
+    insert into public.documents (collection, record_id, division, owner_ids, data)
+    values (
+      'payments',
+      v_payment_id,
+      v_student_division,
+      array[v_student_id],
+      jsonb_strip_nulls(
+        jsonb_build_object(
+          'id', v_payment_id,
+          'studentId', v_student_id,
+          'studentName', coalesce(
+            nullif(payload ->> 'studentName', ''),
+            nullif(concat_ws(' ', v_student_payload ->> 'firstName', v_student_payload ->> 'surname'), '')
+          ),
+          'amount', v_amount,
+          'method', payload ->> 'method',
+          'reference', v_reference,
+          'term', payload ->> 'term',
+          'date', to_char(v_now at time zone 'UTC', 'YYYY-MM-DD'),
+          'categoryId', v_category_id,
+          'categoryName', v_category_name,
+          'evidenceName', payload ->> 'evidenceName',
+          'evidencePath', payload ->> 'evidencePath',
+          'evidenceMime', payload ->> 'evidenceMime',
+          'evidenceSize', case when payload ? 'evidenceSize' and coalesce(payload ->> 'evidenceSize', '') <> ''
+                               then (payload ->> 'evidenceSize')::numeric else null end,
+          'recordedAt', to_char(v_now at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+          'recordedBy', nullif(v_recorded_by, '')
+        )
+      )
+    );
+
+    update public.documents
+      set data = jsonb_set(data, '{feesPaid}', to_jsonb(v_next_paid), true)
+      where collection = 'students' and record_id = v_student_id;
+  else
+    v_payment_id := v_existing_payment_id;
+  end if;
+
+  new.data := payload
+    || jsonb_build_object('paymentId', v_payment_id, 'paymentReference', v_reference)
+    || case
+         when coalesce(payload ->> 'reviewedAt', '') = '' then
+           jsonb_build_object(
+             'reviewedAt', to_char(v_now at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+           )
+         else '{}'::jsonb
+       end;
+  return new;
+end;
+$$;
+
+drop trigger if exists zz_finalize_payment_approval on public.documents;
+create trigger zz_finalize_payment_approval
+  before update on public.documents
+  for each row execute function public.finalize_payment_approval();
 
 -- ---------------------------------------------------------------------------
 -- 6. Table privileges
@@ -1171,7 +1448,7 @@ create policy payment_evidence_select on storage.objects
         public.is_family()
         and (storage.foldername(name))[1] = any (public.current_linked_ids())
       )
-      or (public.is_staff() and public.can_read('payments'))
+      or (public.is_staff() and (public.can_read('payments') or public.can_manage('paymentApprovals')))
     )
   );
 

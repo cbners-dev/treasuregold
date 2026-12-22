@@ -22,8 +22,7 @@ export type PaystackMode = 'test' | 'live';
  *  settings and as the default for every enrolled school. */
 export const OFFICIAL_CONTACT = {
   phone: '+2349137159116',
-  address:
-    'Treasure-Gold Academy, Hallelujah Area, Ilupeju Community, Ikere Ekiti, Ekiti State, Nigeria',
+  address: 'Igoba, Akure North, Ondo State, Nigeria',
 };
 export type InvoiceStatus = 'Paid' | 'Pending' | 'Failed';
 

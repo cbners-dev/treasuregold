@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, BarChart3, CreditCard, Download, FileText, Loader2, Paperclip, Printer, Receipt, Search, Tags, Wallet } from 'lucide-react';
+import { AlertCircle, BarChart3, ClipboardCheck, Clock, CreditCard, Download, FileText, Loader2, Paperclip, Printer, Receipt, Search, Tags, Wallet } from 'lucide-react';
 import { useAuthStore } from '@/portal/store/useAuthStore';
 import {
   currentTerm,
@@ -11,10 +11,12 @@ import {
   naira,
   useDataStore,
   type DivisionKey,
+  type ManualPaymentMethod,
   type Payment,
   type Student,
 } from '@/portal/store/useDataStore';
 import { Badge, Field, Modal, Panel, fieldClass, statusTone } from '@/portal/components/portal/ui';
+import { PaymentSuccessOverlay, type PaymentSuccessState } from '@/portal/components/portal/PaymentSuccessOverlay';
 import { canAccessFeature, canManage } from '@/portal/lib/access';
 import { useActiveDivision } from '@/portal/lib/division';
 import { cn } from '@/portal/lib/cn';
@@ -34,7 +36,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export default function PortalFees() {
   const user = useAuthStore((s) => s.user);
   const { division: activeDivision, canSwitch } = useActiveDivision();
-  const { students, payments, recordPayment, paymentPublicConfig, feeCategories, platformSettings } = useDataStore();
+  const { students, payments, paymentApprovals, recordPayment, submitPaymentApproval, paymentPublicConfig, feeCategories, platformSettings } = useDataStore();
   const [search, setSearch] = useState('');
   const [payFor, setPayFor] = useState<Student | null>(null);
   const [amount, setAmount] = useState('');
@@ -44,6 +46,7 @@ export default function PortalFees() {
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [payNotice, setPayNotice] = useState<string | null>(null);
+  const [success, setSuccess] = useState<PaymentSuccessState | null>(null);
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [evidenceOpenError, setEvidenceOpenError] = useState<string | null>(null);
   const [posTerminal, setPosTerminal] = useState('');
@@ -109,6 +112,13 @@ export default function PortalFees() {
     .sort((a, b) => (a.date < b.date ? 1 : -1));
 
   const arrears = scoped.filter((s) => feeBalance(s) > 0).sort((a, b) => feeBalance(b) - feeBalance(a));
+  const scopedApprovalIds = new Set(scoped.map((s) => s.id));
+  const scopedApprovals = paymentApprovals
+    .filter((a) => scopedApprovalIds.has(a.studentId))
+    .sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : -1));
+  const pendingApprovalCount = paymentApprovals.filter(
+    (a) => a.status === 'Pending' && a.division === activeDivision,
+  ).length;
 
   const byClass = useMemo(() => {
     const map = new Map<string, { division: DivisionKey; className: string; students: number; billed: number; paid: number; outstanding: number }>();
@@ -180,13 +190,14 @@ export default function PortalFees() {
       setPayError('Enter a valid amount.');
       return;
     }
-    // Staff-recorded (offline) payments require a real evidence upload. Card
-    // payments go through Paystack checkout instead and are verified server-side.
-    if (!isFamily && method !== 'Paystack' && !evidenceFile) {
-      setPayError('Attach payment evidence (receipt, transfer screenshot or similar) before recording.');
+    // Staff-recorded (offline) payments and family manual requests require a
+    // real evidence upload. Card payments go through Paystack checkout instead
+    // and are verified server-side.
+    if (method !== 'Paystack' && !evidenceFile) {
+      setPayError('Attach payment evidence (receipt, transfer screenshot or similar) before continuing.');
       return;
     }
-    if (!isFamily && evidenceFile) {
+    if (evidenceFile) {
       const evidenceProblem = paymentEvidenceError(evidenceFile);
       if (evidenceProblem) {
         setPayError(evidenceProblem);
@@ -259,20 +270,103 @@ export default function PortalFees() {
 
         const updated = useDataStore.getState().students.find((s) => s.id === payFor.id);
         const remaining = updated ? feeBalance(updated) : Math.max(0, feeBalance(payFor) - value);
-        setPayFor(null);
-        setAmount('');
-        setPayNotice(
+        const notice =
           remaining > 0
             ? `${naira(value)} received from ${fullName(payFor)}. Remaining balance: ${naira(remaining)}.`
-            : `${naira(value)} received from ${fullName(payFor)}. The bill is now fully settled.`,
-        );
+            : `${naira(value)} received from ${fullName(payFor)}. The bill is now fully settled.`;
+        setPayFor(null);
+        setAmount('');
+        setPayNotice(notice);
+        setSuccess({
+          title: 'Payment recorded',
+          amount: value,
+          reference,
+          message: notice,
+          detail: 'Refreshing the portal to load the updated balance and daily collection records…',
+        });
       } finally {
         setPaying(false);
       }
       return;
     }
 
-    // Families pay online; the server verifies before anything is recorded.
+    // Families submit manual (bank transfer / cash) payments for approval by
+    // the accountant and concerned staff. Nothing reaches the ledger until both
+    // sign-offs are recorded. Evidence must be uploaded first.
+    if (isFamily && method !== 'Paystack') {
+      const evidenceToUpload = evidenceFile;
+      if (!evidenceToUpload) {
+        setPayError('Attach payment evidence (receipt, transfer screenshot or similar) before submitting.');
+        return;
+      }
+      if (!supabase) {
+        setPayError('Manual payment requests need the school portal to be connected. Please contact the school office.');
+        return;
+      }
+      const startedAt = Date.now();
+      setPaying(true);
+      setPayError(null);
+      try {
+        const reference = makePaymentReference('TGA-REQ');
+        let uploadedEvidence: UploadedPaymentEvidence;
+        try {
+          uploadedEvidence = await uploadPaymentEvidence({
+            file: evidenceToUpload,
+            studentId: payFor.id,
+            reference,
+          });
+        } catch (uploadError) {
+          setPayError(
+            uploadError instanceof Error
+              ? uploadError.message
+              : 'Could not upload the payment evidence. Please try again.',
+          );
+          return;
+        }
+        const approval = submitPaymentApproval({
+          studentId: payFor.id,
+          amount: value,
+          method: method as ManualPaymentMethod,
+          term,
+          reference,
+          evidenceName: uploadedEvidence.name,
+          evidencePath: uploadedEvidence.path,
+          evidenceMime: uploadedEvidence.mimeType,
+          evidenceSize: uploadedEvidence.size,
+          submittedBy: user?.name ?? 'Parent / Guardian',
+          submittedByEmail: user?.email,
+          submittedByRole: user?.role,
+        });
+        if (!approval) {
+          setPayError('Could not create a payment request for this student.');
+          return;
+        }
+        const ok = await flushDataNow();
+        if (supabase) await refreshData(user?.id);
+        await wait(Math.max(0, 650 - (Date.now() - startedAt)));
+        if (!ok) {
+          setPayError(
+            'The payment request was saved on this device, but the cloud write failed. It will retry automatically.',
+          );
+          return;
+        }
+        const studentName = fullName(payFor);
+        setPayFor(null);
+        setAmount('');
+        setEvidenceFile(null);
+        setSuccess({
+          title: 'Payment request submitted',
+          amount: value,
+          reference,
+          message: `${studentName}: ${naira(value)} ${method.toLowerCase()} is now awaiting accountant and concerned-staff approval. It will appear in payments and the fee balance once both approve.`,
+          detail: 'Refreshing the portal to load your pending request…',
+        });
+      } finally {
+        setPaying(false);
+      }
+      return;
+    }
+
     if (method !== 'Paystack') {
       setPayError('Online checkout uses Paystack. For bank transfer or cash, please pay at the school office so it can be confirmed and receipted.');
       return;
@@ -410,11 +504,17 @@ export default function PortalFees() {
       setPayFor(null);
       setAmount('');
       setEvidenceFile(null);
-      setPayNotice(
-        evidenceUploadWarning
-          ? `Payment confirmed. Reference: ${result.reference}. A receipt is available below. Payment evidence was not uploaded (${evidenceUploadWarning}) Please send it to the school office.`
-          : `Payment confirmed. Reference: ${result.reference}. A receipt is available below.`,
-      );
+      const notice = evidenceUploadWarning
+        ? `Payment confirmed. Reference: ${result.reference}. A receipt is available below. Payment evidence was not uploaded (${evidenceUploadWarning}) Please send it to the school office.`
+        : `Payment confirmed. Reference: ${result.reference}. A receipt is available below.`;
+      setPayNotice(notice);
+      setSuccess({
+        title: 'Payment confirmed',
+        amount: value,
+        reference: result.reference,
+        message: notice,
+        detail: 'Refreshing the portal to load the confirmed receipt and daily collection records…',
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The payment could not be completed.';
       setPayError(`${message} If you were debited, contact the school office with reference ${paymentReference}.`);
@@ -423,17 +523,19 @@ export default function PortalFees() {
     }
   };
 
-  const viewEvidence = async (payment: Payment) => {
-    if (!payment.evidencePath) return;
+  const viewEvidencePath = async (path?: string) => {
+    if (!path) return;
     setEvidenceOpenError(null);
     try {
-      await openPaymentEvidence(payment.evidencePath);
+      await openPaymentEvidence(path);
     } catch (error) {
       setEvidenceOpenError(
         error instanceof Error ? error.message : 'Could not open the payment evidence.',
       );
     }
   };
+
+  const viewEvidence = (payment: Payment) => viewEvidencePath(payment.evidencePath);
 
   const printReceipt = (payment: Payment, student?: Student) => {
     const win = window.open('', '_blank', 'width=480,height=640');
@@ -551,6 +653,16 @@ export default function PortalFees() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canAccessFeature(user?.role, 'fee-approvals') && (
+            <Link to="/portal/payment-approvals" className="btn-outline relative !py-2.5 text-[12px]">
+              <ClipboardCheck className="h-4 w-4" /> Payment approvals
+              {pendingApprovalCount > 0 && (
+                <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-brand-red px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                  {pendingApprovalCount}
+                </span>
+              )}
+            </Link>
+          )}
           {canEditCategories && (
             <Link to="/portal/fee-categories" className="btn-outline !py-2.5 text-[12px]">
               <Tags className="h-4 w-4" /> Fee categories
@@ -578,6 +690,98 @@ export default function PortalFees() {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <p>{evidenceOpenError}</p>
         </div>
+      )}
+
+      {scopedApprovals.length > 0 && (
+        <Panel
+          title="Manual payment requests"
+          description={
+            isFamily
+              ? 'Cash and bank transfer requests need accountant and concerned-staff approval before they are added to payments and your balance.'
+              : 'Family-submitted cash and bank transfer requests awaiting accountant and concerned-staff sign-off.'
+          }
+          action={
+            canAccessFeature(user?.role, 'fee-approvals') ? (
+              <Link to="/portal/payment-approvals" className="text-[11px] font-bold text-brand-red hover:underline">
+                Open approvals queue
+              </Link>
+            ) : (
+              <Clock className="h-4 w-4 text-slate-400" />
+            )
+          }
+          bodyClassName="p-0"
+        >
+          <div className="divide-y divide-black/5">
+            {scopedApprovals.slice(0, 8).map((approval) => (
+              <div key={approval.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs font-bold text-brand-ink">{approval.studentName}</p>
+                    <Badge tone={approval.status === 'Approved' ? 'emerald' : approval.status === 'Rejected' ? 'rose' : 'amber'}>
+                      {approval.status === 'Pending' ? 'Awaiting approval' : approval.status}
+                    </Badge>
+                  </div>
+                  <p className="mt-0.5 text-[10px] text-slate-500">
+                    {approval.className} · {approval.method} · {approval.term} · {naira(approval.amount)}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[10px] text-slate-400">
+                    Ref: {approval.reference} · Submitted by {approval.submittedBy} on{' '}
+                    {new Date(approval.submittedAt).toLocaleString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                  <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-500">
+                    <span>
+                      Accountant:{' '}
+                      <strong className={approval.accountantApprovedAt ? 'text-emerald-600' : 'text-amber-600'}>
+                        {approval.accountantApprovedAt
+                          ? `${approval.accountantApprovedBy ?? 'Approved'} · ${new Date(approval.accountantApprovedAt).toLocaleDateString('en-GB')}`
+                          : 'Awaiting sign-off'}
+                      </strong>
+                    </span>
+                    <span>
+                      Concerned staff:{' '}
+                      <strong className={approval.staffApprovedAt ? 'text-emerald-600' : 'text-amber-600'}>
+                        {approval.staffApprovedAt
+                          ? `${approval.staffApprovedBy ?? 'Approved'} · ${new Date(approval.staffApprovedAt).toLocaleDateString('en-GB')}`
+                          : 'Awaiting sign-off'}
+                      </strong>
+                    </span>
+                  </p>
+                  {approval.status === 'Rejected' && (
+                    <p className="mt-1 text-[10px] font-medium text-rose-600">
+                      Rejected by {approval.rejectedBy ?? 'school office'}
+                      {approval.rejectionReason ? `: ${approval.rejectionReason}` : ''}. Nothing was added to your payments or balance.
+                    </p>
+                  )}
+                  {approval.status === 'Approved' && (
+                    <p className="mt-1 text-[10px] font-medium text-emerald-600">
+                      Approved and added to payments{approval.paymentReference ? ` (${approval.paymentReference})` : ''}. The balance and daily collection records are updated.
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-brand-ink">{naira(approval.amount)}</span>
+                  {approval.evidencePath && (
+                    <button
+                      type="button"
+                      onClick={() => void viewEvidencePath(approval.evidencePath)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-black/10 text-slate-400 hover:border-brand-red/40 hover:text-brand-red"
+                      aria-label={`Open evidence for request ${approval.reference}`}
+                      title={`Open evidence${approval.evidenceName ? `: ${approval.evidenceName}` : ''}`}
+                    >
+                      <Paperclip className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Panel>
       )}
 
       <Panel bodyClassName="p-0">
@@ -772,7 +976,8 @@ export default function PortalFees() {
                   {!isFamily && <option value="Bank Transfer">Bank Transfer</option>}
                   {!isFamily && <option value="POS">POS</option>}
                   {!isFamily && <option value="Cash">Cash</option>}
-                  {isFamily && <option value="Bank Transfer">Bank transfer / cash (pay at school office)</option>}
+                  {isFamily && <option value="Bank Transfer">Bank Transfer (pay at school office)</option>}
+                  {isFamily && <option value="Cash">Cash (pay at school office)</option>}
                 </select>
               </Field>
               <Field label="Term" required>
@@ -785,11 +990,13 @@ export default function PortalFees() {
             </div>
             <Field
               label="Payment evidence"
-              required={!isFamily && method !== 'Paystack'}
+              required={method !== 'Paystack'}
               hint={
-                isFamily || method === 'Paystack'
-                  ? 'Optional: attach a receipt, transfer screenshot or other proof (PDF or image, up to 10 MB).'
-                  : 'Upload a receipt, transfer screenshot or other proof for this payment (PDF or image, up to 10 MB).'
+                isFamily && method !== 'Paystack'
+                  ? 'Required: attach a real receipt, bank transfer screenshot or other proof (PDF or image, up to 10 MB) for the accountant and staff to review.'
+                  : isFamily || method === 'Paystack'
+                    ? 'Optional: attach a receipt, transfer screenshot or other proof (PDF or image, up to 10 MB).'
+                    : 'Upload a receipt, transfer screenshot or other proof for this payment (PDF or image, up to 10 MB).'
               }
             >
               <input
@@ -833,7 +1040,7 @@ export default function PortalFees() {
                   ? paystackReady
                     ? 'You will complete this payment securely with Paystack. The school confirms it automatically before your balance and receipt are updated.'
                     : 'Online card payments are not configured yet. Choose Bank Transfer and the school can confirm it, or contact the school office.'
-                  : 'Record a bank transfer or offline payment request here. The school office confirms it before the balance is marked as settled.'
+                  : 'Record a bank transfer or cash payment request with evidence. The accountant and concerned staff approve it before the payment is added to your payments and balance.'
                 : method === 'Paystack'
                   ? 'You will complete this payment securely with Paystack. The payment is verified before the balance and receipt are updated.'
                   : 'Record an offline or confirmed payment. A receipt is generated and the student balance updates immediately.'}
@@ -848,12 +1055,14 @@ export default function PortalFees() {
               <button type="button" onClick={() => setPayFor(null)} disabled={paying} className="btn-outline !py-2.5 text-[13px] disabled:opacity-60">Cancel</button>
               <button type="submit" disabled={paying} className="btn-primary !py-2.5 text-[13px] disabled:opacity-60">
                 {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-                {paying ? 'Confirming…' : method === 'Paystack' ? 'Pay securely' : 'Confirm payment'}
+                {paying ? 'Confirming…' : isFamily && method !== 'Paystack' ? 'Submit for approval' : method === 'Paystack' ? 'Pay securely' : 'Confirm payment'}
               </button>
             </div>
           </form>
         )}
       </Modal>
+
+      <PaymentSuccessOverlay success={success} />
     </div>
   );
 }

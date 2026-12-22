@@ -43,6 +43,8 @@ const PortalOwnerSettings = lazy(() =>
 const PortalAdmissions = lazy(() => import('@/portal/pages/portal/Admissions'));
 const PortalStudents = lazy(() => import('@/portal/pages/portal/Students'));
 const PortalFees = lazy(() => import('@/portal/pages/portal/Fees'));
+const PortalPaymentApprovals = lazy(() => import('@/portal/pages/portal/PaymentApprovals'));
+const PortalIdCards = lazy(() => import('@/portal/pages/portal/IdCards'));
 const PortalFeeCategories = lazy(() => import('@/portal/pages/portal/FeeCategories'));
 const PortalFeeAnalytics = lazy(() => import('@/portal/pages/portal/FeeAnalytics'));
 const PortalPaymentSettings = lazy(() => import('@/portal/pages/portal/PaymentSettings'));
@@ -105,6 +107,8 @@ export default function App() {
           <Route path="admissions" element={<RoleRoute feature="admissions"><PortalAdmissions /></RoleRoute>} />
           <Route path="students" element={<RoleRoute feature="students"><PortalStudents /></RoleRoute>} />
           <Route path="fees" element={<RoleRoute feature="fees"><PortalFees /></RoleRoute>} />
+          <Route path="payment-approvals" element={<RoleRoute feature="fee-approvals"><PortalPaymentApprovals /></RoleRoute>} />
+          <Route path="id-cards" element={<RoleRoute feature="id-cards"><PortalIdCards /></RoleRoute>} />
           <Route path="fee-categories" element={<RoleRoute feature="fee-categories"><PortalFeeCategories /></RoleRoute>} />
           <Route path="fee-analytics" element={<RoleRoute feature="fee-analytics"><PortalFeeAnalytics /></RoleRoute>} />
           <Route path="payment-settings" element={<RoleRoute feature="payment-settings"><PortalPaymentSettings /></RoleRoute>} />
