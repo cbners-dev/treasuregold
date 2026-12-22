@@ -488,7 +488,7 @@ function SidebarBody({
 }) {
   const location = useLocation();
   const { division: activeDivision, canSwitch } = useActiveDivision();
-  const storageKey = `kok:portal-nav:${user.role}`;
+  const storageKey = `tga:portal-nav:${user.role}`;
 
   const dashboardGroup = groups.find((g) => g.items.some((i) => i.feature === 'dashboard'));
   const dashboardItem = dashboardGroup?.items.find((i) => i.feature === 'dashboard');

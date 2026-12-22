@@ -18,7 +18,7 @@ interface ToastState {
  * Modelled on the profile page's success animation: a dimmed, blurred screen
  * with a large icon that scales in and a bold confirmation line. Any store
  * mutation inside the portal is written through `dataSync`, which emits
- * `kok:sync-status`, so every page gets the same response.
+ * `tga:sync-status`, so every page gets the same response.
  */
 export function SaveToast() {
   const [toast, setToast] = useState<ToastState | null>(null);

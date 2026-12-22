@@ -114,8 +114,8 @@ function isTreasureGoldPlatformSchool(school: PlatformSchoolRow): boolean {
   const name = String(school.name ?? '').toLowerCase();
   return (
     email.endsWith('@treasuregold.edu.ng') ||
-    id === 'ssch-kok-primary' ||
-    id === 'ssch-kok-high' ||
+    id === 'ssch-tga-primary' ||
+    id === 'ssch-tga-high' ||
     name.startsWith('treasure-gold')
   );
 }

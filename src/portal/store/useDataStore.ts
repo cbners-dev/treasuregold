@@ -687,7 +687,7 @@ const dateTimeOffset = (hours: number) => new Date(Date.now() + hours * 3_600_00
 
 const seedStudents: Student[] = [
   {
-    id: 'kok-1001',
+    id: 'tga-1001',
     admissionNo: 'TGA/2024/001',
     firstName: 'Zara',
     surname: 'Okafor',
@@ -712,7 +712,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2024-09-09',
   },
   {
-    id: 'kok-1002',
+    id: 'tga-1002',
     admissionNo: 'TGA/2023/014',
     firstName: 'Chidera',
     surname: 'Ibrahim',
@@ -738,7 +738,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2023-09-11',
   },
   {
-    id: 'kok-1003',
+    id: 'tga-1003',
     admissionNo: 'TGA/2025/032',
     firstName: 'Amara',
     surname: 'Nwosu',
@@ -754,7 +754,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2025-09-08',
   },
   {
-    id: 'kok-1004',
+    id: 'tga-1004',
     admissionNo: 'TGA/2022/006',
     firstName: 'Tobi',
     surname: 'Adeyemi',
@@ -770,7 +770,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2022-09-12',
   },
   {
-    id: 'kok-1005',
+    id: 'tga-1005',
     admissionNo: 'TGA/2025/041',
     firstName: 'Halima',
     surname: 'Bello',
@@ -786,7 +786,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2025-09-08',
   },
   {
-    id: 'kok-1006',
+    id: 'tga-1006',
     admissionNo: 'TGA/2021/003',
     firstName: 'Emeka',
     surname: 'Eze',
@@ -802,7 +802,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2021-09-13',
   },
   {
-    id: 'kok-1007',
+    id: 'tga-1007',
     admissionNo: 'TGA/2024/022',
     firstName: 'Similoluwa',
     surname: 'Ade',
@@ -818,7 +818,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2024-09-09',
   },
   {
-    id: 'kok-1008',
+    id: 'tga-1008',
     admissionNo: 'TGA/2024/027',
     firstName: 'Khalid',
     surname: 'Ibrahim',
@@ -843,7 +843,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2024-09-09',
   },
   {
-    id: 'kok-1009',
+    id: 'tga-1009',
     admissionNo: 'TGA/2023/019',
     firstName: 'Ngozi',
     surname: 'Chukwu',
@@ -859,7 +859,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2023-09-11',
   },
   {
-    id: 'kok-1010',
+    id: 'tga-1010',
     admissionNo: 'TGA/2025/048',
     firstName: 'David',
     surname: 'Okon',
@@ -875,7 +875,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2025-09-08',
   },
   {
-    id: 'kok-1011',
+    id: 'tga-1011',
     admissionNo: 'TGA/2022/011',
     firstName: 'Rukayat',
     surname: 'Yusuf',
@@ -891,7 +891,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2022-09-12',
   },
   {
-    id: 'kok-1012',
+    id: 'tga-1012',
     admissionNo: 'TGA/2025/052',
     firstName: 'Ifeanyi',
     surname: 'Mba',
@@ -907,7 +907,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2025-09-08',
   },
   {
-    id: 'kok-1013',
+    id: 'tga-1013',
     admissionNo: 'TGA/2024/017',
     firstName: 'Farouk',
     surname: 'Adebayo',
@@ -924,7 +924,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2024-09-09',
   },
   {
-    id: 'kok-1014',
+    id: 'tga-1014',
     admissionNo: 'TGA/2024/018',
     firstName: 'Michelle',
     surname: 'Okafor',
@@ -941,7 +941,7 @@ const seedStudents: Student[] = [
     enrolledAt: '2024-09-09',
   },
   {
-    id: 'kok-1015',
+    id: 'tga-1015',
     admissionNo: 'TGA/2024/031',
     firstName: 'Damilola',
     surname: 'Salami',
@@ -962,7 +962,7 @@ const seedStudents: Student[] = [
 const seedApplications: AdmissionApplication[] = [
   {
     id: 'app-1',
-    reference: 'KOK-2026-4F2AB',
+    reference: 'TGA-2026-4F2AB',
     surname: 'Oladipo',
     firstName: 'Temilade',
     division: 'NURSERY_PRIMARY',
@@ -980,7 +980,7 @@ const seedApplications: AdmissionApplication[] = [
   },
   {
     id: 'app-2',
-    reference: 'KOK-2026-9C1DE',
+    reference: 'TGA-2026-9C1DE',
     surname: 'Balogun',
     firstName: 'Ayomide',
     division: 'HIGH_SCHOOL',
@@ -998,7 +998,7 @@ const seedApplications: AdmissionApplication[] = [
   },
   {
     id: 'app-3',
-    reference: 'KOK-2026-71A0F',
+    reference: 'TGA-2026-71A0F',
     surname: 'Umeh',
     firstName: 'Chisom',
     division: 'NURSERY_PRIMARY',
@@ -1015,7 +1015,7 @@ const seedApplications: AdmissionApplication[] = [
   },
   {
     id: 'app-4',
-    reference: 'KOK-2026-2B8CD',
+    reference: 'TGA-2026-2B8CD',
     surname: 'Ali',
     firstName: 'Fatima',
     division: 'HIGH_SCHOOL',
@@ -1033,7 +1033,7 @@ const seedApplications: AdmissionApplication[] = [
   },
   {
     id: 'app-5',
-    reference: 'KOK-2026-8EA14',
+    reference: 'TGA-2026-8EA14',
     surname: 'Ekpo',
     firstName: 'Mfon',
     division: 'NURSERY_PRIMARY',
@@ -1051,7 +1051,7 @@ const seedApplications: AdmissionApplication[] = [
   },
   {
     id: 'app-6',
-    reference: 'KOK-2026-3D6GH',
+    reference: 'TGA-2026-3D6GH',
     surname: 'Abiodun',
     firstName: 'Oluwaseun',
     division: 'HIGH_SCHOOL',
@@ -1070,14 +1070,14 @@ const seedApplications: AdmissionApplication[] = [
 ];
 
 const seedPayments: Payment[] = [
-  { id: 'pay-1', studentId: 'kok-1001', studentName: 'Zara Okafor', amount: 320000, method: 'Paystack', reference: 'PSK-889201', term: 'First Term', date: '2026-09-14', categoryId: 'fc-1', categoryName: 'Tuition Fee' },
-  { id: 'pay-2', studentId: 'kok-1002', studentName: 'Chidera Ibrahim', amount: 150000, method: 'Bank Transfer', reference: 'TRF-551023', term: 'First Term', date: '2026-09-18', categoryId: 'fc-2', categoryName: 'Tuition Fee' },
-  { id: 'pay-3', studentId: 'kok-1002', studentName: 'Chidera Ibrahim', amount: 150000, method: 'Paystack', reference: 'PSK-889455', term: 'Second Term', date: '2026-11-03', categoryId: 'fc-2', categoryName: 'Tuition Fee' },
-  { id: 'pay-4', studentId: 'kok-1006', studentName: 'Emeka Eze', amount: 470000, method: 'Paystack', reference: 'PSK-890112', term: 'First Term', date: '2026-09-10', categoryId: 'fc-2', categoryName: 'Tuition Fee' },
-  { id: 'pay-5', studentId: 'kok-1004', studentName: 'Tobi Adeyemi', amount: 180000, method: 'POS', reference: 'POS-210945', term: 'First Term', date: '2026-10-02', categoryId: 'fc-2', categoryName: 'Tuition Fee', terminalId: 'POS-01' },
-  { id: 'pay-6', studentId: 'kok-1008', studentName: 'Khalid Ibrahim', amount: 200000, method: 'Bank Transfer', reference: 'TRF-551230', term: 'First Term', date: '2026-09-25', categoryId: 'fc-1', categoryName: 'Tuition Fee' },
-  { id: 'pay-7', studentId: 'kok-1005', studentName: 'Halima Bello', amount: 150000, method: 'Cash', reference: 'CSH-003210', term: 'First Term', date: '2026-09-30', categoryId: 'fc-1', categoryName: 'Tuition Fee' },
-  { id: 'pay-8', studentId: 'kok-1011', studentName: 'Rukayat Yusuf', amount: 250000, method: 'Paystack', reference: 'PSK-891004', term: 'First Term', date: '2026-09-27', categoryId: 'fc-2', categoryName: 'Tuition Fee' },
+  { id: 'pay-1', studentId: 'tga-1001', studentName: 'Zara Okafor', amount: 320000, method: 'Paystack', reference: 'PSK-889201', term: 'First Term', date: '2026-09-14', categoryId: 'fc-1', categoryName: 'Tuition Fee' },
+  { id: 'pay-2', studentId: 'tga-1002', studentName: 'Chidera Ibrahim', amount: 150000, method: 'Bank Transfer', reference: 'TRF-551023', term: 'First Term', date: '2026-09-18', categoryId: 'fc-2', categoryName: 'Tuition Fee' },
+  { id: 'pay-3', studentId: 'tga-1002', studentName: 'Chidera Ibrahim', amount: 150000, method: 'Paystack', reference: 'PSK-889455', term: 'Second Term', date: '2026-11-03', categoryId: 'fc-2', categoryName: 'Tuition Fee' },
+  { id: 'pay-4', studentId: 'tga-1006', studentName: 'Emeka Eze', amount: 470000, method: 'Paystack', reference: 'PSK-890112', term: 'First Term', date: '2026-09-10', categoryId: 'fc-2', categoryName: 'Tuition Fee' },
+  { id: 'pay-5', studentId: 'tga-1004', studentName: 'Tobi Adeyemi', amount: 180000, method: 'POS', reference: 'POS-210945', term: 'First Term', date: '2026-10-02', categoryId: 'fc-2', categoryName: 'Tuition Fee', terminalId: 'POS-01' },
+  { id: 'pay-6', studentId: 'tga-1008', studentName: 'Khalid Ibrahim', amount: 200000, method: 'Bank Transfer', reference: 'TRF-551230', term: 'First Term', date: '2026-09-25', categoryId: 'fc-1', categoryName: 'Tuition Fee' },
+  { id: 'pay-7', studentId: 'tga-1005', studentName: 'Halima Bello', amount: 150000, method: 'Cash', reference: 'CSH-003210', term: 'First Term', date: '2026-09-30', categoryId: 'fc-1', categoryName: 'Tuition Fee' },
+  { id: 'pay-8', studentId: 'tga-1011', studentName: 'Rukayat Yusuf', amount: 250000, method: 'Paystack', reference: 'PSK-891004', term: 'First Term', date: '2026-09-27', categoryId: 'fc-2', categoryName: 'Tuition Fee' },
 ];
 
 export const seedFeeCategories: FeeCategory[] = [
@@ -1144,18 +1144,18 @@ const seedAnnouncements: Announcement[] = [
 const seedResources: LibraryResource[] = [
   { id: 'res-1', title: 'New General Mathematics for SSS', author: 'M. F. Macrae', type: 'Book', subject: 'Mathematics', division: 'HIGH_SCHOOL', copies: 24, available: 11 },
   { id: 'res-2', title: 'Essential Biology for Senior Secondary', author: 'M. C. Michael', type: 'Book', subject: 'Biology', division: 'HIGH_SCHOOL', copies: 18, available: 6 },
-  { id: 'res-3', title: 'Phonics and Early Reading — Teacher Guide', author: 'KOK Academic Team', type: 'E-book', subject: 'Literacy', division: 'NURSERY_PRIMARY', copies: 999, available: 999 },
+  { id: 'res-3', title: 'Phonics and Early Reading — Teacher Guide', author: 'Treasure-Gold Academic Team', type: 'E-book', subject: 'Literacy', division: 'NURSERY_PRIMARY', copies: 999, available: 999 },
   { id: 'res-4', title: 'WAEC Past Questions (2015–2025)', author: 'WAEC', type: 'Past Questions', subject: 'General', division: 'HIGH_SCHOOL', copies: 40, available: 22 },
   { id: 'res-5', title: 'Children’s Illustrated Atlas', author: 'DK Publishing', type: 'Book', subject: 'Social Studies', division: 'NURSERY_PRIMARY', copies: 12, available: 9 },
   { id: 'res-6', title: 'Introduction to Financial Accounting', author: 'A. Adeyemi', type: 'Book', subject: 'Accounting', division: 'HIGH_SCHOOL', copies: 15, available: 4 },
   { id: 'res-7', title: 'Storytime Collection — Primary Readers', author: 'Various', type: 'E-book', subject: 'English', division: 'NURSERY_PRIMARY', copies: 999, available: 999 },
-  { id: 'res-8', title: 'Laboratory Safety & Practical Skills', author: 'KOK Science Dept.', type: 'Video', subject: 'Science', division: 'HIGH_SCHOOL', copies: 1, available: 1 },
+  { id: 'res-8', title: 'Laboratory Safety & Practical Skills', author: 'Treasure-Gold Science Dept.', type: 'Video', subject: 'Science', division: 'HIGH_SCHOOL', copies: 1, available: 1 },
 ];
 
 const seedResults: TermResult[] = [
   {
     id: 'res-chidera-1',
-    studentId: 'kok-1002',
+    studentId: 'tga-1002',
     session: currentSession,
     term: currentTerm,
     className: 'SSS 2',
@@ -1172,7 +1172,7 @@ const seedResults: TermResult[] = [
   },
   {
     id: 'res-zara-1',
-    studentId: 'kok-1001',
+    studentId: 'tga-1001',
     session: currentSession,
     term: currentTerm,
     className: 'Primary 3',
@@ -1188,7 +1188,7 @@ const seedResults: TermResult[] = [
   },
   {
     id: 'res-khalid-1',
-    studentId: 'kok-1008',
+    studentId: 'tga-1008',
     session: currentSession,
     term: currentTerm,
     className: 'Primary 4',
@@ -1674,7 +1674,7 @@ const seedSubmissions: AssignmentSubmission[] = [
   {
     id: 'sub-1',
     assignmentId: 'asg-1',
-    studentId: 'kok-1013',
+    studentId: 'tga-1013',
     submittedAt: dateOffset(-1),
     answers: {
       'aq-1-1': 'x = 2 or x = 3',
@@ -1689,7 +1689,7 @@ const seedSubmissions: AssignmentSubmission[] = [
   {
     id: 'sub-2',
     assignmentId: 'asg-1',
-    studentId: 'kok-1014',
+    studentId: 'tga-1014',
     submittedAt: dateOffset(0),
     answers: {
       'aq-1-1': 'x = 2 or x = 3',
@@ -1701,7 +1701,7 @@ const seedSubmissions: AssignmentSubmission[] = [
   {
     id: 'sub-3',
     assignmentId: 'asg-4',
-    studentId: 'kok-1015',
+    studentId: 'tga-1015',
     submittedAt: dateOffset(-1),
     answers: {
       'aq-4-1': '5',
@@ -1716,7 +1716,7 @@ const seedSubmissions: AssignmentSubmission[] = [
   {
     id: 'sub-4',
     assignmentId: 'asg-6',
-    studentId: 'kok-1001',
+    studentId: 'tga-1001',
     submittedAt: dateOffset(0),
     answers: {
       'aq-6-1': 'It evaporates',
@@ -1840,7 +1840,7 @@ const seedQuizAttempts: QuizAttempt[] = [
   {
     id: 'qa-1',
     quizId: 'quiz-1',
-    studentId: 'kok-1013',
+    studentId: 'tga-1013',
     startedAt: dateTimeOffset(-4),
     submittedAt: dateTimeOffset(-3.9),
     timeSpentSeconds: 342,
@@ -1857,7 +1857,7 @@ const seedQuizAttempts: QuizAttempt[] = [
   {
     id: 'qa-2',
     quizId: 'quiz-1',
-    studentId: 'kok-1014',
+    studentId: 'tga-1014',
     startedAt: dateTimeOffset(-3),
     submittedAt: dateTimeOffset(-2.9),
     timeSpentSeconds: 510,
@@ -1874,7 +1874,7 @@ const seedQuizAttempts: QuizAttempt[] = [
   {
     id: 'qa-3',
     quizId: 'quiz-2',
-    studentId: 'kok-1015',
+    studentId: 'tga-1015',
     startedAt: dateTimeOffset(-1.5),
     submittedAt: dateTimeOffset(-1.4),
     timeSpentSeconds: 288,
@@ -1952,7 +1952,7 @@ const seedReadingResources: ReadingResource[] = [
   {
     id: 'read-1',
     title: 'The Tortoise and the Drum',
-    author: 'Nigerian folktale, retold by KOK',
+    author: 'Nigerian folktale, retold by Treasure-Gold',
     category: 'African folktale',
     division: 'NURSERY_PRIMARY',
     format: 'Text',
@@ -1990,7 +1990,7 @@ const seedReadingResources: ReadingResource[] = [
   {
     id: 'read-2',
     title: 'Why Leaves Are Green',
-    author: 'KOK Science Department',
+    author: 'Treasure-Gold Science Department',
     category: 'Science & discovery',
     division: 'HIGH_SCHOOL',
     format: 'Text',
@@ -2027,7 +2027,7 @@ const seedReadingResources: ReadingResource[] = [
   {
     id: 'read-3',
     title: 'The Good Neighbour',
-    author: 'KOK Chaplaincy',
+    author: 'Treasure-Gold Chaplaincy',
     category: 'Christian literature',
     division: 'NURSERY_PRIMARY',
     format: 'Text',
@@ -2065,7 +2065,7 @@ const seedReadingResources: ReadingResource[] = [
   {
     id: 'read-4',
     title: 'Olu and the Market Day',
-    author: 'KOK Literacy Team',
+    author: 'Treasure-Gold Literacy Team',
     category: 'Comprehension',
     division: 'HIGH_SCHOOL',
     format: 'Text',
@@ -2102,7 +2102,7 @@ const seedReadingResources: ReadingResource[] = [
   {
     id: 'read-5',
     title: 'Kindness at Recess',
-    author: 'KOK Pastoral Team',
+    author: 'Treasure-Gold Pastoral Team',
     category: 'Moral instruction',
     division: 'NURSERY_PRIMARY',
     format: 'Text',
@@ -2140,7 +2140,7 @@ const seedReadingResources: ReadingResource[] = [
   {
     id: 'read-6',
     title: 'The Water Cycle Around Us',
-    author: 'KOK Science Department',
+    author: 'Treasure-Gold Science Department',
     category: 'General knowledge',
     division: 'NURSERY_PRIMARY',
     format: 'Text',
@@ -2180,7 +2180,7 @@ const seedReadingSubmissions: ReadingSubmission[] = [
   {
     id: 'rs-1',
     resourceId: 'read-1',
-    studentId: 'kok-1015',
+    studentId: 'tga-1015',
     submittedAt: dateOffset(-2),
     answers: {
       'rq-1-1': 'Delicious food',
@@ -2193,7 +2193,7 @@ const seedReadingSubmissions: ReadingSubmission[] = [
   {
     id: 'rs-2',
     resourceId: 'read-2',
-    studentId: 'kok-1013',
+    studentId: 'tga-1013',
     submittedAt: dateOffset(-1),
     answers: {
       'rq-2-1': 'Chlorophyll',
@@ -2206,24 +2206,24 @@ const seedReadingSubmissions: ReadingSubmission[] = [
 ];
 
 const seedPointEntries: PointEntry[] = [
-  { id: 'pt-1', studentId: 'kok-1002', points: 10, reason: 'Completed respiratory system assignment', category: 'Assignment', date: dateOffset(-12) },
-  { id: 'pt-2', studentId: 'kok-1002', points: 20, reason: 'Scored 100% in a mathematics quiz', category: 'Quiz', date: dateOffset(-9) },
-  { id: 'pt-3', studentId: 'kok-1002', points: 10, reason: 'Finished a weekend reading challenge', category: 'Reading', date: dateOffset(-7) },
-  { id: 'pt-4', studentId: 'kok-1002', points: 30, reason: 'Maintained a 7-day learning streak', category: 'Streak', date: dateOffset(-5) },
-  { id: 'pt-5', studentId: 'kok-1002', points: 15, reason: 'Won a class learning challenge', category: 'Challenge', date: dateOffset(-3) },
-  { id: 'pt-6', studentId: 'kok-1002', points: 10, reason: 'Outstanding contribution in class', category: 'Conduct', date: dateOffset(-1) },
-  { id: 'pt-7', studentId: 'kok-1013', points: 50, reason: 'Completed all weekly assignments', category: 'Assignment', date: dateOffset(-8) },
-  { id: 'pt-8', studentId: 'kok-1013', points: 20, reason: 'Scored 100% in the Friday quiz', category: 'Quiz', date: dateOffset(-4) },
-  { id: 'pt-9', studentId: 'kok-1013', points: 15, reason: 'Won the inter-house science challenge', category: 'Challenge', date: dateOffset(-2) },
-  { id: 'pt-10', studentId: 'kok-1013', points: 30, reason: 'Maintained a 7-day learning streak', category: 'Streak', date: dateOffset(-1) },
-  { id: 'pt-11', studentId: 'kok-1014', points: 10, reason: 'Completed a daily assignment', category: 'Assignment', date: dateOffset(-6) },
-  { id: 'pt-12', studentId: 'kok-1014', points: 10, reason: 'Finished a reading challenge', category: 'Reading', date: dateOffset(-3) },
-  { id: 'pt-13', studentId: 'kok-1008', points: 10, reason: 'Completed fractions practice', category: 'Assignment', date: dateOffset(-5) },
-  { id: 'pt-14', studentId: 'kok-1008', points: 10, reason: 'Read a weekend story', category: 'Reading', date: dateOffset(-2) },
-  { id: 'pt-15', studentId: 'kok-1015', points: 50, reason: 'Completed all weekly assignments', category: 'Assignment', date: dateOffset(-7) },
-  { id: 'pt-16', studentId: 'kok-1015', points: 10, reason: 'Finished a weekend reading challenge', category: 'Reading', date: dateOffset(-2) },
-  { id: 'pt-17', studentId: 'kok-1001', points: 10, reason: 'Completed water cycle assignment', category: 'Assignment', date: dateOffset(-1) },
-  { id: 'pt-18', studentId: 'kok-1001', points: 10, reason: 'Read a weekend story', category: 'Reading', date: dateOffset(-4) },
+  { id: 'pt-1', studentId: 'tga-1002', points: 10, reason: 'Completed respiratory system assignment', category: 'Assignment', date: dateOffset(-12) },
+  { id: 'pt-2', studentId: 'tga-1002', points: 20, reason: 'Scored 100% in a mathematics quiz', category: 'Quiz', date: dateOffset(-9) },
+  { id: 'pt-3', studentId: 'tga-1002', points: 10, reason: 'Finished a weekend reading challenge', category: 'Reading', date: dateOffset(-7) },
+  { id: 'pt-4', studentId: 'tga-1002', points: 30, reason: 'Maintained a 7-day learning streak', category: 'Streak', date: dateOffset(-5) },
+  { id: 'pt-5', studentId: 'tga-1002', points: 15, reason: 'Won a class learning challenge', category: 'Challenge', date: dateOffset(-3) },
+  { id: 'pt-6', studentId: 'tga-1002', points: 10, reason: 'Outstanding contribution in class', category: 'Conduct', date: dateOffset(-1) },
+  { id: 'pt-7', studentId: 'tga-1013', points: 50, reason: 'Completed all weekly assignments', category: 'Assignment', date: dateOffset(-8) },
+  { id: 'pt-8', studentId: 'tga-1013', points: 20, reason: 'Scored 100% in the Friday quiz', category: 'Quiz', date: dateOffset(-4) },
+  { id: 'pt-9', studentId: 'tga-1013', points: 15, reason: 'Won the inter-house science challenge', category: 'Challenge', date: dateOffset(-2) },
+  { id: 'pt-10', studentId: 'tga-1013', points: 30, reason: 'Maintained a 7-day learning streak', category: 'Streak', date: dateOffset(-1) },
+  { id: 'pt-11', studentId: 'tga-1014', points: 10, reason: 'Completed a daily assignment', category: 'Assignment', date: dateOffset(-6) },
+  { id: 'pt-12', studentId: 'tga-1014', points: 10, reason: 'Finished a reading challenge', category: 'Reading', date: dateOffset(-3) },
+  { id: 'pt-13', studentId: 'tga-1008', points: 10, reason: 'Completed fractions practice', category: 'Assignment', date: dateOffset(-5) },
+  { id: 'pt-14', studentId: 'tga-1008', points: 10, reason: 'Read a weekend story', category: 'Reading', date: dateOffset(-2) },
+  { id: 'pt-15', studentId: 'tga-1015', points: 50, reason: 'Completed all weekly assignments', category: 'Assignment', date: dateOffset(-7) },
+  { id: 'pt-16', studentId: 'tga-1015', points: 10, reason: 'Finished a weekend reading challenge', category: 'Reading', date: dateOffset(-2) },
+  { id: 'pt-17', studentId: 'tga-1001', points: 10, reason: 'Completed water cycle assignment', category: 'Assignment', date: dateOffset(-1) },
+  { id: 'pt-18', studentId: 'tga-1001', points: 10, reason: 'Read a weekend story', category: 'Reading', date: dateOffset(-4) },
 ];
 
 const seedBadges: BadgeDefinition[] = [
@@ -2240,20 +2240,20 @@ const seedBadges: BadgeDefinition[] = [
 ];
 
 const seedStudentBadges: StudentBadge[] = [
-  { id: 'sb-1', studentId: 'kok-1002', badgeId: 'badge-science', date: dateOffset(-20), note: 'Excellent biology practical work.' },
-  { id: 'sb-2', studentId: 'kok-1002', badgeId: 'badge-assignment', date: dateOffset(-12) },
-  { id: 'sb-3', studentId: 'kok-1002', badgeId: 'badge-consistent', date: dateOffset(-5) },
-  { id: 'sb-4', studentId: 'kok-1013', badgeId: 'badge-math', date: dateOffset(-18) },
-  { id: 'sb-5', studentId: 'kok-1013', badgeId: 'badge-quiz', date: dateOffset(-4) },
-  { id: 'sb-6', studentId: 'kok-1013', badgeId: 'badge-excellence', date: dateOffset(-10) },
-  { id: 'sb-7', studentId: 'kok-1014', badgeId: 'badge-reading', date: dateOffset(-15) },
-  { id: 'sb-8', studentId: 'kok-1014', badgeId: 'badge-explorer', date: dateOffset(-6) },
-  { id: 'sb-9', studentId: 'kok-1008', badgeId: 'badge-explorer', date: dateOffset(-11) },
-  { id: 'sb-10', studentId: 'kok-1008', badgeId: 'badge-improved', date: dateOffset(-4) },
-  { id: 'sb-11', studentId: 'kok-1015', badgeId: 'badge-reading', date: dateOffset(-9) },
-  { id: 'sb-12', studentId: 'kok-1015', badgeId: 'badge-assignment', date: dateOffset(-5) },
-  { id: 'sb-13', studentId: 'kok-1001', badgeId: 'badge-attendance', date: dateOffset(-14) },
-  { id: 'sb-14', studentId: 'kok-1001', badgeId: 'badge-consistent', date: dateOffset(-7) },
+  { id: 'sb-1', studentId: 'tga-1002', badgeId: 'badge-science', date: dateOffset(-20), note: 'Excellent biology practical work.' },
+  { id: 'sb-2', studentId: 'tga-1002', badgeId: 'badge-assignment', date: dateOffset(-12) },
+  { id: 'sb-3', studentId: 'tga-1002', badgeId: 'badge-consistent', date: dateOffset(-5) },
+  { id: 'sb-4', studentId: 'tga-1013', badgeId: 'badge-math', date: dateOffset(-18) },
+  { id: 'sb-5', studentId: 'tga-1013', badgeId: 'badge-quiz', date: dateOffset(-4) },
+  { id: 'sb-6', studentId: 'tga-1013', badgeId: 'badge-excellence', date: dateOffset(-10) },
+  { id: 'sb-7', studentId: 'tga-1014', badgeId: 'badge-reading', date: dateOffset(-15) },
+  { id: 'sb-8', studentId: 'tga-1014', badgeId: 'badge-explorer', date: dateOffset(-6) },
+  { id: 'sb-9', studentId: 'tga-1008', badgeId: 'badge-explorer', date: dateOffset(-11) },
+  { id: 'sb-10', studentId: 'tga-1008', badgeId: 'badge-improved', date: dateOffset(-4) },
+  { id: 'sb-11', studentId: 'tga-1015', badgeId: 'badge-reading', date: dateOffset(-9) },
+  { id: 'sb-12', studentId: 'tga-1015', badgeId: 'badge-assignment', date: dateOffset(-5) },
+  { id: 'sb-13', studentId: 'tga-1001', badgeId: 'badge-attendance', date: dateOffset(-14) },
+  { id: 'sb-14', studentId: 'tga-1001', badgeId: 'badge-consistent', date: dateOffset(-7) },
 ];
 
 const seedRewards: Reward[] = [
@@ -2265,7 +2265,7 @@ const seedRewards: Reward[] = [
 ];
 
 const seedRedemptions: RewardRedemption[] = [
-  { id: 'red-1', studentId: 'kok-1002', rewardId: 'reward-1', cost: 50, date: dateOffset(-6), status: 'Fulfilled' },
+  { id: 'red-1', studentId: 'tga-1002', rewardId: 'reward-1', cost: 50, date: dateOffset(-6), status: 'Fulfilled' },
 ];
 
 const seedPointsConfig: PointsConfig = {
@@ -2390,7 +2390,7 @@ const seedCharacterEntries: CharacterEntry[] = [
   {
     id: 'ce-1',
     challengeId: 'char-1',
-    studentId: 'kok-1002',
+    studentId: 'tga-1002',
     response:
       'On Monday I helped a junior student carry her books. On Tuesday I shared my lunch with a classmate who forgot his. I learned that small actions make me feel happier too.',
     submittedAt: dateOffset(-2),
@@ -2400,7 +2400,7 @@ const seedCharacterEntries: CharacterEntry[] = [
 const seedCharacterNominations: CharacterNomination[] = [
   {
     id: 'cn-1',
-    studentId: 'kok-1002',
+    studentId: 'tga-1002',
     teacher: 'Mrs. Ifeoma Nnaji',
     note: 'Chidera quietly helped a new student settle into the science class and checked on him at break time.',
     points: 10,
@@ -2408,7 +2408,7 @@ const seedCharacterNominations: CharacterNomination[] = [
   },
   {
     id: 'cn-2',
-    studentId: 'kok-1008',
+    studentId: 'tga-1008',
     teacher: 'Mr. Femi Ojo',
     note: 'Khalid returned a lost pencil case and encouraged a classmate who was struggling with fractions.',
     points: 10,
@@ -2502,8 +2502,8 @@ export const seedPeople: PortalPerson[] = [
   { id: 'usr-accountant-pri', name: 'Mr. Kunle Afolabi', email: 'accountant.primary@treasuregold.edu.ng', role: 'ACCOUNTANT', division: 'NURSERY_PRIMARY', title: 'Bursar, Nursery & Primary', active: true },
   { id: 'usr-accountant-sec', name: 'Mrs. Ngozi Emenike', email: 'accountant.secondary@treasuregold.edu.ng', role: 'ACCOUNTANT', division: 'HIGH_SCHOOL', title: 'Bursar, High School', active: true },
   { id: 'usr-librarian', name: 'Mrs. Bisi Olatunji', email: 'librarian@treasuregold.edu.ng', role: 'LIBRARIAN', division: 'ALL', title: 'Librarian', active: true },
-  { id: 'usr-parent', name: 'Mrs. Folake Adeyemi', email: 'parent@treasuregold.edu.ng', role: 'PARENT', division: 'ALL', title: 'Parent / Guardian', linkedStudentIds: ['kok-1002', 'kok-1008'], active: true },
-  { id: 'usr-student', name: 'Chiamaka Adeyemi', email: 'student@treasuregold.edu.ng', role: 'STUDENT', division: 'HIGH_SCHOOL', title: 'Student, SSS 2', linkedStudentIds: ['kok-1002'], active: true },
+  { id: 'usr-parent', name: 'Mrs. Folake Adeyemi', email: 'parent@treasuregold.edu.ng', role: 'PARENT', division: 'ALL', title: 'Parent / Guardian', linkedStudentIds: ['tga-1002', 'tga-1008'], active: true },
+  { id: 'usr-student', name: 'Chiamaka Adeyemi', email: 'student@treasuregold.edu.ng', role: 'STUDENT', division: 'HIGH_SCHOOL', title: 'Student, SSS 2', linkedStudentIds: ['tga-1002'], active: true },
 ];
 const seedTeacherAssignments: TeacherAssignment[] = [
   { userId: 'usr-primary-teacher1', className: 'Primary 3', classNames: ['Primary 3'], subjects: [] },
@@ -2583,7 +2583,7 @@ export const useDataStore = create<DataState>()(
       enquiries: seedEnquiries,
       submitApplication: (data) => {
         const reference =
-          data.reference ?? `KOK-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+          data.reference ?? `TGA-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
         const application: AdmissionApplication = {
           ...data,
           id: `app-${Date.now()}`,
@@ -2611,7 +2611,7 @@ export const useDataStore = create<DataState>()(
         const next = get().students.length + 1;
         const student: Student = {
           ...data,
-          id: `kok-${1000 + next}`,
+          id: `tga-${1000 + next}`,
           admissionNo: `TGA/${new Date().getFullYear()}/${String(next).padStart(3, '0')}`,
           feesPaid: 0,
           enrolledAt: new Date().toISOString().slice(0, 10),
@@ -3119,7 +3119,7 @@ export const useDataStore = create<DataState>()(
       markRead: (id) =>
         set({ enquiries: get().enquiries.map((e) => (e.id === id ? { ...e, read: true } : e)) }),
     }),
-    { name: 'kok:portal-data-v1' },
+    { name: 'tga:portal-data-v1' },
   ),
 );
 

@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 
-const base = (process.argv[2] ?? 'https://kokschool.vercel.app').replace(/\/$/, '');
+const base = (process.argv[2] ?? 'https://treasuregold.vercel.app').replace(/\/$/, '');
 const chromeCandidates = [
   process.env.CHROME_PATH,
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -29,7 +29,7 @@ if (!chrome) {
 }
 
 const port = 9223;
-const profile = await mkdtemp(join(tmpdir(), 'kok-smoke-'));
+const profile = await mkdtemp(join(tmpdir(), 'tga-smoke-'));
 const shots = 'C:\\Users\\US\\AppData\\Local\\Temp\\opencode';
 const child = spawn(chrome, [
   '--headless=new',
@@ -125,7 +125,7 @@ async function login(email) {
       el.dispatchEvent(new Event('change', { bubbles: true }));
     };
     setValue(document.querySelector('input[type=email]'), ${JSON.stringify(email)});
-    setValue(document.querySelector('input[type=password]'), 'kok1234');
+    setValue(document.querySelector('input[type=password]'), 'tga1234');
     document.querySelector('form').requestSubmit();
     return true;
   })()`);

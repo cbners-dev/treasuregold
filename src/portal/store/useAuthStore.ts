@@ -258,7 +258,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
       roleLabel: ROLE_LABELS.PARENT,
       division: 'ALL',
       title: 'Parent',
-      linkedStudentIds: ['kok-1002', 'kok-1008'],
+      linkedStudentIds: ['tga-1002', 'tga-1008'],
       phone: '+234 803 000 0006',
     },
   },
@@ -273,7 +273,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
       roleLabel: ROLE_LABELS.STUDENT,
       division: 'HIGH_SCHOOL',
       title: 'SSS 2 Student',
-      linkedStudentIds: ['kok-1002'],
+      linkedStudentIds: ['tga-1002'],
       phone: '+234 803 000 0007',
     },
   },
@@ -288,7 +288,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
       roleLabel: ROLE_LABELS.STUDENT,
       division: 'NURSERY_PRIMARY',
       title: 'Primary 4 Student',
-      linkedStudentIds: ['kok-1008'],
+      linkedStudentIds: ['tga-1008'],
       phone: '+234 803 000 0010',
     },
   },
@@ -303,7 +303,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
       roleLabel: ROLE_LABELS.STUDENT,
       division: 'HIGH_SCHOOL',
       title: 'SSS 2 Student',
-      linkedStudentIds: ['kok-1002'],
+      linkedStudentIds: ['tga-1002'],
       phone: '+234 803 000 0011',
     },
   },
@@ -345,7 +345,7 @@ interface AuthState {
   updateProfile: (updates: Partial<PortalUser>) => void;
 }
 
-const STORAGE_KEY = 'kok:portal-auth-v1';
+const STORAGE_KEY = 'tga:portal-auth-v1';
 
 type ProfileRow = {
   id: string;

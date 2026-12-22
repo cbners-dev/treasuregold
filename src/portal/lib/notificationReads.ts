@@ -11,9 +11,9 @@ import { useCallback, useEffect, useState } from 'react';
  * the school depends on.
  */
 
-const STORAGE_KEY = 'kok.notifications.read.v1';
+const STORAGE_KEY = 'tga.notifications.read.v1';
 const MAX_IDS = 400;
-const EVENT = 'kok:notifications';
+const EVENT = 'tga:notifications';
 
 type ReadMap = Record<string, string[]>;
 

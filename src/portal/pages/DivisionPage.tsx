@@ -35,7 +35,7 @@ export function DivisionPage({ slug }: { slug: DivisionDetail['slug'] }) {
           <Reveal>
             <div>
               <SectionHeading eyebrow="Welcome" title={`A message from the ${d.welcome.role}`} />
-              <div className="prose-kok mt-6">
+              <div className="prose-tga mt-6">
                 {d.welcome.message.map((p) => (
                   <p key={p}>{p}</p>
                 ))}

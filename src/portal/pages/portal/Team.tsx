@@ -407,8 +407,8 @@ export default function PortalTeam() {
               </Field>
               <Field label="Title / position"><input className={fieldClass} value={editingPerson.title} onChange={(e)=>setEditingPerson({...editingPerson,title:e.target.value})} placeholder="e.g. Class Teacher, Bursar" /></Field>
               <Field label="Phone"><input className={fieldClass} value={editingPerson.phone} onChange={(e)=>setEditingPerson({...editingPerson,phone:e.target.value})} /></Field>
-              <Field label="Linked student IDs" hint="Comma-separated student IDs (for parent/student accounts), e.g. kok-1002, kok-1008">
-                <input className={fieldClass} value={editingPerson.linkedStudentIds} onChange={(e)=>setEditingPerson({...editingPerson,linkedStudentIds:e.target.value})} placeholder="kok-1002" />
+              <Field label="Linked student IDs" hint="Comma-separated student IDs (for parent/student accounts), e.g. tga-1002, tga-1008">
+                <input className={fieldClass} value={editingPerson.linkedStudentIds} onChange={(e)=>setEditingPerson({...editingPerson,linkedStudentIds:e.target.value})} placeholder="tga-1002" />
               </Field>
               <label className="flex items-end gap-3 pb-1">
                 <span className="flex items-center gap-3 rounded-xl border border-black/10 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-brand-ink">

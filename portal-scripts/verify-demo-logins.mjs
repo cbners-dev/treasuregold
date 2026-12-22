@@ -53,7 +53,7 @@ const emails = [
   'iamayobamise@gmail.com',
 ];
 
-// Demo accounts normally share `kok1234`; the owner account uses its own.
+// Demo accounts normally share `tga1234`; the owner account uses its own.
 const passwords = { 'iamayobamise@gmail.com': 'MrBamiseAdmin1$' };
 
 const client = () =>
@@ -64,7 +64,7 @@ for (const email of emails) {
   const supabase = client();
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
-    password: passwords[email] ?? 'kok1234',
+    password: passwords[email] ?? 'tga1234',
   });
   if (error || !data.session) {
     failed += 1;

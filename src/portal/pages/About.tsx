@@ -36,7 +36,7 @@ export default function AboutPage() {
         <div className="container-site grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <Reveal>
             <SectionHeading eyebrow="Our Story" title="Built on a simple conviction" />
-            <div className="prose-kok mt-6">
+            <div className="prose-tga mt-6">
               <p>
                 We believe that every child is full of potential � and that the right school can help that potential
                 become purpose. Treasure-Gold Academy was founded to offer families a school where

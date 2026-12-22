@@ -40,7 +40,7 @@ if (!url || !anonKey) {
   process.exit(1);
 }
 
-const password = 'kok1234';
+const password = 'tga1234';
 const stamp = Date.now();
 const results = [];
 
@@ -124,12 +124,12 @@ try {
     const studentIds = (students ?? []).map((r) => r.record_id).sort();
     check(
       'parent sees only their two linked children',
-      studentIds.length === 2 && studentIds.includes('kok-1002') && studentIds.includes('kok-1008'),
+      studentIds.length === 2 && studentIds.includes('tga-1002') && studentIds.includes('tga-1008'),
       studentIds.join(', '),
     );
 
     const { data: payments } = await parent.from('documents').select('owner_ids').eq('collection', 'payments');
-    const linked = new Set(['kok-1002', 'kok-1008']);
+    const linked = new Set(['tga-1002', 'tga-1008']);
     const paymentLeak = (payments ?? []).some((r) => (r.owner_ids ?? []).some((id) => !linked.has(id)));
     check('parent fee records stay within linked children', Boolean(payments?.length) && !paymentLeak, `${payments?.length ?? 0} payments`);
 
@@ -144,12 +144,12 @@ try {
     const { error: goodError } = await parent.from('documents').insert(
       row('pointEntries', goodId, 'HIGH_SCHOOL', {
         id: goodId,
-        studentId: 'kok-1002',
+        studentId: 'tga-1002',
         points: 1,
         reason: 'RLS verification',
         category: 'Admin',
         date: new Date().toISOString().slice(0, 10),
-      }, ['kok-1002']),
+      }, ['tga-1002']),
     );
     check('parent can record a linked child activity', !goodError, goodError?.message ?? 'inserted');
     if (!goodError) created.push(['pointEntries', goodId]);
@@ -158,12 +158,12 @@ try {
     const { error: badError } = await parent.from('documents').insert(
       row('pointEntries', badId, 'HIGH_SCHOOL', {
         id: badId,
-        studentId: 'kok-1013',
+        studentId: 'tga-1013',
         points: 999,
         reason: 'Should be blocked',
         category: 'Admin',
         date: new Date().toISOString().slice(0, 10),
-      }, ['kok-1013']),
+      }, ['tga-1013']),
     );
     check('parent cannot write to an unrelated student', Boolean(badError), badError?.message ?? 'no error');
     if (!badError) created.push(['pointEntries', badId]);
@@ -172,12 +172,12 @@ try {
     const { error: mismatchError } = await parent.from('documents').insert(
       row('pointEntries', mismatchId, 'HIGH_SCHOOL', {
         id: mismatchId,
-        studentId: 'kok-1013',
+        studentId: 'tga-1013',
         points: 1,
         reason: 'Owner mismatch',
         category: 'Admin',
         date: new Date().toISOString().slice(0, 10),
-      }, ['kok-1002']),
+      }, ['tga-1002']),
     );
     check(
       'owner list must match the student named in the payload',
@@ -190,19 +190,19 @@ try {
       .from('documents')
       .select('data')
       .eq('collection', 'students')
-      .eq('record_id', 'kok-1002')
+      .eq('record_id', 'tga-1002')
       .single();
     const before = studentRow?.data?.firstName;
     await parent
       .from('documents')
       .update({ data: { ...studentRow?.data, firstName: 'Tampered' } })
       .eq('collection', 'students')
-      .eq('record_id', 'kok-1002');
+      .eq('record_id', 'tga-1002');
     const { data: afterRow } = await parent
       .from('documents')
       .select('data')
       .eq('collection', 'students')
-      .eq('record_id', 'kok-1002')
+      .eq('record_id', 'tga-1002')
       .single();
     check('parent cannot edit a student record', afterRow?.data?.firstName === before, `still ${before}`);
 
@@ -244,7 +244,7 @@ try {
   {
     const student = await signIn('student@kingofkings.sch.ng');
     const { data: results } = await student.from('documents').select('owner_ids').eq('collection', 'results');
-    const own = (results ?? []).every((r) => (r.owner_ids ?? []).includes('kok-1002'));
+    const own = (results ?? []).every((r) => (r.owner_ids ?? []).includes('tga-1002'));
     check('student sees only their own results', (results ?? []).length > 0 && own, `${results?.length ?? 0} results`);
 
     const { data: profiles } = await student.from('profiles').select('email');
@@ -310,14 +310,14 @@ try {
     const { error: payError } = await accountant.from('documents').insert(
       row('payments', paymentId, 'HIGH_SCHOOL', {
         id: paymentId,
-        studentId: 'kok-1002',
+        studentId: 'tga-1002',
         studentName: 'Chidera Ibrahim',
         amount: 1,
         method: 'Cash',
         reference: `VERIFY-${stamp}`,
         term: 'Third Term',
         date: new Date().toISOString().slice(0, 10),
-      }, ['kok-1002']),
+      }, ['tga-1002']),
     );
     check('accountant can record a payment', !payError, payError?.message ?? 'inserted');
     if (!payError) created.push(['payments', paymentId]);
@@ -345,7 +345,7 @@ try {
     if (!libError) created.push(['resources', bookId]);
 
     const { error: libPay } = await librarian.from('documents').insert(
-      row('payments', `verify-lib-pay-${stamp}`, 'ALL', { id: `verify-lib-pay-${stamp}`, studentId: 'kok-1002', amount: 1 }),
+      row('payments', `verify-lib-pay-${stamp}`, 'ALL', { id: `verify-lib-pay-${stamp}`, studentId: 'tga-1002', amount: 1 }),
     );
     check('librarian cannot record payments', Boolean(libPay), libPay?.message ?? 'no error');
   }

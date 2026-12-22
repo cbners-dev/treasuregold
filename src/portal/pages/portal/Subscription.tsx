@@ -27,9 +27,9 @@ import {
 } from '@/portal/store/usePlatformStore';
 
 /** Extra admin aliases that are not stored as the tenant's primary
- *  `adminEmail` (the shared group account oversees both KOK campuses). */
+ *  `adminEmail` (the shared group account oversees both Treasure-Gold campuses). */
 const SUBSCRIPTION_ALIASES: Record<string, string[]> = {
-  'admin@treasuregold.edu.ng': ['ssch-kok-primary', 'ssch-kok-high'],
+  'admin@treasuregold.edu.ng': ['ssch-tga-primary', 'ssch-tga-high'],
 };
 
 const formatDate = (iso: string) =>
@@ -205,7 +205,7 @@ export default function Subscription() {
 
     setPaying(true);
     setPayError(null);
-    const reference = makePaymentReference('KOK-SUB');
+    const reference = makePaymentReference('TGA-SUB');
 
     try {
       if (method === 'Paystack') {

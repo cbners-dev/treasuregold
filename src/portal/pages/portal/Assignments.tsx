@@ -25,7 +25,7 @@ import { CLASSES_BY_DIVISION, daysUntil, formatDate, formatDateTime } from '@/po
 import { useActiveDivision } from '@/portal/lib/division';
 import { cn } from '@/portal/lib/cn';
 
-const DRAFT_PREFIX = 'kok:assignment-draft:';
+const DRAFT_PREFIX = 'tga:assignment-draft:';
 const draftKeyFor = (studentId: string, assignmentId: string) =>
   `${DRAFT_PREFIX}${studentId}:${assignmentId}`;
 

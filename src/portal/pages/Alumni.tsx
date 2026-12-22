@@ -50,7 +50,7 @@ export default function AlumniPage() {
               title="A lifelong community"
               intro="Our alumni go on to universities, careers and leadership roles around the world � and they remain part of the Treasure-Gold story."
             />
-            <div className="prose-kok mt-6">
+            <div className="prose-tga mt-6">
               <p>
                 The Treasure-Gold Alumni Network exists to keep former students connected to the school and to each
                 other. Whether you graduated last year or many years ago, there is a place for you here.

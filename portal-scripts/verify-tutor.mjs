@@ -67,7 +67,7 @@ try {
   const student = client();
   const { error: signInError } = await student.auth.signInWithPassword({
     email: 'student@kingofkings.sch.ng',
-    password: 'kok1234',
+    password: 'tga1234',
   });
   if (signInError) throw new Error(`student sign-in: ${signInError.message}`);
 

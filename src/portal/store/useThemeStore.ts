@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 export type Theme = 'light' | 'dark';
 
-const STORAGE_KEY = 'kok-theme';
+const STORAGE_KEY = 'tga-theme';
 
 function readStoredTheme(): Theme | null {
   if (typeof window === 'undefined') return null;

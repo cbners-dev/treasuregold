@@ -13,6 +13,6 @@ export const useDivisionStore = create<DivisionState>()(
       division: 'NURSERY_PRIMARY',
       setDivision: (division) => set({ division }),
     }),
-    { name: 'kok-portal-view-division' },
+    { name: 'tga-portal-view-division' },
   ),
 );

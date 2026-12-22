@@ -24,7 +24,7 @@ const client = () =>
 
 async function login(email) {
   const supabase = client();
-  const { error } = await supabase.auth.signInWithPassword({ email, password: 'kok1234' });
+  const { error } = await supabase.auth.signInWithPassword({ email, password: 'tga1234' });
   if (error) throw new Error(`${email}: ${error.message}`);
   return supabase;
 }

@@ -19,7 +19,7 @@ import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
-const base = (process.argv[2] ?? 'https://kokschool.vercel.app').replace(/\/$/, '');
+const base = (process.argv[2] ?? 'https://treasuregold.vercel.app').replace(/\/$/, '');
 const chrome = [
   process.env.CHROME_PATH,
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -41,7 +41,7 @@ async function loadAccess() {
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   });
-  const dir = await mkdtemp(join(tmpdir(), 'kok-access-'));
+  const dir = await mkdtemp(join(tmpdir(), 'tga-access-'));
   const file = join(dir, 'access.mjs');
   await writeFile(file, outputText);
   return import(pathToFileURL(file).href);
@@ -115,7 +115,7 @@ const accounts = [
 ];
 
 const port = 9224;
-const profile = await mkdtemp(join(tmpdir(), 'kok-audit-'));
+const profile = await mkdtemp(join(tmpdir(), 'tga-audit-'));
 const child = spawn(chrome, [
   '--headless=new',
   `--remote-debugging-port=${port}`,
@@ -186,7 +186,7 @@ async function login(email) {
       el.dispatchEvent(new Event('change', { bubbles: true }));
     };
     setValue(document.querySelector('input[type=email]'), ${JSON.stringify(email)});
-    setValue(document.querySelector('input[type=password]'), 'kok1234');
+    setValue(document.querySelector('input[type=password]'), 'tga1234');
     document.querySelector('form').requestSubmit();
     return true;
   })()`);

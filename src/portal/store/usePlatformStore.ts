@@ -119,7 +119,7 @@ const addMonths = (months: number) => {
 
 const seedSchools: PlatformSchool[] = [
   {
-    id: 'ssch-kok-primary',
+    id: 'ssch-tga-primary',
     name: 'Treasure-Gold Nursery & Primary School',
     shortName: 'Treasure-Gold Primary',
     division: 'Nursery & Primary',
@@ -138,7 +138,7 @@ const seedSchools: PlatformSchool[] = [
     nextRenewal: '2027-01-01',
   },
   {
-    id: 'ssch-kok-high',
+    id: 'ssch-tga-high',
     name: 'Treasure-Gold Secondary School',
     shortName: 'Treasure-Gold Secondary',
     division: 'High School',
@@ -235,17 +235,17 @@ const seedSchools: PlatformSchool[] = [
 ];
 
 const seedSchoolKeys: Record<string, SchoolPaystackKeys> = {
-  'ssch-kok-primary': {
-    testPublic: 'pk_test_kokprimary_demo_1122',
-    testSecret: 'sk_test_kokprimary_demo_3344',
-    livePublic: 'pk_live_kokprimary_demo_5566',
-    liveSecret: 'sk_live_kokprimary_demo_7788',
+  'ssch-tga-primary': {
+    testPublic: 'pk_test_tgaprimary_demo_1122',
+    testSecret: 'sk_test_tgaprimary_demo_3344',
+    livePublic: 'pk_live_tgaprimary_demo_5566',
+    liveSecret: 'sk_live_tgaprimary_demo_7788',
   },
-  'ssch-kok-high': {
-    testPublic: 'pk_test_kokhigh_demo_2233',
-    testSecret: 'sk_test_kokhigh_demo_4455',
-    livePublic: 'pk_live_kokhigh_demo_6677',
-    liveSecret: 'sk_live_kokhigh_demo_8899',
+  'ssch-tga-high': {
+    testPublic: 'pk_test_tgahigh_demo_2233',
+    testSecret: 'sk_test_tgahigh_demo_4455',
+    livePublic: 'pk_live_tgahigh_demo_6677',
+    liveSecret: 'sk_live_tgahigh_demo_8899',
   },
   'ssch-sunrise': {
     testPublic: 'pk_test_sunrise_demo_9012',
@@ -301,21 +301,21 @@ const seedAudit: AuditEntry[] = [
 const seedInvoices: PlatformInvoice[] = [
   {
     id: 'inv-1',
-    schoolId: 'ssch-kok-primary',
+    schoolId: 'ssch-tga-primary',
     schoolName: 'Treasure-Gold Nursery & Primary School',
     amount: 180000,
     period: 'December 2026',
-    reference: 'KOK-SUB-6F2A',
+    reference: 'TGA-SUB-6F2A',
     status: 'Paid',
     paidAt: '2026-12-01',
   },
   {
     id: 'inv-2',
-    schoolId: 'ssch-kok-high',
+    schoolId: 'ssch-tga-high',
     schoolName: 'Treasure-Gold Secondary School',
     amount: 180000,
     period: 'December 2026',
-    reference: 'KOK-SUB-7C41',
+    reference: 'TGA-SUB-7C41',
     status: 'Paid',
     paidAt: '2026-12-01',
   },
@@ -325,7 +325,7 @@ const seedInvoices: PlatformInvoice[] = [
     schoolName: 'Sunrise International School',
     amount: 90000,
     period: 'December 2026',
-    reference: 'KOK-SUB-3B8E',
+    reference: 'TGA-SUB-3B8E',
     status: 'Paid',
     paidAt: '2026-12-04',
   },
@@ -335,7 +335,7 @@ const seedInvoices: PlatformInvoice[] = [
     schoolName: 'Grace Haven Academy',
     amount: 90000,
     period: 'November 2026',
-    reference: 'KOK-SUB-1A6D',
+    reference: 'TGA-SUB-1A6D',
     status: 'Paid',
     paidAt: '2026-11-18',
   },
@@ -343,10 +343,10 @@ const seedInvoices: PlatformInvoice[] = [
 
 const seedSettings: PlatformSettings = {
   mode: 'live',
-  testPublic: 'pk_test_kok_owner_demo_9f2a',
-  testSecret: 'sk_test_kok_owner_demo_7c41',
-  livePublic: 'pk_live_kok_owner_demo_3b8e',
-  liveSecret: 'sk_live_kok_owner_demo_1a6d',
+  testPublic: 'pk_test_tga_owner_demo_9f2a',
+  testSecret: 'sk_test_tga_owner_demo_7c41',
+  livePublic: 'pk_live_tga_owner_demo_3b8e',
+  liveSecret: 'sk_live_tga_owner_demo_1a6d',
   supportEmail: 'support@kingofkings.software',
   supportPhone: OFFICIAL_CONTACT.phone,
   address: OFFICIAL_CONTACT.address,
@@ -570,7 +570,7 @@ export const usePlatformStore = create<PlatformState>()(
               input.period ??
               new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
             reference:
-              input.reference ?? `KOK-SUB-${Date.now().toString(36).toUpperCase().slice(-6)}`,
+              input.reference ?? `TGA-SUB-${Date.now().toString(36).toUpperCase().slice(-6)}`,
             status: 'Paid',
             paidAt: today(),
           };
@@ -624,6 +624,6 @@ export const usePlatformStore = create<PlatformState>()(
         },
       };
     },
-    { name: 'kok:platform-console-v2' },
+    { name: 'tga:platform-console-v2' },
   ),
 );

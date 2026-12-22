@@ -43,7 +43,7 @@ export interface SyncEventDetail {
 /** Window event fired whenever a write to Supabase starts, succeeds or fails.
  *  The global `<SaveToast />` listens to this so every save anywhere in the
  *  portal gets the same animated feedback. */
-export const SYNC_EVENT = 'kok:sync-status';
+export const SYNC_EVENT = 'tga:sync-status';
 
 function emitSync(detail: SyncEventDetail) {
   if (typeof window === 'undefined') return;

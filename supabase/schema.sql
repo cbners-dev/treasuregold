@@ -935,7 +935,7 @@ insert into public.platform_school_admins (school_id, email)
 select s.id, lower(alias.email)
 from public.platform_schools s
 cross join (values ('admin@treasuregold.edu.ng')) as alias(email)
-where s.id in ('ssch-kok-primary', 'ssch-kok-high')
+where s.id in ('ssch-tga-primary', 'ssch-tga-high')
 on conflict (school_id, email) do nothing;
 
 drop policy if exists platform_schools_school_admin_read on public.platform_schools;
@@ -1102,7 +1102,7 @@ begin
   where s.active
     and (
       lower(s.admin_email) like '%@treasuregold.edu.ng'
-      or s.id in ('ssch-kok-primary', 'ssch-kok-high')
+      or s.id in ('ssch-tga-primary', 'ssch-tga-high')
       or lower(s.name) like 'treasure-gold%'
     )
     and case

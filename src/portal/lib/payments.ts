@@ -131,7 +131,7 @@ export type PaystackCheckoutResult =
   | { status: 'cancelled' }
   | { status: 'error'; message: string };
 
-export function makePaymentReference(prefix = 'KOK'): string {
+export function makePaymentReference(prefix = 'TGA'): string {
   const stamp = Date.now().toString(36).toUpperCase();
   const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
   return `${prefix}-${stamp}-${rand}`;

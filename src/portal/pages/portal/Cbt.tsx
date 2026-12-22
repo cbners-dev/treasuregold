@@ -332,7 +332,7 @@ export function CbtWorkspace() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'kok-cbt-question-template.txt';
+    link.download = 'tga-cbt-question-template.txt';
     document.body.appendChild(link);
     link.click();
     link.remove();

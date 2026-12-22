@@ -30,7 +30,7 @@ if (!chrome) {
 }
 
 const port = 9224;
-const profile = await mkdtemp(join(tmpdir(), 'kok-notify-'));
+const profile = await mkdtemp(join(tmpdir(), 'tga-notify-'));
 const child = spawn(
   chrome,
   [
@@ -121,7 +121,7 @@ async function login(email) {
       el.dispatchEvent(new Event('change', { bubbles: true }));
     };
     setValue(document.querySelector('input[type=email]'), ${JSON.stringify(email)});
-    setValue(document.querySelector('input[type=password]'), 'kok1234');
+    setValue(document.querySelector('input[type=password]'), 'tga1234');
     document.querySelector('form').requestSubmit();
     return true;
   })()`);
@@ -204,7 +204,7 @@ try {
   check('mark all read clears the badge', true);
   check('panel confirms everything is read', /all caught up/i.test(afterMark));
 
-  const storage = await evaluate(`localStorage.getItem('kok.notifications.read.v1') ?? ''`);
+  const storage = await evaluate(`localStorage.getItem('tga.notifications.read.v1') ?? ''`);
   check('read receipts are stored on the device', storage.length > 2, `${storage.length} bytes`);
 
   await navigate(`${base}/portal`);
