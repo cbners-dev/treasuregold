@@ -471,6 +471,17 @@ begin
     raise exception 'owner list does not include the named student';
   end if;
 
+  -- A Paystack payment only exists after the server has verified it with
+  -- Paystack. Staff-recorded (offline) rows carry recordedAt; never let one
+  -- claim to be a card payment without the gateway confirmation written by
+  -- verify-payment (which runs with the service role).
+  if new.collection = 'payments'
+     and coalesce(payload ->> 'method', '') = 'Paystack'
+     and coalesce(payload ->> 'gateway', '') <> 'paystack'
+     and coalesce(payload ->> 'recordedAt', '') <> '' then
+    raise exception 'paystack payments must be verified before they are recorded';
+  end if;
+
   return new;
 end;
 $$;

@@ -688,7 +688,7 @@ const dateTimeOffset = (hours: number) => new Date(Date.now() + hours * 3_600_00
 const seedStudents: Student[] = [
   {
     id: 'kok-1001',
-    admissionNo: 'KOK/2024/001',
+    admissionNo: 'TGA/2024/001',
     firstName: 'Zara',
     surname: 'Okafor',
     gender: 'Female',
@@ -713,7 +713,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1002',
-    admissionNo: 'KOK/2023/014',
+    admissionNo: 'TGA/2023/014',
     firstName: 'Chidera',
     surname: 'Ibrahim',
     middleName: 'Chukwuemeka',
@@ -739,7 +739,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1003',
-    admissionNo: 'KOK/2025/032',
+    admissionNo: 'TGA/2025/032',
     firstName: 'Amara',
     surname: 'Nwosu',
     gender: 'Female',
@@ -755,7 +755,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1004',
-    admissionNo: 'KOK/2022/006',
+    admissionNo: 'TGA/2022/006',
     firstName: 'Tobi',
     surname: 'Adeyemi',
     gender: 'Male',
@@ -771,7 +771,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1005',
-    admissionNo: 'KOK/2025/041',
+    admissionNo: 'TGA/2025/041',
     firstName: 'Halima',
     surname: 'Bello',
     gender: 'Female',
@@ -787,7 +787,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1006',
-    admissionNo: 'KOK/2021/003',
+    admissionNo: 'TGA/2021/003',
     firstName: 'Emeka',
     surname: 'Eze',
     gender: 'Male',
@@ -803,7 +803,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1007',
-    admissionNo: 'KOK/2024/022',
+    admissionNo: 'TGA/2024/022',
     firstName: 'Similoluwa',
     surname: 'Ade',
     gender: 'Female',
@@ -819,7 +819,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1008',
-    admissionNo: 'KOK/2024/027',
+    admissionNo: 'TGA/2024/027',
     firstName: 'Khalid',
     surname: 'Ibrahim',
     gender: 'Male',
@@ -844,7 +844,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1009',
-    admissionNo: 'KOK/2023/019',
+    admissionNo: 'TGA/2023/019',
     firstName: 'Ngozi',
     surname: 'Chukwu',
     gender: 'Female',
@@ -860,7 +860,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1010',
-    admissionNo: 'KOK/2025/048',
+    admissionNo: 'TGA/2025/048',
     firstName: 'David',
     surname: 'Okon',
     gender: 'Male',
@@ -876,7 +876,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1011',
-    admissionNo: 'KOK/2022/011',
+    admissionNo: 'TGA/2022/011',
     firstName: 'Rukayat',
     surname: 'Yusuf',
     gender: 'Female',
@@ -892,7 +892,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1012',
-    admissionNo: 'KOK/2025/052',
+    admissionNo: 'TGA/2025/052',
     firstName: 'Ifeanyi',
     surname: 'Mba',
     gender: 'Male',
@@ -908,7 +908,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1013',
-    admissionNo: 'KOK/2024/017',
+    admissionNo: 'TGA/2024/017',
     firstName: 'Farouk',
     surname: 'Adebayo',
     gender: 'Male',
@@ -925,7 +925,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1014',
-    admissionNo: 'KOK/2024/018',
+    admissionNo: 'TGA/2024/018',
     firstName: 'Michelle',
     surname: 'Okafor',
     gender: 'Female',
@@ -942,7 +942,7 @@ const seedStudents: Student[] = [
   },
   {
     id: 'kok-1015',
-    admissionNo: 'KOK/2024/031',
+    admissionNo: 'TGA/2024/031',
     firstName: 'Damilola',
     surname: 'Salami',
     gender: 'Female',
@@ -2612,7 +2612,7 @@ export const useDataStore = create<DataState>()(
         const student: Student = {
           ...data,
           id: `kok-${1000 + next}`,
-          admissionNo: `KOK/${new Date().getFullYear()}/${String(next).padStart(3, '0')}`,
+          admissionNo: `TGA/${new Date().getFullYear()}/${String(next).padStart(3, '0')}`,
           feesPaid: 0,
           enrolledAt: new Date().toISOString().slice(0, 10),
         };
@@ -2661,11 +2661,15 @@ export const useDataStore = create<DataState>()(
           recordedBy,
         };
         const nextPayments = [payment, ...get().payments];
-        // Add this payment to the student's running total. Using the existing
-        // figure (rather than summing the ledger) keeps historical/opening
-        // balances intact while still netting the payment off the outstanding.
+        // Add this payment to the student's running total. Keep any opening
+        // balance that is not in the ledger, but never let a stale local figure
+        // overwrite payments that already exist in the ledger (that would make
+        // the balance disagree with the recorded receipts).
         const previousPaid = Number.isFinite(student.feesPaid) ? student.feesPaid : 0;
-        const nextPaid = previousPaid + Math.max(0, amount);
+        const ledgerPaid = get()
+          .payments.filter((p) => p.studentId === studentId)
+          .reduce((sum, p) => sum + Math.max(0, Number(p.amount) || 0), 0);
+        const nextPaid = Math.max(previousPaid, ledgerPaid) + Math.max(0, amount);
         set({
           payments: nextPayments,
           students: get().students.map((s) => (s.id === studentId ? { ...s, feesPaid: nextPaid } : s)),

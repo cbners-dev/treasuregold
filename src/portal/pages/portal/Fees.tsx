@@ -180,8 +180,9 @@ export default function PortalFees() {
       setPayError('Enter a valid amount.');
       return;
     }
-    // Staff-recorded (offline) payments require a real evidence upload.
-    if (!isFamily && !evidenceFile) {
+    // Staff-recorded (offline) payments require a real evidence upload. Card
+    // payments go through Paystack checkout instead and are verified server-side.
+    if (!isFamily && method !== 'Paystack' && !evidenceFile) {
       setPayError('Attach payment evidence (receipt, transfer screenshot or similar) before recording.');
       return;
     }
@@ -198,8 +199,10 @@ export default function PortalFees() {
       return;
     }
 
-    // Staff record confirmed/offline payments directly in the ledger.
-    if (!isFamily) {
+    // Staff record confirmed/offline payments directly in the ledger. Paystack
+    // is never recorded here: it must open real checkout and be verified by the
+    // server, otherwise a balance could rise without any card being charged.
+    if (!isFamily && method !== 'Paystack') {
       const evidenceToUpload = evidenceFile as File;
       const startedAt = Date.now();
       setPaying(true);
@@ -313,8 +316,11 @@ export default function PortalFees() {
       }
       const reference = makePaymentReference('TGA-FEE');
       paymentReference = reference;
+      const checkoutEmail =
+        (isFamily ? user?.email : payFor.guardianEmail || user?.email) ||
+        'parent@treasuregold.edu.ng';
       const result = await startPaystackCheckout({
-        email: user?.email ?? 'parent@treasuregold.edu.ng',
+        email: checkoutEmail,
         amountNaira: value,
         reference,
         publicKey: checkoutPublicKey,
@@ -779,9 +785,9 @@ export default function PortalFees() {
             </div>
             <Field
               label="Payment evidence"
-              required={!isFamily}
+              required={!isFamily && method !== 'Paystack'}
               hint={
-                isFamily
+                isFamily || method === 'Paystack'
                   ? 'Optional: attach a receipt, transfer screenshot or other proof (PDF or image, up to 10 MB).'
                   : 'Upload a receipt, transfer screenshot or other proof for this payment (PDF or image, up to 10 MB).'
               }
@@ -828,7 +834,9 @@ export default function PortalFees() {
                     ? 'You will complete this payment securely with Paystack. The school confirms it automatically before your balance and receipt are updated.'
                     : 'Online card payments are not configured yet. Choose Bank Transfer and the school can confirm it, or contact the school office.'
                   : 'Record a bank transfer or offline payment request here. The school office confirms it before the balance is marked as settled.'
-                : 'Record an offline or confirmed payment. A receipt is generated and the student balance updates immediately.'}
+                : method === 'Paystack'
+                  ? 'You will complete this payment securely with Paystack. The payment is verified before the balance and receipt are updated.'
+                  : 'Record an offline or confirmed payment. A receipt is generated and the student balance updates immediately.'}
             </div>
             {payError && (
               <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-[11px] leading-5 text-red-700" role="alert">
@@ -840,7 +848,7 @@ export default function PortalFees() {
               <button type="button" onClick={() => setPayFor(null)} disabled={paying} className="btn-outline !py-2.5 text-[13px] disabled:opacity-60">Cancel</button>
               <button type="submit" disabled={paying} className="btn-primary !py-2.5 text-[13px] disabled:opacity-60">
                 {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-                {paying ? 'Confirming�' : method === 'Paystack' && isFamily ? 'Pay securely' : 'Confirm payment'}
+                {paying ? 'Confirming…' : method === 'Paystack' ? 'Pay securely' : 'Confirm payment'}
               </button>
             </div>
           </form>
