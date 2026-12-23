@@ -603,27 +603,27 @@ export default function PortalDashboard() {
                     ) : (
                       <p className="mt-1 text-[10px] text-slate-400">
                         {todayName === 'Saturday' || todayName === 'Sunday'
-                          ? 'Weekend - a good time for the reading club.'
+                          ? 'Weekend — no lessons scheduled.'
                           : 'No lessons scheduled today.'}
                       </p>
                     )}
                   </div>
                   <div className="rounded-lg border border-black/5 p-2.5">
                     <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                      <Award className="h-3 w-3" /> Latest results
+                      <Award className="h-3 w-3" /> Results snapshot
                     </p>
                     <ul className="mt-1 space-y-0.5 text-[10px] text-slate-600">
-                      {row.latestAttempt && (
-                        <li>Quiz · <strong className="text-brand-ink">{row.latestAttempt.score}/{row.latestAttempt.total}</strong></li>
-                      )}
-                      {row.latestGrade && row.latestAssignment && (
-                        <li className="truncate">Assignment · <strong className="text-brand-ink">{row.latestGrade.score}/{row.latestAssignment.points}</strong></li>
-                      )}
                       {row.termAverage !== null && (
                         <li>Term average · <strong className="text-brand-ink">{row.termAverage}%</strong></li>
                       )}
-                      {!row.latestAttempt && !row.latestGrade && row.termAverage === null && (
-                        <li className="text-slate-400">Scores appear after the first quiz or graded assignment.</li>
+                      {row.classRank > 0 && (
+                        <li>Class position · <strong className="text-brand-ink">{ordinal(row.classRank)}</strong></li>
+                      )}
+                      {row.childAttendanceRate !== null && (
+                        <li>Attendance · <strong className="text-brand-ink">{row.childAttendanceRate}%</strong></li>
+                      )}
+                      {row.termAverage === null && row.classRank <= 0 && row.childAttendanceRate === null && (
+                        <li className="text-slate-400">Published results will appear here.</li>
                       )}
                     </ul>
                   </div>

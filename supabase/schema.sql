@@ -229,6 +229,34 @@ as $$
   ]::text[];
 $$;
 
+-- Parent portal monitoring collections: notices, timetable, fee structure and
+-- shared settings. Learning collections stay with student accounts.
+create or replace function public.parent_content_collections()
+returns text[]
+language sql
+immutable
+as $$
+  select array['announcements', 'timetable', 'feeCategories', 'settings']::text[];
+$$;
+
+-- Child-scoped records a parent may read for monitoring.
+create or replace function public.parent_record_collections()
+returns text[]
+language sql
+immutable
+as $$
+  select array['students', 'payments', 'paymentApprovals', 'results', 'attendance']::text[];
+$$;
+
+-- The only family write left to parents: submitting a fee payment for approval.
+create or replace function public.parent_write_collections()
+returns text[]
+language sql
+immutable
+as $$
+  select array['paymentApprovals']::text[];
+$$;
+
 -- Which collections a staff member may manage (insert/update/delete).
 create or replace function public.can_manage(coll text)
 returns boolean
@@ -339,7 +367,20 @@ create policy documents_select on public.documents
       and public.division_visible(division)
     )
     or (
-      public.is_family()
+      public.current_role() = 'PARENT'
+      and (
+        (
+          collection = any (public.parent_record_collections())
+          and owner_ids && public.current_linked_ids()
+        )
+        or (
+          collection = any (public.parent_content_collections())
+          and public.family_division_visible(division)
+        )
+      )
+    )
+    or (
+      public.current_role() = 'STUDENT'
       and (
         (
           owner_ids && public.current_linked_ids()
@@ -376,7 +417,12 @@ create policy documents_insert on public.documents
       and public.division_visible(division)
     )
     or (
-      public.is_family()
+      public.current_role() = 'PARENT'
+      and collection = any (public.parent_write_collections())
+      and owner_ids && public.current_linked_ids()
+    )
+    or (
+      public.current_role() = 'STUDENT'
       and collection = any (public.family_write_collections())
       and owner_ids && public.current_linked_ids()
     )
@@ -388,12 +434,12 @@ create policy documents_update on public.documents
   using (
     (public.is_admin() and collection <> 'paymentSecrets')
     or (public.is_staff() and public.can_manage(collection) and public.division_visible(division))
-    or (public.is_family() and collection in ('resources', 'rewards'))
+    or (public.current_role() = 'STUDENT' and collection in ('resources', 'rewards'))
   )
   with check (
     (public.is_admin() and collection <> 'paymentSecrets')
     or (public.is_staff() and public.can_manage(collection) and public.division_visible(division))
-    or (public.is_family() and collection in ('resources', 'rewards'))
+    or (public.current_role() = 'STUDENT' and collection in ('resources', 'rewards'))
   );
 
 drop policy if exists documents_delete on public.documents;
