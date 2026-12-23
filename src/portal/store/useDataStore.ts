@@ -450,8 +450,6 @@ export type ManualPaymentMethod = 'Bank Transfer' | 'Cash';
 
 export type PaymentApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
 
-export type PaymentApprovalSlot = 'accountant' | 'staff';
-
 export interface ApprovalSigner {
   name: string;
   email?: string;
@@ -480,6 +478,13 @@ export interface PaymentApproval {
   submittedByEmail?: string;
   submittedByRole?: Role;
   submittedAt: string;
+  /** Final binding approval: any authorised staff account's approval is valid. */
+  approvedAt?: string;
+  approvedBy?: string;
+  approvedByEmail?: string;
+  approvedByRole?: Role;
+  /** Legacy accountant/bursar and concerned-staff sign-off fields retained for
+   *  requests created before single-approval was introduced. */
   accountantApprovedAt?: string;
   accountantApprovedBy?: string;
   accountantApprovedEmail?: string;
@@ -489,6 +494,8 @@ export interface PaymentApproval {
   staffApprovedEmail?: string;
   rejectedAt?: string;
   rejectedBy?: string;
+  rejectedByEmail?: string;
+  rejectedByRole?: Role;
   rejectionReason?: string;
   /** Set when the request has been posted to the payments ledger. */
   paymentId?: string;
@@ -675,9 +682,8 @@ interface DataState {
     submittedByEmail?: string;
     submittedByRole?: Role;
   }) => PaymentApproval | null;
-  signPaymentApproval: (
+  approvePaymentApproval: (
     id: string,
-    slot: PaymentApprovalSlot,
     signer: ApprovalSigner,
   ) => ApprovalActionResult;
   rejectPaymentApproval: (
@@ -2807,7 +2813,7 @@ export const useDataStore = create<DataState>()(
         set({ paymentApprovals: [approval, ...get().paymentApprovals] });
         return approval;
       },
-      signPaymentApproval: (id, slot, signer) => {
+      approvePaymentApproval: (id, signer) => {
         const approval = get().paymentApprovals.find((a) => a.id === id);
         if (!approval) return { ok: false, error: 'Payment request not found.' };
         if (approval.status !== 'Pending') {
@@ -2816,63 +2822,43 @@ export const useDataStore = create<DataState>()(
         const student = get().students.find((s) => s.id === approval.studentId);
         if (!student) return { ok: false, error: 'The student record could not be found.' };
         const role = signer.role;
-        const adminRoles: Role[] = ['SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY'];
-        const staffRoles: Role[] = [...adminRoles, 'REGISTRAR', 'TEACHER'];
+        const approverRoles: Role[] = [
+          'ACCOUNTANT',
+          'SUPER_ADMIN',
+          'ADMIN',
+          'ADMIN_PRIMARY',
+          'ADMIN_SECONDARY',
+          'REGISTRAR',
+          'TEACHER',
+        ];
+        if (!approverRoles.includes(role)) {
+          return { ok: false, error: 'Only authorised staff can approve payment requests.' };
+        }
         const divisionScoped = signer.division && signer.division !== 'ALL';
         if (divisionScoped && signer.division !== student.division) {
           return { ok: false, error: 'This payment request belongs to another division.' };
         }
-        const now = new Date().toISOString();
-        let next: PaymentApproval;
-        if (slot === 'accountant') {
-          if (role !== 'ACCOUNTANT') {
-            return { ok: false, error: 'Only the accountant or bursar can give finance approval.' };
-          }
-          if (approval.accountantApprovedAt) {
-            return { ok: false, error: 'Accountant approval has already been recorded.' };
-          }
-          next = {
-            ...approval,
-            accountantApprovedAt: now,
-            accountantApprovedBy: signer.name,
-            accountantApprovedEmail: signer.email,
-          };
-        } else {
-          if (!staffRoles.includes(role)) {
-            return { ok: false, error: 'Only concerned staff can give this approval.' };
-          }
-          if (approval.staffApprovedAt) {
-            return { ok: false, error: 'Staff approval has already been recorded.' };
-          }
-          next = {
-            ...approval,
-            staffApprovedAt: now,
-            staffApprovedBy: signer.name,
-            staffApprovedRole: role,
-            staffApprovedEmail: signer.email,
-          };
-        }
-
-        if (!(next.accountantApprovedAt && next.staffApprovedAt)) {
-          set({ paymentApprovals: get().paymentApprovals.map((a) => (a.id === id ? next : a)) });
-          return { ok: true, completed: false, approval: next };
-        }
-
-        // Both required sign-offs are present. The ledger row and the pupil's
-        // updated feesPaid are written atomically by the database trigger
-        // (finalize_payment_approval) in the same transaction as this approval
-        // update, then loaded fresh by refreshData.
         if (
           get().payments.some(
-            (p) => p.reference === next.reference || p.id === next.reference || p.id === next.id,
+            (p) => p.reference === approval.reference || p.id === approval.reference || p.id === approval.id,
           )
         ) {
           return { ok: false, error: 'A payment with this reference is already in the ledger.' };
         }
+
+        // One approval from any authorised account is final. The ledger row and
+        // the pupil's updated feesPaid are written atomically by the database
+        // trigger (finalize_payment_approval) in the same transaction as this
+        // approval update, then loaded fresh by refreshData.
+        const now = new Date().toISOString();
         const approved: PaymentApproval = {
-          ...next,
+          ...approval,
           status: 'Approved',
-          paymentReference: next.reference,
+          approvedAt: now,
+          approvedBy: signer.name,
+          approvedByEmail: signer.email,
+          approvedByRole: role,
+          paymentReference: approval.reference,
           reviewedAt: now,
           reviewedBy: signer.name,
         };
@@ -2907,6 +2893,8 @@ export const useDataStore = create<DataState>()(
           status: 'Rejected',
           rejectedAt: now,
           rejectedBy: reviewer.name,
+          rejectedByEmail: reviewer.email,
+          rejectedByRole: role,
           rejectionReason: reason?.trim() || undefined,
           reviewedAt: now,
           reviewedBy: reviewer.name,

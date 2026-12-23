@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
-  ClipboardCheck,
   Clock,
   Loader2,
   Paperclip,
@@ -10,32 +9,24 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
-import { useAuthStore, type Role } from '@/portal/store/useAuthStore';
+import { useAuthStore } from '@/portal/store/useAuthStore';
 import {
   divisionName,
   fullName,
   naira,
   useDataStore,
   type PaymentApproval,
-  type PaymentApprovalSlot,
 } from '@/portal/store/useDataStore';
+import { approvalActor } from '@/portal/lib/paymentApproval';
 import { Badge, EmptyState, Field, Modal, Panel, fieldClass } from '@/portal/components/portal/ui';
 import { PaymentSuccessOverlay, type PaymentSuccessState } from '@/portal/components/portal/PaymentSuccessOverlay';
+import { canManage } from '@/portal/lib/access';
 import { useActiveDivision } from '@/portal/lib/division';
 import { flushDataNow, refreshData } from '@/portal/lib/dataSync';
 import { openPaymentEvidence } from '@/portal/lib/paymentEvidence';
 import { supabase } from '@/portal/lib/supabase';
 
 type Tab = 'pending' | 'approved' | 'rejected' | 'all';
-
-const STAFF_SIGNOFF_ROLES: Role[] = [
-  'SUPER_ADMIN',
-  'ADMIN',
-  'ADMIN_PRIMARY',
-  'ADMIN_SECONDARY',
-  'REGISTRAR',
-  'TEACHER',
-];
 
 function formatWhen(value?: string) {
   if (!value) return '';
@@ -51,7 +42,7 @@ function formatWhen(value?: string) {
 export default function PaymentApprovalsPage() {
   const user = useAuthStore((s) => s.user);
   const { division: activeDivision } = useActiveDivision();
-  const { paymentApprovals, students, signPaymentApproval, rejectPaymentApproval } = useDataStore();
+  const { paymentApprovals, students, approvePaymentApproval, rejectPaymentApproval } = useDataStore();
   const [tab, setTab] = useState<Tab>('pending');
   const [q, setQ] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -84,23 +75,23 @@ export default function PaymentApprovalsPage() {
       .filter((a) => (tab === 'all' ? true : a.status.toLowerCase() === tab))
       .filter((a) => {
         if (!needle) return true;
-        return `${a.studentName} ${a.className} ${a.reference} ${a.submittedBy} ${a.method}`
+        const actor = approvalActor(a);
+        return `${a.studentName} ${a.className} ${a.reference} ${a.submittedBy} ${a.method} ${actor?.name ?? ''} ${actor?.email ?? ''} ${actor?.roleLabel ?? ''}`
           .toLowerCase()
           .includes(needle);
       })
       .sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : -1));
   }, [divisionApprovals, tab, q]);
 
-  const isAccountant = user?.role === 'ACCOUNTANT';
-  const isConcernedStaff = Boolean(user && STAFF_SIGNOFF_ROLES.includes(user.role));
+  const canApprove = canManage(user?.role, 'fee-approvals');
 
-  const approve = async (approval: PaymentApproval, slot: PaymentApprovalSlot) => {
+  const approve = async (approval: PaymentApproval) => {
     if (!user) return;
     setBusyId(approval.id);
     setActionError(null);
     setNotice(null);
     try {
-      const result = signPaymentApproval(approval.id, slot, {
+      const result = approvePaymentApproval(approval.id, {
         name: user.name,
         email: user.email,
         role: user.role,
@@ -118,21 +109,14 @@ export default function PaymentApprovalsPage() {
         );
         return;
       }
-      if (result.completed) {
-        setSuccess({
-          title: 'Payment approved & recorded',
-          amount: approval.amount,
-          reference: approval.reference,
-          message: `${approval.studentName}: ${approval.method.toLowerCase()} payment of ${naira(approval.amount)} has been added to payments and the fee balance. Daily collection records are updated.`,
-          detail: 'Refreshing the portal to load the approved payment and collection records…',
-        });
-        return;
-      }
-      setNotice(
-        slot === 'accountant'
-          ? `Accountant approval saved for ${approval.studentName}. Awaiting concerned-staff sign-off.`
-          : `Concerned-staff approval saved for ${approval.studentName}. Awaiting accountant sign-off.`,
-      );
+      setSuccess({
+        title: 'Payment approved & recorded',
+        amount: approval.amount,
+        reference: approval.reference,
+        message: `${approval.studentName}: ${approval.method.toLowerCase()} payment of ${naira(approval.amount)} approved by ${user.name} (${user.roleLabel} · ${user.email}) and added to payments and the fee balance. Daily collection records are updated.`,
+        detail: 'Refreshing the portal to load the approved payment, approving account and collection records…',
+      });
+      return;
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Could not record the approval.');
     } finally {
@@ -196,8 +180,9 @@ export default function PaymentApprovalsPage() {
         <div>
           <h1 className="font-display text-2xl font-bold text-brand-ink">Payment approvals</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            Manual cash and bank-transfer fee requests from families need both the accountant and concerned staff
-            sign-off before a payment is added to the ledger, fee balance and daily collection records.
+            One approval from any authorised staff account is final. It immediately adds the manual cash or
+            bank-transfer payment to the ledger, fee balance and daily collection records, and records the approving
+            account for every concerned staff member to see.
           </p>
         </div>
         <Badge tone="gold">{divisionName(activeDivision)}</Badge>
@@ -225,21 +210,14 @@ export default function PaymentApprovalsPage() {
       </div>
 
       <div className="rounded-2xl border border-sky-100 bg-sky-50/70 px-4 py-3 text-[11px] leading-5 text-sky-900">
-        {isAccountant ? (
+        {canApprove ? (
           <p className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
             <span>
-              <strong>Accountant / bursar view:</strong> review the attached evidence and give finance approval.
-              A concerned staff member (class teacher, registrar or school admin) must also approve before the
-              payment is posted.
-            </span>
-          </p>
-        ) : isConcernedStaff ? (
-          <p className="flex items-start gap-2">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
-            <span>
-              <strong>Concerned staff view:</strong> confirm the pupil and the attached evidence, then give staff
-              approval. The accountant / bursar must also approve before the payment is posted.
+              <strong>Authorised staff view:</strong> review the attached evidence, then approve or reject. One
+              approval from any authorised account — accountant / bursar, school administrator, registrar or teacher
+              — is final and immediately posts the payment to the ledger, fee balance and daily collection records.
+              Your name, role, account email and approval time are recorded and shown to all concerned staff.
             </span>
           </p>
         ) : (
@@ -296,7 +274,7 @@ export default function PaymentApprovalsPage() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search pupil, reference or submitter"
+              placeholder="Search pupil, reference, submitter or approver"
               className={`${fieldClass} pl-10`}
             />
           </div>
@@ -309,7 +287,7 @@ export default function PaymentApprovalsPage() {
               title={tab === 'pending' ? 'No payment requests waiting' : 'No payment requests here'}
               description={
                 tab === 'pending'
-                  ? 'When a parent or student submits a cash or bank-transfer payment request with evidence, it will appear here for accountant and staff approval.'
+                  ? 'When a parent or student submits a cash or bank-transfer payment request with evidence, it will appear here for approval by any authorised staff account.'
                   : 'Try another status tab or clear the search.'
               }
             />
@@ -320,12 +298,8 @@ export default function PaymentApprovalsPage() {
               const student = students.find((s) => s.id === approval.studentId);
               const isBusy = busyId === approval.id;
               const statusTone = approval.status === 'Approved' ? 'emerald' : approval.status === 'Rejected' ? 'rose' : 'amber';
-              const canApproveAccountant =
-                isAccountant && !approval.accountantApprovedAt && approval.status === 'Pending';
-              const canApproveStaff =
-                isConcernedStaff && !approval.staffApprovedAt && approval.status === 'Pending';
-              const canReject =
-                approval.status === 'Pending' && (isAccountant || isConcernedStaff);
+              const actor = approvalActor(approval);
+              const canApproveThis = canApprove && approval.status === 'Pending';
               return (
                 <div key={approval.id} className="p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -373,102 +347,69 @@ export default function PaymentApprovalsPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                    <div
-                      className={`rounded-xl border px-3 py-2.5 ${
-                        approval.accountantApprovedAt
-                          ? 'border-emerald-200 bg-emerald-50/70'
-                          : 'border-amber-200 bg-amber-50/60'
-                      }`}
-                    >
-                      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        {approval.accountantApprovedAt ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                        ) : (
-                          <Clock className="h-3.5 w-3.5 text-amber-600" />
-                        )}
-                        Accountant / bursar sign-off
-                      </p>
+                  <div
+                    className={`mt-4 rounded-xl border px-3.5 py-3 ${
+                      actor
+                        ? 'border-emerald-200 bg-emerald-50/70'
+                        : 'border-amber-200 bg-amber-50/60'
+                    }`}
+                  >
+                    <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      {actor ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Clock className="h-3.5 w-3.5 text-amber-600" />
+                      )}
+                      {approval.status === 'Approved' ? 'Approved by' : actor ? 'Approval on record' : 'Approval'}
+                    </p>
+                    {actor ? (
+                      <>
+                        <p className="mt-1 text-xs font-bold text-brand-ink">
+                          {actor.name}
+                          {actor.roleLabel ? ` · ${actor.roleLabel}` : ''}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-600">
+                          {actor.email ?? 'Account email not recorded'}
+                          {actor.at ? ` · ${formatWhen(actor.at)}` : ''}
+                        </p>
+                      </>
+                    ) : (
                       <p className="mt-1 text-[11px] font-semibold text-brand-ink">
-                        {approval.accountantApprovedAt
-                          ? `${approval.accountantApprovedBy ?? 'Accountant'} · ${formatWhen(approval.accountantApprovedAt)}`
-                          : 'Awaiting approval'}
+                        Awaiting approval from any authorised staff account — accountant / bursar, school
+                        administrator, registrar or teacher. The first approval is final.
                       </p>
-                    </div>
-                    <div
-                      className={`rounded-xl border px-3 py-2.5 ${
-                        approval.staffApprovedAt
-                          ? 'border-emerald-200 bg-emerald-50/70'
-                          : 'border-amber-200 bg-amber-50/60'
-                      }`}
-                    >
-                      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        {approval.staffApprovedAt ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                        ) : (
-                          <Clock className="h-3.5 w-3.5 text-amber-600" />
-                        )}
-                        Concerned staff sign-off
-                      </p>
-                      <p className="mt-1 text-[11px] font-semibold text-brand-ink">
-                        {approval.staffApprovedAt
-                          ? `${approval.staffApprovedBy ?? 'Staff'}${approval.staffApprovedRole ? ` (${approval.staffApprovedRole.replace('_', ' ')})` : ''} · ${formatWhen(approval.staffApprovedAt)}`
-                          : 'Awaiting approval'}
-                      </p>
-                    </div>
+                    )}
                   </div>
 
                   {approval.status === 'Pending' && (
                     <div className="mt-4 flex flex-wrap items-center gap-2">
-                      {canApproveAccountant && (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void approve(approval, 'accountant')}
-                          className="btn-primary !py-2.5 text-[12px] disabled:opacity-60"
-                        >
-                          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                          Approve as accountant
-                        </button>
-                      )}
-                      {canApproveStaff && (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void approve(approval, 'staff')}
-                          className="btn-primary !py-2.5 text-[12px] disabled:opacity-60"
-                        >
-                          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}
-                          Approve as concerned staff
-                        </button>
-                      )}
-                      {canReject && (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => {
-                            setRejecting(approval);
-                            setRejectReason('');
-                            setActionError(null);
-                          }}
-                          className="btn-outline !py-2.5 text-[12px] text-rose-700 disabled:opacity-60"
-                        >
-                          <XCircle className="h-4 w-4" /> Reject request
-                        </button>
-                      )}
-                      {!canApproveAccountant && !canApproveStaff && !canReject && (
+                      {canApproveThis ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void approve(approval)}
+                            className="btn-primary !py-2.5 text-[12px] disabled:opacity-60"
+                          >
+                            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                            {isBusy ? 'Approving…' : 'Approve payment'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              setRejecting(approval);
+                              setRejectReason('');
+                              setActionError(null);
+                            }}
+                            className="btn-outline !py-2.5 text-[12px] text-rose-700 disabled:opacity-60"
+                          >
+                            <XCircle className="h-4 w-4" /> Reject request
+                          </button>
+                        </>
+                      ) : (
                         <p className="text-[11px] text-slate-400">
-                          Your role can view this request but cannot sign it.
-                        </p>
-                      )}
-                      {isAccountant && approval.accountantApprovedAt && !approval.staffApprovedAt && (
-                        <p className="text-[11px] text-slate-500">
-                          Accountant sign-off saved. Waiting for concerned staff approval.
-                        </p>
-                      )}
-                      {isConcernedStaff && approval.staffApprovedAt && !approval.accountantApprovedAt && (
-                        <p className="text-[11px] text-slate-500">
-                          Staff sign-off saved. Waiting for accountant approval.
+                          Your role can view this request but cannot approve or reject it.
                         </p>
                       )}
                     </div>
@@ -476,16 +417,21 @@ export default function PaymentApprovalsPage() {
 
                   {approval.status === 'Rejected' && (
                     <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-[11px] text-rose-700">
-                      Rejected by {approval.rejectedBy ?? 'school office'} on {formatWhen(approval.rejectedAt)}
+                      Rejected by {approval.rejectedBy ?? 'school office'}
+                      {approval.rejectedByRole ? ` (${approval.rejectedByRole.replace(/_/g, ' ')})` : ''}
+                      {approval.rejectedByEmail ? ` · ${approval.rejectedByEmail}` : ''} on{' '}
+                      {formatWhen(approval.rejectedAt)}
                       {approval.rejectionReason ? `: ${approval.rejectionReason}` : ''}. No payment was added to the
                       ledger or balance.
                     </p>
                   )}
                   {approval.status === 'Approved' && (
                     <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-[11px] text-emerald-700">
-                      Approved and added to payments on {formatWhen(approval.reviewedAt)}
-                      {approval.paymentReference ? ` · Reference ${approval.paymentReference}` : ''}. The fee
-                      balance and daily collection records now include this payment.
+                      {actor
+                        ? `Approved and added to payments by ${actor.name}${actor.roleLabel ? ` (${actor.roleLabel})` : ''}${actor.email ? ` · ${actor.email}` : ''}${actor.at ? ` on ${formatWhen(actor.at)}` : ''}. `
+                        : `Approved and added to payments on ${formatWhen(approval.reviewedAt)}. `}
+                      {approval.paymentReference ? `Reference ${approval.paymentReference}. ` : ''}
+                      The fee balance and daily collection records now include this payment.
                       {student ? ` Updated balance: ${naira(Math.max(0, student.feesTotal - student.feesPaid))} outstanding.` : ''}
                     </p>
                   )}

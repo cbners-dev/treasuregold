@@ -18,6 +18,7 @@ import {
 import { Badge, Field, Modal, Panel, fieldClass, statusTone } from '@/portal/components/portal/ui';
 import { PaymentSuccessOverlay, type PaymentSuccessState } from '@/portal/components/portal/PaymentSuccessOverlay';
 import { canAccessFeature, canManage } from '@/portal/lib/access';
+import { approvalActor } from '@/portal/lib/paymentApproval';
 import { useActiveDivision } from '@/portal/lib/division';
 import { cn } from '@/portal/lib/cn';
 import { flushDataNow, refreshData } from '@/portal/lib/dataSync';
@@ -291,8 +292,8 @@ export default function PortalFees() {
     }
 
     // Families submit manual (bank transfer / cash) payments for approval by
-    // the accountant and concerned staff. Nothing reaches the ledger until both
-    // sign-offs are recorded. Evidence must be uploaded first.
+    // any authorised staff account. Nothing reaches the ledger until the first
+    // approval is recorded. Evidence must be uploaded first.
     if (isFamily && method !== 'Paystack') {
       const evidenceToUpload = evidenceFile;
       if (!evidenceToUpload) {
@@ -358,7 +359,7 @@ export default function PortalFees() {
           title: 'Payment request submitted',
           amount: value,
           reference,
-          message: `${studentName}: ${naira(value)} ${method.toLowerCase()} is now awaiting accountant and concerned-staff approval. It will appear in payments and the fee balance once both approve.`,
+          message: `${studentName}: ${naira(value)} ${method.toLowerCase()} is now awaiting approval from any authorised staff account. It will appear in payments and the fee balance once approved.`,
           detail: 'Refreshing the portal to load your pending request…',
         });
       } finally {
@@ -697,8 +698,8 @@ export default function PortalFees() {
           title="Manual payment requests"
           description={
             isFamily
-              ? 'Cash and bank transfer requests need accountant and concerned-staff approval before they are added to payments and your balance.'
-              : 'Family-submitted cash and bank transfer requests awaiting accountant and concerned-staff sign-off.'
+              ? 'Cash and bank transfer requests need approval from any authorised staff account (accountant / bursar, school administrator, registrar or teacher) before they are added to payments and your balance. The first approval is final.'
+              : 'Family-submitted cash and bank transfer requests. One approval from any authorised staff account is final and posts the payment.'
           }
           action={
             canAccessFeature(user?.role, 'fee-approvals') ? (
@@ -712,7 +713,9 @@ export default function PortalFees() {
           bodyClassName="p-0"
         >
           <div className="divide-y divide-black/5">
-            {scopedApprovals.slice(0, 8).map((approval) => (
+            {scopedApprovals.slice(0, 8).map((approval) => {
+              const actor = approvalActor(approval);
+              return (
               <div key={approval.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -734,27 +737,33 @@ export default function PortalFees() {
                       minute: '2-digit',
                     })}
                   </p>
-                  <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-500">
-                    <span>
-                      Accountant:{' '}
-                      <strong className={approval.accountantApprovedAt ? 'text-emerald-600' : 'text-amber-600'}>
-                        {approval.accountantApprovedAt
-                          ? `${approval.accountantApprovedBy ?? 'Approved'} · ${new Date(approval.accountantApprovedAt).toLocaleDateString('en-GB')}`
-                          : 'Awaiting sign-off'}
+                  {actor ? (
+                    <p className="mt-1 text-[10px] text-slate-500">
+                      {approval.status === 'Approved' ? 'Approved by ' : 'Approval on record: '}
+                      <strong className="text-emerald-600">{actor.name}</strong>
+                      {actor.roleLabel ? ` (${actor.roleLabel})` : ''}
+                      {actor.email ? ` · ${actor.email}` : ''}
+                      {actor.at
+                        ? ` · ${new Date(actor.at).toLocaleString('en-GB', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}`
+                        : ''}
+                    </p>
+                  ) : approval.status === 'Pending' ? (
+                    <p className="mt-1 text-[10px] text-slate-500">
+                      <strong className="text-amber-600">
+                        Awaiting approval from any authorised staff account
                       </strong>
-                    </span>
-                    <span>
-                      Concerned staff:{' '}
-                      <strong className={approval.staffApprovedAt ? 'text-emerald-600' : 'text-amber-600'}>
-                        {approval.staffApprovedAt
-                          ? `${approval.staffApprovedBy ?? 'Approved'} · ${new Date(approval.staffApprovedAt).toLocaleDateString('en-GB')}`
-                          : 'Awaiting sign-off'}
-                      </strong>
-                    </span>
-                  </p>
+                    </p>
+                  ) : null}
                   {approval.status === 'Rejected' && (
                     <p className="mt-1 text-[10px] font-medium text-rose-600">
                       Rejected by {approval.rejectedBy ?? 'school office'}
+                      {approval.rejectedByEmail ? ` · ${approval.rejectedByEmail}` : ''}
                       {approval.rejectionReason ? `: ${approval.rejectionReason}` : ''}. Nothing was added to your payments or balance.
                     </p>
                   )}
@@ -779,7 +788,8 @@ export default function PortalFees() {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </Panel>
       )}
@@ -907,6 +917,7 @@ export default function PortalFees() {
                       <p className="text-xs font-bold text-brand-ink">{p.studentName}</p>
                       <p className="truncate text-[10px] text-slate-400">{p.term} ? {p.method} ? {when}</p>
                       <p className="truncate text-[10px] font-medium text-slate-500">Ref: {p.reference}</p>
+                      {p.recordedBy && <p className="truncate text-[10px] text-slate-500">Recorded by: {p.recordedBy}</p>}
                       {p.evidenceName && <p className="truncate text-[10px] text-slate-500">Evidence: {p.evidenceName}</p>}
                       {p.terminalId && <p className="truncate text-[10px] text-slate-500">POS terminal: {p.terminalId}</p>}
                     </div>
@@ -1040,7 +1051,7 @@ export default function PortalFees() {
                   ? paystackReady
                     ? 'You will complete this payment securely with Paystack. The school confirms it automatically before your balance and receipt are updated.'
                     : 'Online card payments are not configured yet. Choose Bank Transfer and the school can confirm it, or contact the school office.'
-                  : 'Record a bank transfer or cash payment request with evidence. The accountant and concerned staff approve it before the payment is added to your payments and balance.'
+                  : 'Record a bank transfer or cash payment request with evidence. Any authorised staff account (accountant / bursar, school administrator, registrar or teacher) can approve it; the first approval adds it to your payments and balance.'
                 : method === 'Paystack'
                   ? 'You will complete this payment securely with Paystack. The payment is verified before the balance and receipt are updated.'
                   : 'Record an offline or confirmed payment. A receipt is generated and the student balance updates immediately.'}

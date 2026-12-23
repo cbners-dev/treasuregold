@@ -261,7 +261,7 @@ export const STAFF_PERMISSION_ROWS: Array<{
   },
   {
     area: 'Fee approvals',
-    description: 'Accountant and concerned-staff sign-off for manual and cash payments',
+    description: 'Any authorised staff account can approve manual and cash payments — the first approval is final',
     allowed: rolesFor('fee-approvals'),
   },
   {

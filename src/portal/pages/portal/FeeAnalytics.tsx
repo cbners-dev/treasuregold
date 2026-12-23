@@ -906,6 +906,11 @@ export default function PortalFeeAnalytics() {
                             {student?.className ? `${student.className} · ` : ''}
                             {p.method} · {p.reference}
                           </p>
+                          {p.recordedBy && (
+                            <p className="mt-0.5 truncate text-[10px] text-slate-500">
+                              Recorded by {p.recordedBy}
+                            </p>
+                          )}
                         </div>
                         <div className="flex items-center justify-between gap-2 sm:justify-end">
                           <span className="font-bold text-emerald-600">{naira(p.amount)}</span>

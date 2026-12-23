@@ -492,10 +492,10 @@ create trigger documents_guard_insert
   for each row execute function public.guard_document_insert();
 
 -- Manual payment requests (cash / bank transfer submitted by families) must
--- stay immutable and start pending; they can only become Approved once both
--- the accountant and concerned staff sign-offs are present. Only an ACCOUNTANT
--- may write the accountant sign-off, and only concerned staff may write the
--- staff sign-off.
+-- stay immutable and start pending. Any one authorised staff account
+-- (accountant/bursar, school administrator, registrar or teacher) can approve
+-- or reject a pending request. The first approval is final for everyone; the
+-- approving account is recorded server-side from the signed-in profile.
 create or replace function public.guard_payment_approval()
 returns trigger
 language plpgsql
@@ -505,10 +505,15 @@ as $$
 declare
   payload jsonb := coalesce(new.data, '{}'::jsonb);
   old_data jsonb := case when tg_op = 'UPDATE' then coalesce(old.data, '{}'::jsonb) else '{}'::jsonb end;
-  signoff_roles text[] := array['SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY', 'REGISTRAR', 'TEACHER'];
+  approver_roles text[] := array['SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY', 'REGISTRAR', 'ACCOUNTANT', 'TEACHER'];
   student_id text := nullif(payload ->> 'studentId', '');
   student_division text;
   amount_value numeric;
+  actor_name text;
+  actor_email text;
+  actor_role text;
+  actor_division text;
+  now_iso text := to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
   if coalesce(auth.role(), '') = 'service_role'
      or coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'service_role' then
@@ -522,7 +527,7 @@ begin
     -- Supabase writes updates as INSERT ... ON CONFLICT DO UPDATE. PostgreSQL
     -- fires the BEFORE INSERT trigger for the proposed row before detecting the
     -- conflict, so when the row already exists let the BEFORE UPDATE branch
-    -- validate the sign-off / rejection instead of requiring a pristine pending
+    -- validate the approval / rejection instead of requiring a pristine pending
     -- insert here.
     if exists (
       select 1 from public.documents
@@ -546,9 +551,14 @@ begin
     if coalesce(payload ->> 'status', '') <> 'Pending'
        or coalesce(payload ->> 'paymentId', '') <> ''
        or coalesce(payload ->> 'paymentReference', '') <> ''
+       or coalesce(payload ->> 'approvedAt', '') <> ''
+       or coalesce(payload ->> 'approvedBy', '') <> ''
+       or coalesce(payload ->> 'approvedByEmail', '') <> ''
+       or coalesce(payload ->> 'approvedByRole', '') <> ''
        or coalesce(payload ->> 'accountantApprovedAt', '') <> ''
        or coalesce(payload ->> 'staffApprovedAt', '') <> ''
-       or coalesce(payload ->> 'rejectedAt', '') <> '' then
+       or coalesce(payload ->> 'rejectedAt', '') <> ''
+       or coalesce(payload ->> 'rejectedBy', '') <> '' then
       raise exception 'manual payment requests must start pending without approvals';
     end if;
     if coalesce(payload ->> 'reference', '') = ''
@@ -581,6 +591,15 @@ begin
      or new.division is distinct from old.division then
     raise exception 'payment approval identity cannot change';
   end if;
+  if coalesce(old_data ->> 'status', '') in ('Approved', 'Rejected') then
+    if payload is distinct from old_data then
+      raise exception 'a reviewed payment request cannot be changed';
+    end if;
+    return new;
+  end if;
+  if coalesce(old_data ->> 'status', '') <> 'Pending' then
+    raise exception 'payment request has an invalid status';
+  end if;
   if (payload ->> 'studentId') is distinct from (old_data ->> 'studentId')
      or (payload ->> 'amount') is distinct from (old_data ->> 'amount')
      or (payload ->> 'method') is distinct from (old_data ->> 'method')
@@ -589,24 +608,84 @@ begin
      or (payload ->> 'evidencePath') is distinct from (old_data ->> 'evidencePath') then
     raise exception 'payment request details cannot change after submission';
   end if;
-  if coalesce(payload ->> 'accountantApprovedAt', '') is distinct from coalesce(old_data ->> 'accountantApprovedAt', '') then
-    if public.current_role() <> 'ACCOUNTANT' then
-      raise exception 'only an accountant may record accountant approval';
+
+  -- The approver identity always comes from the signed-in staff profile, never
+  -- from browser-supplied fields.
+  select name, email, role, division
+    into actor_name, actor_email, actor_role, actor_division
+    from public.profiles
+    where id = auth.uid();
+  if actor_role is null or not (actor_role = any (approver_roles)) then
+    raise exception 'only authorised staff can approve or reject payment requests';
+  end if;
+  if actor_division is distinct from 'ALL' and actor_division is distinct from new.division then
+    raise exception 'this payment request belongs to another division';
+  end if;
+
+  -- Older cached clients record only one legacy sign-off slot and leave the
+  -- status pending; under the single-approval policy that is already final.
+  if coalesce(payload ->> 'status', '') = 'Pending'
+     and (
+       (coalesce(payload ->> 'accountantApprovedAt', '') is distinct from coalesce(old_data ->> 'accountantApprovedAt', '')
+        and coalesce(payload ->> 'accountantApprovedAt', '') <> '')
+       or
+       (coalesce(payload ->> 'staffApprovedAt', '') is distinct from coalesce(old_data ->> 'staffApprovedAt', '')
+        and coalesce(payload ->> 'staffApprovedAt', '') <> '')
+     ) then
+    payload := jsonb_set(payload, '{status}', to_jsonb('Approved'::text), true);
+  end if;
+
+  if coalesce(payload ->> 'status', '') = 'Approved' then
+    payload := payload || jsonb_build_object(
+      'status', 'Approved',
+      'approvedAt', now_iso,
+      'approvedBy', actor_name,
+      'approvedByEmail', actor_email,
+      'approvedByRole', actor_role,
+      'reviewedAt', now_iso,
+      'reviewedBy', actor_name
+    );
+    if actor_role = 'ACCOUNTANT' then
+      payload := payload || jsonb_build_object(
+        'accountantApprovedAt', now_iso,
+        'accountantApprovedBy', actor_name,
+        'accountantApprovedEmail', actor_email
+      );
+    else
+      payload := payload || jsonb_build_object(
+        'staffApprovedAt', now_iso,
+        'staffApprovedBy', actor_name,
+        'staffApprovedRole', actor_role,
+        'staffApprovedEmail', actor_email
+      );
     end if;
+    new.data := payload;
+    return new;
   end if;
-  if coalesce(payload ->> 'staffApprovedAt', '') is distinct from coalesce(old_data ->> 'staffApprovedAt', '') then
-    if not (public.current_role() = any (signoff_roles)) then
-      raise exception 'only concerned staff may record staff approval';
+
+  if coalesce(payload ->> 'status', '') = 'Rejected' then
+    payload := payload || jsonb_build_object(
+      'status', 'Rejected',
+      'rejectedAt', now_iso,
+      'rejectedBy', actor_name,
+      'rejectedByEmail', actor_email,
+      'rejectedByRole', actor_role,
+      'reviewedAt', now_iso,
+      'reviewedBy', actor_name
+    );
+    if coalesce(payload ->> 'approvedAt', '') <> ''
+       or coalesce(payload ->> 'approvedBy', '') <> '' then
+      raise exception 'a rejected payment request cannot record approval';
     end if;
+    new.data := payload;
+    return new;
   end if;
-  if coalesce(payload ->> 'status', '') = 'Approved'
-     and (coalesce(payload ->> 'accountantApprovedAt', '') = ''
-          or coalesce(payload ->> 'staffApprovedAt', '') = '') then
-    raise exception 'approval requires accountant and concerned staff sign-off';
+
+  if coalesce(payload ->> 'status', '') <> 'Pending' then
+    raise exception 'invalid payment request status';
   end if;
-  if coalesce(old_data ->> 'status', '') = 'Approved'
-     and coalesce(payload ->> 'status', '') <> 'Approved' then
-    raise exception 'an approved payment request cannot be changed';
+  if payload is distinct from old_data then
+    raise exception 'only approval or rejection can change a pending payment request';
   end if;
   return new;
 end;
@@ -617,10 +696,11 @@ create trigger documents_guard_payment_approval
   before insert or update on public.documents
   for each row execute function public.guard_payment_approval();
 
--- Once both sign-offs are present the payment request becomes Approved. In
--- the same transaction (and regardless of whether the accountant or the
--- concerned staff member signs second) create the ledger payment and raise
--- the pupil's feesPaid. The trigger is idempotent: a retried sync never
+-- Once a payment request is Approved (one approval from any authorised staff
+-- account is final) create the ledger payment and raise the pupil's feesPaid in
+-- the same transaction. The approving account recorded on the request is
+-- carried into the ledger's recordedBy field so all staff and daily collection
+-- records show who approved it. The trigger is idempotent: a retried sync never
 -- creates a second payment for the same request reference.
 create or replace function public.finalize_payment_approval()
 returns trigger
@@ -653,8 +733,8 @@ begin
      or coalesce(payload ->> 'status', '') <> 'Approved' then
     return new;
   end if;
-  if coalesce(payload ->> 'accountantApprovedAt', '') = ''
-     or coalesce(payload ->> 'staffApprovedAt', '') = '' then
+  if coalesce(payload ->> 'approvedAt', '') = ''
+     or coalesce(payload ->> 'approvedBy', '') = '' then
     return new;
   end if;
 
@@ -706,9 +786,19 @@ begin
 
     v_payment_id := 'pay-' || replace(gen_random_uuid()::text, '-', '');
     v_recorded_by := concat_ws(
-      ' & ',
-      nullif(payload ->> 'accountantApprovedBy', ''),
-      nullif(payload ->> 'staffApprovedBy', '')
+      ' · ',
+      nullif(payload ->> 'approvedBy', ''),
+      case payload ->> 'approvedByRole'
+        when 'SUPER_ADMIN' then 'School Owner'
+        when 'ADMIN' then 'School Administrator'
+        when 'ADMIN_PRIMARY' then 'Primary School Admin'
+        when 'ADMIN_SECONDARY' then 'Secondary School Admin'
+        when 'REGISTRAR' then 'Registrar'
+        when 'ACCOUNTANT' then 'Accountant / Bursar'
+        when 'TEACHER' then 'Teacher'
+        else nullif(payload ->> 'approvedByRole', '')
+      end,
+      nullif(payload ->> 'approvedByEmail', '')
     );
 
     insert into public.documents (collection, record_id, division, owner_ids, data)
