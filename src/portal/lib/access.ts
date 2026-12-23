@@ -1,49 +1,19 @@
 import type { Role } from '@/portal/store/useAuthStore';
+import { FEATURES, type Feature } from '@/portal/lib/plans';
+
+export { FEATURES };
+export type { Feature };
 
 /**
  * Single source of truth for who can see which portal feature.
  *
  * The navigation, the route guards and the dashboard cards all read from this
  * matrix, so a role can never be shown a shortcut that its route would reject.
+ * School plan entitlements are layered on top via the optional `features`
+ * argument (resolved from the school's plan + platform-owner overrides).
  * Supabase Row Level Security remains the real enforcement layer; this module
  * only decides what the interface offers.
  */
-
-export const FEATURES = [
-  'dashboard',
-  'admissions',
-  'students',
-  'fees',
-  'fee-approvals',
-  'fee-categories',
-  'fee-analytics',
-  'id-cards',
-  'library',
-  'lms',
-  'timetable',
-  'results',
-  'attendance',
-  'announcements',
-  'messages',
-  'team',
-  'website',
-  'profile',
-  'assignments',
-  'quizzes',
-  'cbt',
-  'achievements',
-  'reading',
-  'tutor',
-  'competitions',
-  'kingdom',
-  'progress',
-  'academics',
-  'payment-settings',
-  'platform',
-  'subscription',
-] as const;
-
-export type Feature = (typeof FEATURES)[number];
 
 const ADMIN_FEATURES: Feature[] = [
   ...FEATURES.filter((f) => f !== 'payment-settings' && f !== 'platform'),
@@ -167,13 +137,25 @@ const ROLE_ORDER: Role[] = [
   'APPLICANT',
 ];
 
-export function canAccessFeature(role: Role | undefined, feature: Feature): boolean {
+export function canAccessFeature(
+  role: Role | undefined,
+  feature: Feature,
+  features?: readonly Feature[] | null,
+): boolean {
   if (!role) return false;
-  return ROLE_FEATURES[role]?.includes(feature) ?? false;
+  const roleAllowed = ROLE_FEATURES[role]?.includes(feature) ?? false;
+  if (!roleAllowed) return false;
+  // Software owners operate the platform console above every school plan.
+  if (role === 'SOFTWARE_OWNER') return true;
+  // `null`/`undefined` means entitlements have not been resolved yet (for
+  // example an offline demo session); fall back to the role matrix so the
+  // portal never flashes or locks itself before the plan is known.
+  if (!features) return true;
+  return features.includes(feature);
 }
 
-export function rolesFor(feature: Feature): Role[] {
-  return ROLE_ORDER.filter((role) => canAccessFeature(role, feature));
+export function rolesFor(feature: Feature, features?: readonly Feature[] | null): Role[] {
+  return ROLE_ORDER.filter((role) => canAccessFeature(role, feature, features));
 }
 
 export function isAdminRole(role: Role | undefined): boolean {

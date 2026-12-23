@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Loader2, Pencil, Search, UserPlus, Users } from 'lucide-react';
 import { useAuthStore } from '@/portal/store/useAuthStore';
+import { useEntitlementStore } from '@/portal/store/useEntitlementStore';
 import {
   divisionName,
   feeBalance,
@@ -47,6 +48,7 @@ const emptyStudent = {
 
 export default function PortalStudents() {
   const user = useAuthStore((s) => s.user);
+  const features = useEntitlementStore((s) => s.features);
   const { division: activeDivision, canSwitch } = useActiveDivision();
   const { students, addStudent, updateStudent, attendance, results, teacherAssignments } = useDataStore();
   const [search, setSearch] = useState('');
@@ -85,9 +87,10 @@ export default function PortalStudents() {
   }, [students, activeDivision, classFilter, search, myTeacherClasses, user?.role]);
 
   const canAdd = canManage(user?.role, 'students');
-  const showFees = canAccessFeature(user?.role, 'fees');
+  const showFees = canAccessFeature(user?.role, 'fees', features);
   const showAcademic =
-    canAccessFeature(user?.role, 'results') || canAccessFeature(user?.role, 'attendance');
+    canAccessFeature(user?.role, 'results', features) ||
+    canAccessFeature(user?.role, 'attendance', features);
 
   const openAdd = () => {
     setEditId(null);

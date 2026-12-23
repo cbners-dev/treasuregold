@@ -18,6 +18,13 @@ import {
   recordSchoolSubscriptionPayment,
   type PlatformPublicConfig,
 } from '@/portal/lib/platformSync';
+import {
+  FEATURE_META,
+  PLAN_DETAILS,
+  PLAN_FEATURES,
+  SCHOOL_FEATURES,
+  effectiveFeatures,
+} from '@/portal/lib/plans';
 import { naira } from '@/portal/store/useDataStore';
 import { useAuthStore } from '@/portal/store/useAuthStore';
 import {
@@ -101,6 +108,7 @@ export default function Subscription() {
   const localSchools = usePlatformStore((s) => s.schools);
   const localInvoices = usePlatformStore((s) => s.invoices);
   const localSettings = usePlatformStore((s) => s.settings);
+  const localOverrides = usePlatformStore((s) => s.featureOverrides);
 
   const [remote, setRemote] = useState<Awaited<ReturnType<typeof fetchSchoolSubscriptions>> | null>(null);
   const [ready, setReady] = useState(false);
@@ -168,6 +176,26 @@ export default function Subscription() {
   const activeInvoices = active
     ? invoices.filter((invoice) => invoice.schoolId === active.id)
     : [];
+  const activeOverrides = active
+    ? (usingRemote && remote && remote.schools.length > 0
+        ? remote.overrides[active.id] ?? {}
+        : localOverrides[active.id] ?? {})
+    : {};
+  const activeFeatures = active ? effectiveFeatures(active.plan, activeOverrides) : [];
+  const activeFeatureSet = new Set(activeFeatures);
+  const activePlan = active ? PLAN_DETAILS[active.plan] : null;
+  const excludedFeatures = active
+    ? SCHOOL_FEATURES.filter((feature) => !activeFeatureSet.has(feature))
+    : [];
+  const activeOverrideCount = Object.keys(activeOverrides).length;
+  const activePlanTone =
+    active?.plan === 'Professional'
+      ? 'brand'
+      : active?.plan === 'Premium'
+        ? 'gold'
+        : active?.plan === 'Starter'
+          ? 'sky'
+          : 'slate';
 
   useEffect(() => {
     if (schools.length === 0) return;
@@ -470,6 +498,70 @@ export default function Subscription() {
               tone={active.subscription === 'Active' ? 'emerald' : 'ink'}
             />
           </div>
+
+          <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-sm font-bold text-brand-ink">
+                  Current plan features
+                  <Badge tone={activePlanTone}>{active.plan}</Badge>
+                </h2>
+                <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
+                  {activePlan?.description}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Included by plan</p>
+                <p className="font-display text-lg font-bold text-brand-ink">
+                  {PLAN_FEATURES[active.plan].length}
+                  <span className="ml-1 text-[10px] font-medium text-slate-400">features</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {activeFeatures.map((feature) => (
+                <div
+                  key={feature}
+                  className="flex items-start gap-2 rounded-xl border border-emerald-200/70 bg-emerald-50/50 px-3 py-2"
+                >
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold text-brand-ink">{FEATURE_META[feature].label}</p>
+                    <p className="text-[10px] leading-4 text-slate-400">{FEATURE_META[feature].group}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {activeOverrideCount > 0 && (
+              <p className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] leading-5 text-sky-800">
+                The platform owner has customised {activeOverrideCount} feature
+                {activeOverrideCount === 1 ? '' : 's'} for this school beyond the {active.plan} plan defaults.
+              </p>
+            )}
+
+            {excludedFeatures.length > 0 && (
+              <div className="mt-4 rounded-xl border border-black/5 bg-slate-50/70 px-4 py-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Not included in your current plan
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {excludedFeatures.map((feature) => (
+                    <span
+                      key={feature}
+                      className="rounded-full border border-black/5 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-400"
+                    >
+                      {FEATURE_META[feature].label}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-2 text-[10px] leading-4 text-slate-400">
+                  Ask the platform owner to upgrade your plan or enable a specific feature for your school.
+                </p>
+              </div>
+            )}
+          </section>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm xl:col-span-2">

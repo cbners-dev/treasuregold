@@ -15,6 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useAuthStore } from '@/portal/store/useAuthStore';
+import { useEntitlementStore } from '@/portal/store/useEntitlementStore';
 import {
   currentSession,
   currentTerm,
@@ -35,6 +36,7 @@ import { useActiveDivision, divisionMatches } from '@/portal/lib/division';
 
 export default function PortalDashboard() {
   const user = useAuthStore((s) => s.user);
+  const features = useEntitlementStore((s) => s.features);
   const {
     students,
     applications,
@@ -244,8 +246,19 @@ export default function PortalDashboard() {
 
   const myStudent = user.role === 'STUDENT' ? scopedStudents[0] : undefined;
 
-  const canSee = (feature: Parameters<typeof canAccessFeature>[1]) => canAccessFeature(user.role, feature);
+  const canSee = (feature: Parameters<typeof canAccessFeature>[1]) =>
+    canAccessFeature(user.role, feature, features);
   const familyCanSeeFees = canSee('fees');
+  const familyHubVisible =
+    canSee('assignments') ||
+    canSee('quizzes') ||
+    canSee('lms') ||
+    canSee('tutor') ||
+    canSee('reading') ||
+    canSee('progress') ||
+    canSee('achievements');
+  const libraryKpisAllowed = canSee('library');
+  const readingKpisAllowed = canSee('reading');
 
   const staffKpis: Array<{
     label: string;
@@ -257,11 +270,15 @@ export default function PortalDashboard() {
   }> = [];
   if (user.role === 'LIBRARIAN') {
     const libraryTitles = resources.filter((r) => r.division === activeDivision);
-    staffKpis.push(
-      { label: 'Library titles', value: libraryTitles.length, hint: `${libraryTitles.reduce((n, r) => n + r.available, 0)} copies available`, icon: <LibraryBig className="h-5 w-5" />, tone: 'gold', to: '/portal/library' },
-      { label: 'Digital resources', value: libraryTitles.filter((r) => r.type === 'E-book' || r.type === 'Video').length, hint: 'E-books and videos', icon: <BookOpen className="h-5 w-5" />, tone: 'ink', to: '/portal/library' },
-      { label: 'Reading completions', value: readingCompletions, hint: divisionName(activeDivision), icon: <Award className="h-5 w-5" />, tone: 'emerald', to: '/portal/reading' },
-    );
+    if (libraryKpisAllowed) {
+      staffKpis.push(
+        { label: 'Library titles', value: libraryTitles.length, hint: `${libraryTitles.reduce((n, r) => n + r.available, 0)} copies available`, icon: <LibraryBig className="h-5 w-5" />, tone: 'gold', to: '/portal/library' },
+        { label: 'Digital resources', value: libraryTitles.filter((r) => r.type === 'E-book' || r.type === 'Video').length, hint: 'E-books and videos', icon: <BookOpen className="h-5 w-5" />, tone: 'ink', to: '/portal/library' },
+      );
+    }
+    if (readingKpisAllowed) {
+      staffKpis.push({ label: 'Reading completions', value: readingCompletions, hint: divisionName(activeDivision), icon: <Award className="h-5 w-5" />, tone: 'emerald', to: '/portal/reading' });
+    }
   } else {
     if (canSee('students')) {
       staffKpis.push({ label: 'My Students', value: scopedStudents.length, hint: `Active in ${divisionName(activeDivision)}`, icon: <Users className="h-5 w-5" />, tone: 'gold', to: '/portal/students' });
@@ -282,10 +299,11 @@ export default function PortalDashboard() {
       staffKpis.push({ label: 'Awaiting marking', value: pendingGrading, hint: 'Submitted work to grade', icon: <ListChecks className="h-5 w-5" />, tone: 'red', to: '/portal/assignments' });
     }
     if (
-      user.role === 'ADMIN' ||
-      user.role === 'ADMIN_PRIMARY' ||
-      user.role === 'ADMIN_SECONDARY' ||
-      user.role === 'TEACHER'
+      canSee('announcements') &&
+      (user.role === 'ADMIN' ||
+        user.role === 'ADMIN_PRIMARY' ||
+        user.role === 'ADMIN_SECONDARY' ||
+        user.role === 'TEACHER')
     ) {
       staffKpis.push({
         label: 'Announcements',
@@ -451,7 +469,7 @@ export default function PortalDashboard() {
       )}
 
       {/* Daily learning hub */}
-      {isFamily && (
+      {isFamily && familyHubVisible && (
         <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -463,10 +481,18 @@ export default function PortalDashboard() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link to="/portal/assignments" className="btn-outline !py-2 text-[11px]">Assignments</Link>
-              <Link to="/portal/quiz" className="btn-outline !py-2 text-[11px]">Weekly quiz</Link>
-              <Link to="/portal/lms?type=CBT" className="btn-outline !py-2 text-[11px]">CBT</Link>
-              <Link to="/portal/tutor" className="btn-dark !py-2 text-[11px]"><Bot className="h-3.5 w-3.5" /> Ask the tutor</Link>
+              {canSee('assignments') && (
+                <Link to="/portal/assignments" className="btn-outline !py-2 text-[11px]">Assignments</Link>
+              )}
+              {canSee('quizzes') && (
+                <Link to="/portal/quiz" className="btn-outline !py-2 text-[11px]">Weekly quiz</Link>
+              )}
+              {canSee('lms') && (
+                <Link to="/portal/lms?type=CBT" className="btn-outline !py-2 text-[11px]">CBT</Link>
+              )}
+              {canSee('tutor') && (
+                <Link to="/portal/tutor" className="btn-dark !py-2 text-[11px]"><Bot className="h-3.5 w-3.5" /> Ask the tutor</Link>
+              )}
             </div>
           </div>
 
@@ -484,17 +510,17 @@ export default function PortalDashboard() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge tone="gold">{row.points.balance} pts</Badge>
-                    <Badge tone="emerald">{row.badgeCount}/{badges.length} badges</Badge>
-                    {row.classRank > 0 && <Badge tone="sky">{ordinal(row.classRank)} in class</Badge>}
+                    {canSee('achievements') && <Badge tone="gold">{row.points.balance} pts</Badge>}
+                    {canSee('achievements') && <Badge tone="emerald">{row.badgeCount}/{badges.length} badges</Badge>}
+                    {canSee('progress') && row.classRank > 0 && <Badge tone="sky">{ordinal(row.classRank)} in class</Badge>}
                   </div>
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
-                  <MiniStat label="Pending work" value={row.pendingAssignments.length} tone="red" to="/portal/assignments" />
-                  <MiniStat label="Reading" value={row.readingCount} tone="gold" to="/portal/reading" />
-                  <MiniStat label="Quiz average" value={`${row.quizAverage}%`} tone="emerald" to="/portal/quiz" />
-                  <MiniStat label="Tutor" value="Ready" tone="ink" to="/portal/tutor" />
+                  <MiniStat label="Pending work" value={row.pendingAssignments.length} tone="red" to={canSee('assignments') ? '/portal/assignments' : undefined} />
+                  <MiniStat label="Reading" value={row.readingCount} tone="gold" to={canSee('reading') ? '/portal/reading' : undefined} />
+                  <MiniStat label="Quiz average" value={`${row.quizAverage}%`} tone="emerald" to={canSee('quizzes') ? '/portal/quiz' : undefined} />
+                  <MiniStat label="Tutor" value={canSee('tutor') ? 'Ready' : '—'} tone="ink" to={canSee('tutor') ? '/portal/tutor' : undefined} />
                 </div>
 
                 <div className="mt-3 rounded-lg bg-slate-50 p-2.5 text-[10px] leading-5 text-slate-500">
@@ -573,9 +599,15 @@ export default function PortalDashboard() {
               <h2 className="text-sm font-bold text-brand-ink">
                 {user.role === 'PARENT' ? 'My children' : 'My learning'}
               </h2>
-              <Link to="/portal/results" className="link-underline text-xs">
-                Results <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              {canSee('results') ? (
+                <Link to="/portal/results" className="link-underline text-xs">
+                  Results <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              ) : (
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Linked pupils
+                </span>
+              )}
             </div>
             <div className="mt-4 space-y-3">
               {scopedStudents.map((s) => (
@@ -602,16 +634,16 @@ export default function PortalDashboard() {
                         Fees
                       </Link>
                     </div>
-                  ) : (
+                  ) : canSee('results') ? (
                     <Link to="/portal/results" className="text-[11px] font-bold text-brand-red hover:underline">
                       View results
                     </Link>
-                  )}
+                  ) : null}
                 </div>
               ))}
             </div>
           </section>
-        ) : user.role === 'LIBRARIAN' ? (
+        ) : user.role === 'LIBRARIAN' && canSee('library') ? (
           <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm xl:col-span-2">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-brand-ink">Library at a glance</h2>
@@ -715,7 +747,7 @@ export default function PortalDashboard() {
               ))}
             </div>
           </section>
-        ) : canSee('attendance') ? (
+        ) : canSee('assignments') ? (
           <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm xl:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-brand-ink">Marking queue</h2>
@@ -764,6 +796,7 @@ export default function PortalDashboard() {
         )}
 
         {/* Announcements */}
+        {canSee('announcements') && (
         <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-bold text-brand-ink">
@@ -787,6 +820,7 @@ export default function PortalDashboard() {
             )}
           </div>
         </section>
+        )}
       </div>
       )}
 

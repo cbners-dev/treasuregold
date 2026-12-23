@@ -27,6 +27,7 @@ import {
   Tags,
 } from 'lucide-react';
 import { useAuthStore } from '@/portal/store/useAuthStore';
+import { useEntitlementStore } from '@/portal/store/useEntitlementStore';
 import { canAccessFeature } from '@/portal/lib/access';
 import { printPaymentReceipt } from '@/portal/lib/paymentReceiptPrint';
 import {
@@ -137,6 +138,7 @@ function categoryApplies(category: FeeCategory, student: { division: string; cla
 
 export default function PortalFeeAnalytics() {
   const user = useAuthStore((s) => s.user);
+  const features = useEntitlementStore((s) => s.features);
   const { division: activeDivision } = useActiveDivision();
   const { students, payments, feeCategories, platformSettings } = useDataStore();
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
@@ -830,7 +832,7 @@ export default function PortalFeeAnalytics() {
         </div>
       </Panel>
 
-      {canAccessFeature(user?.role, 'fee-analytics') && (
+      {canAccessFeature(user?.role, 'fee-analytics', features) && (
         <section className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-black/5 px-4 py-4 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">

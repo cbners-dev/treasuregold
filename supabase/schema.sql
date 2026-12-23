@@ -1106,7 +1106,7 @@ create table if not exists public.platform_schools (
   admin_email text not null,
   phone text not null default '',
   address text not null default '',
-  plan text not null check (plan in ('Starter', 'Standard', 'Premium')),
+  plan text not null check (plan in ('Basic', 'Starter', 'Premium', 'Professional')),
   subscription text not null check (subscription in ('Active', 'Trial', 'Past due', 'Suspended')),
   monthly_fee integer not null default 0,
   student_count integer not null default 0,
@@ -1173,6 +1173,14 @@ alter table public.platform_settings enable row level security;
 alter table public.platform_schools add column if not exists phone text not null default '';
 alter table public.platform_schools add column if not exists address text not null default '';
 alter table public.platform_settings add column if not exists address text not null default '';
+
+-- Subscription tiers: Basic -> Starter -> Premium -> Professional. Legacy
+-- Standard tenants migrate to Starter before the constraint is tightened.
+update public.platform_schools set plan = 'Starter' where plan = 'Standard';
+alter table public.platform_schools drop constraint if exists platform_schools_plan_check;
+alter table public.platform_schools
+  add constraint platform_schools_plan_check
+  check (plan in ('Basic', 'Starter', 'Premium', 'Professional'));
 
 drop trigger if exists platform_schools_set_updated_at on public.platform_schools;
 create trigger platform_schools_set_updated_at
@@ -1305,6 +1313,38 @@ cross join (values ('admin@treasuregold.edu.ng')) as alias(email)
 where s.id in ('ssch-tga-primary', 'ssch-tga-high')
 on conflict (school_id, email) do nothing;
 
+-- Per-school feature overrides. A missing row means "follow the school's
+-- plan"; enabled=true explicitly grants a feature and enabled=false explicitly
+-- removes one. The platform owner can add or remove any school feature for any
+-- tenant without changing that tenant's plan tier.
+create table if not exists public.platform_school_features (
+  school_id text not null references public.platform_schools(id) on delete cascade,
+  feature text not null,
+  enabled boolean not null default true,
+  updated_at timestamptz not null default now(),
+  primary key (school_id, feature)
+);
+alter table public.platform_school_features enable row level security;
+
+drop trigger if exists platform_school_features_set_updated_at on public.platform_school_features;
+create trigger platform_school_features_set_updated_at
+  before update on public.platform_school_features
+  for each row execute function public.set_updated_at();
+
+drop policy if exists platform_school_features_owner on public.platform_school_features;
+create policy platform_school_features_owner on public.platform_school_features
+  for all to authenticated
+  using (public.is_software_owner())
+  with check (public.is_software_owner());
+
+drop policy if exists platform_school_features_school_admin_read on public.platform_school_features;
+create policy platform_school_features_school_admin_read on public.platform_school_features
+  for select to authenticated
+  using (public.is_school_admin(school_id));
+
+grant select, insert, update, delete on public.platform_school_features to authenticated;
+grant all on public.platform_school_features to service_role;
+
 drop policy if exists platform_schools_school_admin_read on public.platform_schools;
 create policy platform_schools_school_admin_read on public.platform_schools
   for select to authenticated
@@ -1435,6 +1475,138 @@ begin
 end;
 $$;
 grant execute on function public.record_school_subscription_payment(text, integer, text, text) to authenticated;
+
+-- Resolve the signed-in portal user's school plan(s) and feature overrides.
+-- Explicit tenant admin bindings (platform_school_admins / admin_email) win.
+-- Otherwise users are matched by email domain, narrowed by the profile's
+-- division when the domain spans multiple campuses (e.g. Nursery & Primary vs
+-- High School on the shared treasuregold.edu.ng domain). Returns only
+-- non-secret plan metadata; the client applies the canonical feature matrix.
+create or replace function public.my_school_entitlements()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
+  v_domain text;
+  v_division text := 'ALL';
+  v_schools jsonb;
+  v_overrides jsonb;
+begin
+  if v_email = '' then
+    return jsonb_build_object('schools', '[]'::jsonb, 'overrides', '[]'::jsonb);
+  end if;
+
+  v_domain := split_part(v_email, '@', 2);
+
+  select upper(coalesce(p.division, 'ALL'))
+  into v_division
+  from public.profiles p
+  where p.id = auth.uid()
+     or lower(p.email) = v_email
+  order by (p.id = auth.uid()) desc
+  limit 1;
+  v_division := coalesce(v_division, 'ALL');
+
+  with explicit as (
+    select distinct
+      s.id,
+      s.name,
+      s.short_name,
+      s.division,
+      s.admin_email,
+      s.plan,
+      s.subscription,
+      s.active
+    from public.platform_schools s
+    where lower(s.admin_email) = v_email
+       or exists (
+         select 1
+         from public.platform_school_admins m
+         where m.school_id = s.id
+           and lower(m.email) = v_email
+       )
+  ),
+  domain_matches as (
+    select distinct
+      s.id,
+      s.name,
+      s.short_name,
+      s.division,
+      s.admin_email,
+      s.plan,
+      s.subscription,
+      s.active
+    from public.platform_schools s
+    where v_domain <> ''
+      and lower(split_part(s.admin_email, '@', 2)) = v_domain
+  ),
+  matched as (
+    select * from explicit
+    union
+    select d.*
+    from domain_matches d
+    where not exists (select 1 from explicit)
+      and (
+        v_division = 'ALL'
+        or (v_division = 'HIGH_SCHOOL'
+            and (lower(d.division) like '%high%' or lower(d.division) like '%secondary%'))
+        or (v_division = 'NURSERY_PRIMARY'
+            and (lower(d.division) like '%nursery%' or lower(d.division) like '%primary%'))
+        or not exists (
+          select 1
+          from domain_matches d2
+          where (v_division = 'HIGH_SCHOOL'
+                 and (lower(d2.division) like '%high%' or lower(d2.division) like '%secondary%'))
+             or (v_division = 'NURSERY_PRIMARY'
+                 and (lower(d2.division) like '%nursery%' or lower(d2.division) like '%primary%'))
+        )
+      )
+  )
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', id,
+        'name', name,
+        'shortName', short_name,
+        'division', division,
+        'adminEmail', admin_email,
+        'plan', plan,
+        'subscription', subscription,
+        'active', active
+      )
+      order by id
+    ),
+    '[]'::jsonb
+  )
+  into v_schools
+  from matched;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'schoolId', f.school_id,
+        'feature', f.feature,
+        'enabled', f.enabled
+      )
+      order by f.school_id, f.feature
+    ),
+    '[]'::jsonb
+  )
+  into v_overrides
+  from public.platform_school_features f
+  where f.school_id in (
+    select value ->> 'id' from jsonb_array_elements(v_schools)
+  );
+
+  return jsonb_build_object('schools', v_schools, 'overrides', v_overrides);
+end;
+$$;
+revoke execute on function public.my_school_entitlements() from public;
+grant execute on function public.my_school_entitlements() to authenticated;
 
 -- School-level Paystack checkout config for pupil fees. Each Treasure-Gold
 -- campus (Nursery & Primary / High School) keeps its own keys in

@@ -24,6 +24,7 @@ import {
   MessageSquare,
   ScrollText,
   Settings,
+  ShieldCheck,
   Swords,
   Tags,
   Timer,
@@ -52,6 +53,7 @@ import { currentSession, currentTerm, useDataStore } from '@/portal/store/useDat
 import { canAccessFeature, type Feature } from '@/portal/lib/access';
 import { useActiveDivision } from '@/portal/lib/division';
 import { DivisionSwitch } from '@/portal/components/portal/DivisionSwitch';
+import { useEntitlementStore } from '@/portal/store/useEntitlementStore';
 
 interface NavItem {
   label: string;
@@ -99,6 +101,7 @@ const academics: NavItem = { label: 'Academics', to: '/portal/academic-settings'
 /* Software owner console — platform controls live outside the school menus. */
 const platformOverview: NavItem = { label: 'Platform Overview', to: '/portal', icon: LayoutDashboard, feature: 'platform', end: true };
 const platformSchools: NavItem = { label: 'Schools Management', to: '/portal/platform/schools', icon: Building2, feature: 'platform' };
+const platformFeatures: NavItem = { label: 'Feature Access', to: '/portal/platform/features', icon: ShieldCheck, feature: 'platform' };
 const platformSubscriptions: NavItem = { label: 'Subscriptions', to: '/portal/platform/subscriptions', icon: Wallet, feature: 'platform' };
 const platformPaystack: NavItem = { label: 'Paystack Setup', to: '/portal/platform/paystack', icon: CreditCard, feature: 'platform' };
 const platformAudit: NavItem = { label: 'Audit Logs', to: '/portal/platform/audit', icon: ScrollText, feature: 'platform' };
@@ -125,7 +128,7 @@ const shortLabel = (label: string) => MOBILE_SHORT_LABELS[label] ?? label;
 function mobileTabsFor(role: Role): NavItem[] {
   switch (role) {
     case 'SOFTWARE_OWNER':
-      return [platformOverview, platformSchools, platformSubscriptions, platformPaystack];
+      return [platformOverview, platformSchools, platformFeatures, platformSubscriptions];
     case 'SUPER_ADMIN':
     case 'ADMIN':
     case 'ADMIN_PRIMARY':
@@ -152,7 +155,7 @@ function rawNavFor(role: Role): NavGroup[] {
     case 'SOFTWARE_OWNER':
       return [
         { label: 'Overview', items: [platformOverview] },
-        { label: 'Schools', items: [platformSchools, platformSubscriptions] },
+        { label: 'Schools', items: [platformSchools, platformFeatures, platformSubscriptions] },
         { label: 'Billing', items: [platformPaystack] },
         { label: 'Governance', items: [platformAudit, platformSettings] },
         { label: 'Account', items: [profile] },
@@ -230,11 +233,11 @@ function rawNavFor(role: Role): NavGroup[] {
  * route. This makes it impossible for a menu to offer a page the role cannot
  * open — the previous hand-written lists drifted out of sync.
  */
-function navFor(role: Role): NavGroup[] {
+function navFor(role: Role, features: readonly Feature[] | null): NavGroup[] {
   return rawNavFor(role)
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => canAccessFeature(role, item.feature)),
+      items: group.items.filter((item) => canAccessFeature(role, item.feature, features)),
     }))
     .filter((group) => group.items.length > 0);
 }
@@ -245,6 +248,7 @@ export function PortalLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
+  const features = useEntitlementStore((s) => s.features);
   const { division: activeDivision } = useActiveDivision();
   const enquiries = useDataStore((s) => s.enquiries);
   const announcements = useDataStore((s) => s.announcements);
@@ -278,7 +282,7 @@ export function PortalLayout() {
 
   if (!user) return null;
 
-  const groups = navFor(user.role);
+  const groups = navFor(user.role, features);
   // The software owner sits above the schools; school-level notifications do
   // not apply to that console.
   const notifications =
@@ -416,7 +420,8 @@ function MobileTabBar({
   onMore: () => void;
   moreOpen: boolean;
 }) {
-  const tabs = mobileTabsFor(role).filter((item) => canAccessFeature(role, item.feature));
+  const features = useEntitlementStore((s) => s.features);
+  const tabs = mobileTabsFor(role).filter((item) => canAccessFeature(role, item.feature, features));
 
   return (
     <nav
@@ -693,6 +698,7 @@ const titleMap: Array<{ match: string; title: string; subtitle: string }> = [
   { match: '/portal/kingdom-builders', title: 'Kingdom Builders', subtitle: 'Devotionals, Bible knowledge and character' },
   { match: '/portal/progress', title: 'Progress Tracker', subtitle: 'Performance charts, class position and report cards' },
   { match: '/portal/platform/schools', title: 'Schools Management', subtitle: 'Activate tenants, maintenance and Paystack environments' },
+  { match: '/portal/platform/features', title: 'Feature Access', subtitle: 'Plan features and per-school overrides' },
   { match: '/portal/platform/subscriptions', title: 'Subscriptions', subtitle: 'Software billing from schools to the platform owner' },
   { match: '/portal/platform/paystack', title: 'Paystack Setup', subtitle: 'Owner and school payment credentials' },
   { match: '/portal/platform/audit', title: 'Audit Logs', subtitle: 'Every platform-level action' },

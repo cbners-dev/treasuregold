@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, BarChart3, ClipboardCheck, Clock, CreditCard, Download, FileText, Loader2, Paperclip, Printer, Receipt, Search, Tags, Wallet } from 'lucide-react';
 import { useAuthStore } from '@/portal/store/useAuthStore';
+import { useEntitlementStore } from '@/portal/store/useEntitlementStore';
 import {
   currentTerm,
   divisionName,
@@ -36,6 +37,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export default function PortalFees() {
   const user = useAuthStore((s) => s.user);
+  const features = useEntitlementStore((s) => s.features);
   const { division: activeDivision, canSwitch } = useActiveDivision();
   const { students, payments, paymentApprovals, recordPayment, submitPaymentApproval, paymentPublicConfig, feeCategories, platformSettings } = useDataStore();
   const [search, setSearch] = useState('');
@@ -654,7 +656,7 @@ export default function PortalFees() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {canAccessFeature(user?.role, 'fee-approvals') && (
+          {canAccessFeature(user?.role, 'fee-approvals', features) && (
             <Link to="/portal/payment-approvals" className="btn-outline relative !py-2.5 text-[12px]">
               <ClipboardCheck className="h-4 w-4" /> Payment approvals
               {pendingApprovalCount > 0 && (
@@ -669,7 +671,7 @@ export default function PortalFees() {
               <Tags className="h-4 w-4" /> Fee categories
             </Link>
           )}
-          {canAccessFeature(user?.role, 'fee-analytics') && (
+          {canAccessFeature(user?.role, 'fee-analytics', features) && (
             <Link to="/portal/fee-analytics" className="btn-outline !py-2.5 text-[12px]">
               <BarChart3 className="h-4 w-4" /> Fee analytics
             </Link>
@@ -702,7 +704,7 @@ export default function PortalFees() {
               : 'Family-submitted cash and bank transfer requests. One approval from any authorised staff account is final and posts the payment.'
           }
           action={
-            canAccessFeature(user?.role, 'fee-approvals') ? (
+            canAccessFeature(user?.role, 'fee-approvals', features) ? (
               <Link to="/portal/payment-approvals" className="text-[11px] font-bold text-brand-red hover:underline">
                 Open approvals queue
               </Link>

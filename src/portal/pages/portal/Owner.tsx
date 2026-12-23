@@ -24,13 +24,23 @@ import { Badge, Field, Modal, fieldClass } from '@/portal/components/portal/ui';
 import { cn } from '@/portal/lib/cn';
 import { naira } from '@/portal/store/useDataStore';
 import {
-  OFFICIAL_CONTACT,
+  FEATURE_GROUPS,
+  FEATURE_META,
+  PLAN_DETAILS,
+  PLAN_FEATURES,
+  PLAN_ORDER,
   PLAN_PRICES,
+  effectiveFeatures,
+  isBaselineFeature,
+  type Feature,
+  type PlatformPlan,
+} from '@/portal/lib/plans';
+import {
+  OFFICIAL_CONTACT,
   usePlatformStore,
   type AuditEntry,
   type NewSchoolInput,
   type PaystackMode,
-  type PlatformPlan,
   type PlatformSchool,
   type PlatformSettings,
   type SchoolPaystackKeys,
@@ -38,9 +48,17 @@ import {
 } from '@/portal/store/usePlatformStore';
 
 const planTone: Record<PlatformPlan, string> = {
-  Starter: 'slate',
-  Standard: 'sky',
+  Basic: 'slate',
+  Starter: 'sky',
   Premium: 'gold',
+  Professional: 'brand',
+};
+
+const planBarTone: Record<PlatformPlan, string> = {
+  Basic: 'bg-slate-400',
+  Starter: 'bg-sky-500',
+  Premium: 'bg-brand-gold',
+  Professional: 'bg-brand-red',
 };
 
 const subTone: Record<SubscriptionStatus, string> = {
@@ -254,7 +272,7 @@ export default function OwnerDashboard() {
   const pastDue = schools.filter((s) => s.subscription === 'Past due' || s.subscription === 'Suspended').length;
   const maintenance = schools.filter((s) => s.maintenance).length;
 
-  const revenueByPlan = (Object.keys(PLAN_PRICES) as PlatformPlan[]).map((plan) => ({
+  const revenueByPlan = PLAN_ORDER.map((plan) => ({
     plan,
     amount: schools
       .filter((s) => s.plan === plan && s.subscription === 'Active')
@@ -322,10 +340,7 @@ export default function OwnerDashboard() {
                 </div>
                 <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
                   <span
-                    className={cn(
-                      'block h-full rounded-full',
-                      row.plan === 'Premium' ? 'bg-brand-gold' : row.plan === 'Standard' ? 'bg-sky-500' : 'bg-slate-400',
-                    )}
+                    className={cn('block h-full rounded-full', planBarTone[row.plan])}
                     style={{ width: `${Math.round((row.amount / maxRevenue) * 100)}%` }}
                   />
                 </div>
@@ -474,13 +489,14 @@ const emptySchool: NewSchoolInput = {
   division: divisions[0],
   adminName: '',
   adminEmail: '',
-  plan: 'Standard',
-  monthlyFee: PLAN_PRICES.Standard,
+  plan: 'Starter',
+  monthlyFee: PLAN_PRICES.Starter,
   studentCount: 0,
 };
 
 export function OwnerSchools() {
   const schools = usePlatformStore((s) => s.schools);
+  const featureOverrides = usePlatformStore((s) => s.featureOverrides);
   const addSchool = usePlatformStore((s) => s.addSchool);
   const updateSchool = usePlatformStore((s) => s.updateSchool);
   const deleteSchool = usePlatformStore((s) => s.deleteSchool);
@@ -636,7 +652,7 @@ export function OwnerSchools() {
                             </dl>
                             <p className="mt-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Plan</p>
                             <div className="mt-1.5 flex flex-wrap gap-1.5">
-                              {(['Starter', 'Standard', 'Premium'] as PlatformPlan[]).map((plan) => (
+                              {PLAN_ORDER.map((plan) => (
                                 <button
                                   key={plan}
                                   type="button"
@@ -649,6 +665,15 @@ export function OwnerSchools() {
                                   {plan}
                                 </button>
                               ))}
+                            </div>
+                            <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/5 pt-2.5">
+                              <span className="text-[10px] text-slate-400">
+                                {Object.keys(featureOverrides[school.id] ?? {}).length} feature override
+                                {Object.keys(featureOverrides[school.id] ?? {}).length === 1 ? '' : 's'}
+                              </span>
+                              <Link to="/portal/platform/features" className="text-[10px] font-bold text-brand-red hover:underline">
+                                Manage features
+                              </Link>
                             </div>
                           </div>
 
@@ -775,7 +800,7 @@ export function OwnerSchools() {
                 }}
                 className={fieldClass}
               >
-                {(['Starter', 'Standard', 'Premium'] as PlatformPlan[]).map((plan) => (
+                {PLAN_ORDER.map((plan) => (
                   <option key={plan} value={plan}>{plan} — {naira(PLAN_PRICES[plan])}/month</option>
                 ))}
               </select>
@@ -795,6 +820,266 @@ export function OwnerSchools() {
           </div>
         </form>
       </Modal>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Feature access (plan defaults + per-school overrides)               */
+/* ------------------------------------------------------------------ */
+
+export function OwnerFeatures() {
+  const schools = usePlatformStore((s) => s.schools);
+  const featureOverrides = usePlatformStore((s) => s.featureOverrides);
+  const updateSchool = usePlatformStore((s) => s.updateSchool);
+  const setSchoolFeatureOverride = usePlatformStore((s) => s.setSchoolFeatureOverride);
+  const clearSchoolFeatureOverrides = usePlatformStore((s) => s.clearSchoolFeatureOverrides);
+
+  const [selectedId, setSelectedId] = useState<string>(schools[0]?.id ?? '');
+
+  useEffect(() => {
+    if (schools.length > 0 && !schools.some((school) => school.id === selectedId)) {
+      setSelectedId(schools[0].id);
+    }
+  }, [schools, selectedId]);
+
+  const selected = schools.find((school) => school.id === selectedId) ?? schools[0];
+
+  if (!selected) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <PageTag icon={<ShieldCheck className="h-3.5 w-3.5" />}>Plans &amp; entitlements</PageTag>
+          <h1 className="mt-3 font-display text-2xl font-bold text-brand-ink">Feature access</h1>
+          <p className="mt-1 text-sm text-slate-500">Add a school tenant before configuring its plan features.</p>
+        </div>
+        <div className="rounded-2xl border border-black/5 bg-white p-10 text-center text-xs text-slate-400 shadow-sm">
+          No schools on the platform yet.
+        </div>
+      </div>
+    );
+  }
+
+  const overrides = featureOverrides[selected.id] ?? {};
+  const overrideCount = Object.keys(overrides).length;
+  const planFeatureSet = new Set<Feature>(PLAN_FEATURES[selected.plan]);
+  const effectiveSet = new Set<Feature>(effectiveFeatures(selected.plan, overrides));
+  const totalFeatures = FEATURE_GROUPS.reduce((count, group) => count + group.features.length, 0);
+
+  const toggleFeature = (feature: Feature) => {
+    if (isBaselineFeature(feature)) return;
+    const planHas = planFeatureSet.has(feature);
+    const enabledNow = effectiveSet.has(feature);
+    const desired = !enabledNow;
+    // When the desired state matches the plan default, clear the override so
+    // future plan upgrades/downgrades flow through cleanly.
+    setSchoolFeatureOverride(selected.id, feature, desired === planHas ? null : desired);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <PageTag icon={<ShieldCheck className="h-3.5 w-3.5" />}>Plans &amp; entitlements</PageTag>
+        <h1 className="mt-3 font-display text-2xl font-bold text-brand-ink">Feature access</h1>
+        <p className="mt-1 max-w-3xl text-sm text-slate-500">
+          Choose the subscription plan for each school, then add or remove any individual feature for that
+          school without changing its plan tier. Changes apply immediately to the school&apos;s menus,
+          dashboard cards and protected pages.
+        </p>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {schools.map((school) => {
+          const count = Object.keys(featureOverrides[school.id] ?? {}).length;
+          const active = school.id === selected.id;
+          return (
+            <button
+              key={school.id}
+              type="button"
+              onClick={() => setSelectedId(school.id)}
+              className={cn(
+                'flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition-colors',
+                active
+                  ? 'border-brand-red/40 bg-brand-red/5 shadow-sm'
+                  : 'border-black/5 bg-white hover:border-brand-red/20 hover:bg-slate-50',
+              )}
+            >
+              <span className="min-w-0">
+                <span className="block truncate text-[12px] font-bold text-brand-ink">{school.name}</span>
+                <span className="mt-0.5 block truncate text-[10px] text-slate-400">
+                  {school.division} · {school.adminEmail}
+                </span>
+                <span className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <Badge tone={planTone[school.plan]}>{school.plan}</Badge>
+                  <Badge tone={subTone[school.subscription]}>{school.subscription}</Badge>
+                  {count > 0 && <Badge tone="amber">{count} override{count === 1 ? '' : 's'}</Badge>}
+                </span>
+              </span>
+              {school.id === selected.id && (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <Section
+        title={`${selected.name} · plan and features`}
+        description={`${selected.adminEmail} · ${selected.active ? 'live tenant' : 'suspended tenant'}`}
+        action={<Badge tone={planTone[selected.plan]}>{selected.plan}</Badge>}
+      >
+        <div className="grid gap-2 lg:grid-cols-4">
+          {PLAN_ORDER.map((plan) => {
+            const active = selected.plan === plan;
+            return (
+              <button
+                key={plan}
+                type="button"
+                onClick={() => updateSchool(selected.id, { plan, monthlyFee: PLAN_PRICES[plan] })}
+                className={cn(
+                  'rounded-xl border p-3.5 text-left transition-colors',
+                  active
+                    ? 'border-brand-red/50 bg-brand-red/5 ring-1 ring-brand-red/20'
+                    : 'border-black/5 bg-white hover:border-brand-red/20 hover:bg-slate-50',
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <Badge tone={planTone[plan]}>{plan}</Badge>
+                  {active && <span className="text-[9px] font-bold uppercase tracking-wider text-brand-red">Current</span>}
+                </span>
+                <span className="mt-2 block font-display text-lg font-bold text-brand-ink">
+                  {naira(PLAN_PRICES[plan])}
+                  <span className="ml-1 text-[10px] font-medium text-slate-400">/ month</span>
+                </span>
+                <span className="mt-1 block text-[10px] leading-4 text-slate-400">{PLAN_DETAILS[plan].summary}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="rounded-xl border border-black/5 px-3.5 py-3">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Enabled features</p>
+            <p className="mt-0.5 font-display text-lg font-bold text-brand-ink">
+              {effectiveSet.size}
+              <span className="ml-1 text-[10px] font-medium text-slate-400">/ {totalFeatures}</span>
+            </p>
+          </div>
+          <div className="rounded-xl border border-black/5 px-3.5 py-3">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Plan default</p>
+            <p className="mt-0.5 font-display text-lg font-bold text-brand-ink">{PLAN_FEATURES[selected.plan].length}</p>
+          </div>
+          <div className="rounded-xl border border-black/5 px-3.5 py-3">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Custom overrides</p>
+            <p className="mt-0.5 font-display text-lg font-bold text-brand-ink">{overrideCount}</p>
+          </div>
+        </div>
+
+        {overrideCount > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] text-amber-800">
+            <span>
+              {overrideCount} feature{overrideCount === 1 ? '' : 's'} on this school differ from the{' '}
+              {selected.plan} plan default.
+            </span>
+            <button
+              type="button"
+              onClick={() => clearSchoolFeatureOverrides(selected.id)}
+              className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[10px] font-bold text-amber-800 hover:bg-amber-100"
+            >
+              Reset all to plan defaults
+            </button>
+          </div>
+        )}
+      </Section>
+
+      <div className="space-y-4">
+        {FEATURE_GROUPS.map((group) => {
+          const enabledInGroup = group.features.filter((feature) => effectiveSet.has(feature)).length;
+          return (
+            <section key={group.label} className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 px-4 py-3 sm:px-5">
+                <div>
+                  <h2 className="text-sm font-bold text-brand-ink">{group.label}</h2>
+                  <p className="text-[10px] text-slate-400">
+                    {enabledInGroup} of {group.features.length} enabled for {selected.shortName}
+                  </p>
+                </div>
+              </div>
+              <div className="divide-y divide-black/5">
+                {group.features.map((feature) => {
+                  const meta = FEATURE_META[feature];
+                  const inPlan = planFeatureSet.has(feature);
+                  const enabled = effectiveSet.has(feature);
+                  const override = overrides[feature];
+                  const baseline = isBaselineFeature(feature);
+                  return (
+                    <div
+                      key={feature}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="text-[12px] font-bold text-brand-ink">{meta.label}</p>
+                          {baseline ? (
+                            <Badge tone="slate">Always on</Badge>
+                          ) : inPlan ? (
+                            <Badge tone="emerald">In plan</Badge>
+                          ) : (
+                            <Badge tone="slate">Not in plan</Badge>
+                          )}
+                          {override === true && (
+                            <Badge tone={inPlan ? 'sky' : 'emerald'}>
+                              {inPlan ? 'Confirmed by owner' : 'Added by owner'}
+                            </Badge>
+                          )}
+                          {override === false && <Badge tone="amber">Removed by owner</Badge>}
+                        </div>
+                        <p className="mt-0.5 text-[11px] leading-5 text-slate-400">{meta.description}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {override !== undefined && !baseline && (
+                          <button
+                            type="button"
+                            onClick={() => setSchoolFeatureOverride(selected.id, feature, null)}
+                            className="rounded-lg border border-black/10 px-2 py-1 text-[10px] font-bold text-slate-500 transition-colors hover:border-brand-red/40 hover:text-brand-red"
+                          >
+                            Follow plan
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={enabled}
+                          aria-label={`${enabled ? 'Disable' : 'Enable'} ${meta.label} for ${selected.name}`}
+                          disabled={baseline}
+                          onClick={() => toggleFeature(feature)}
+                          className={cn(
+                            'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/40 disabled:cursor-not-allowed disabled:opacity-60',
+                            enabled ? 'bg-emerald-500' : 'bg-slate-300',
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'inline-block h-4 w-4 rounded-full bg-white shadow transition-transform',
+                              enabled ? 'translate-x-6' : 'translate-x-1',
+                            )}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      <p className="rounded-2xl border border-black/5 bg-white px-4 py-3 text-[11px] leading-5 text-slate-500 shadow-sm">
+        Each school resolves its effective features from its plan plus the explicit overrides above. When
+        you change a school&apos;s plan, its overrides stay in place; use <strong>Follow plan</strong> or{' '}
+        <strong>Reset all to plan defaults</strong> to let the new tier take full effect.
+      </p>
     </div>
   );
 }
@@ -830,8 +1115,8 @@ export function OwnerSubscriptions() {
         <StatCard label="At risk" value={naira(pastDueValue)} hint={`${pastDue.length} past due or suspended`} icon={<AlertTriangle className="h-5 w-5" />} tone="red" />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {(Object.keys(PLAN_PRICES) as PlatformPlan[]).map((plan) => {
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {PLAN_ORDER.map((plan) => {
           const count = schools.filter((s) => s.plan === plan).length;
           return (
             <div key={plan} className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
@@ -844,11 +1129,7 @@ export function OwnerSubscriptions() {
                 <span className="ml-1 text-[11px] font-medium text-slate-400">/ school / month</span>
               </p>
               <p className="mt-1 text-[11px] leading-5 text-slate-400">
-                {plan === 'Premium'
-                  ? 'Unlimited students, all modules and priority support.'
-                  : plan === 'Standard'
-                    ? 'Core academic and finance modules for growing schools.'
-                    : 'Entry plan for small schools getting started.'}
+                {PLAN_DETAILS[plan].summary}
               </p>
             </div>
           );

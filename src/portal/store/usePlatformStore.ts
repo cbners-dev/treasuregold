@@ -2,20 +2,30 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
   persistAudit,
+  persistClearSchoolFeatureOverrides,
   persistInvoice,
   persistResetPlatform,
   persistSchool,
   persistSchoolDelete,
+  persistSchoolFeatureOverride,
   persistSchoolKeys,
   persistSettings,
 } from '@/portal/lib/platformSync';
+import {
+  featureLabel,
+  PLAN_PRICES,
+  type Feature,
+  type PlatformPlan,
+} from '@/portal/lib/plans';
+
+export { PLAN_PRICES };
+export type { PlatformPlan };
 
 /** Platform-level (software owner) data. This is intentionally separate from the
  *  school dataset in `useDataStore`: the owner bills schools for the software,
  *  not for pupil fees, so the two ledgers must never be mixed. */
 
 export type SubscriptionStatus = 'Active' | 'Trial' | 'Past due' | 'Suspended';
-export type PlatformPlan = 'Starter' | 'Standard' | 'Premium';
 export type PaystackMode = 'test' | 'live';
 
 /** Official school contact details (kkics.com.ng). Used for the owner account
@@ -96,12 +106,6 @@ export interface NewSchoolInput {
   studentCount: number;
 }
 
-export const PLAN_PRICES: Record<PlatformPlan, number> = {
-  Starter: 45000,
-  Standard: 90000,
-  Premium: 180000,
-};
-
 const emptySchoolKeys: SchoolPaystackKeys = {
   testPublic: '',
   testSecret: '',
@@ -164,7 +168,7 @@ const seedSchools: PlatformSchool[] = [
     adminEmail: 'admin@gracehaven.edu.ng',
     phone: OFFICIAL_CONTACT.phone,
     address: OFFICIAL_CONTACT.address,
-    plan: 'Standard',
+    plan: 'Starter',
     subscription: 'Trial',
     monthlyFee: 90000,
     studentCount: 182,
@@ -183,7 +187,7 @@ const seedSchools: PlatformSchool[] = [
     adminEmail: 'admin@sunriseschool.ng',
     phone: OFFICIAL_CONTACT.phone,
     address: OFFICIAL_CONTACT.address,
-    plan: 'Standard',
+    plan: 'Starter',
     subscription: 'Active',
     monthlyFee: 90000,
     studentCount: 244,
@@ -202,7 +206,7 @@ const seedSchools: PlatformSchool[] = [
     adminEmail: 'bursar@cornerstone.edu.ng',
     phone: OFFICIAL_CONTACT.phone,
     address: OFFICIAL_CONTACT.address,
-    plan: 'Starter',
+    plan: 'Basic',
     subscription: 'Past due',
     monthlyFee: 45000,
     studentCount: 96,
@@ -221,7 +225,7 @@ const seedSchools: PlatformSchool[] = [
     adminEmail: 'admin@royalambassadors.sch.ng',
     phone: OFFICIAL_CONTACT.phone,
     address: OFFICIAL_CONTACT.address,
-    plan: 'Starter',
+    plan: 'Basic',
     subscription: 'Suspended',
     monthlyFee: 45000,
     studentCount: 61,
@@ -358,6 +362,9 @@ interface PlatformState {
   invoices: PlatformInvoice[];
   settings: PlatformSettings;
   schoolKeys: Record<string, SchoolPaystackKeys>;
+  /** Explicit per-school feature overrides: schoolId -> feature -> enabled.
+   *  Missing entries mean "follow the school's plan". */
+  featureOverrides: Record<string, Record<string, boolean>>;
   addSchool: (input: NewSchoolInput) => void;
   updateSchool: (id: string, patch: Partial<PlatformSchool>) => void;
   deleteSchool: (id: string) => void;
@@ -366,6 +373,8 @@ interface PlatformState {
   setSubscription: (id: string, status: SubscriptionStatus) => void;
   setSchoolPaystackMode: (id: string, mode: PaystackMode) => void;
   updateSchoolPaystackKeys: (id: string, patch: Partial<SchoolPaystackKeys>) => void;
+  setSchoolFeatureOverride: (schoolId: string, feature: Feature, enabled: boolean | null) => void;
+  clearSchoolFeatureOverrides: (schoolId: string) => void;
   recordPayment: (id: string, amount?: number) => void;
   recordSubscriptionPayment: (
     id: string,
@@ -395,6 +404,7 @@ let seedSnapshot: {
   invoices: PlatformInvoice[];
   settings: PlatformSettings;
   schoolKeys: Record<string, SchoolPaystackKeys>;
+  featureOverrides: Record<string, Record<string, boolean>>;
 } | null = null;
 
 function snapshot() {
@@ -407,6 +417,7 @@ function snapshot() {
       schoolKeys: Object.fromEntries(
         Object.entries(seedSchoolKeys).map(([id, keys]) => [id, { ...keys }]),
       ),
+      featureOverrides: {},
     };
   }
   return seedSnapshot;
@@ -433,6 +444,7 @@ export const usePlatformStore = create<PlatformState>()(
         invoices: snapshot().invoices,
         settings: snapshot().settings,
         schoolKeys: snapshot().schoolKeys,
+        featureOverrides: snapshot().featureOverrides,
 
         addSchool: (input) => {
           const id = `ssch-${slug(input.name)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -467,9 +479,16 @@ export const usePlatformStore = create<PlatformState>()(
           const current = get().schools.find((s) => s.id === id);
           if (!current) return;
           const school = { ...current, ...patch };
+          const planChanged = current.plan !== school.plan;
           set({ schools: get().schools.map((s) => (s.id === id ? school : s)) });
           persistSchool(school);
-          log({ action: 'Updated school details', scope: school.name, tone: 'sky' });
+          log({
+            action: planChanged
+              ? `Changed subscription plan from ${current.plan} to ${school.plan}`
+              : 'Updated school details',
+            scope: school.name,
+            tone: planChanged ? 'emerald' : 'sky',
+          });
         },
 
         deleteSchool: (id) => {
@@ -477,9 +496,12 @@ export const usePlatformStore = create<PlatformState>()(
           if (!school) return;
           const { [id]: _removed, ...remainingKeys } = get().schoolKeys;
           void _removed;
+          const { [id]: _removedOverrides, ...remainingOverrides } = get().featureOverrides;
+          void _removedOverrides;
           set({
             schools: get().schools.filter((s) => s.id !== id),
             schoolKeys: remainingKeys,
+            featureOverrides: remainingOverrides,
             invoices: get().invoices.filter((invoice) => invoice.schoolId !== id),
           });
           persistSchoolDelete(id);
@@ -552,6 +574,44 @@ export const usePlatformStore = create<PlatformState>()(
           log({ action: 'Updated school Paystack credentials', scope: school.name, tone: 'sky' });
         },
 
+        setSchoolFeatureOverride: (schoolId, feature, enabled) => {
+          const school = get().schools.find((s) => s.id === schoolId);
+          if (!school) return;
+          const current = { ...(get().featureOverrides[schoolId] ?? {}) };
+          if (enabled === null) delete current[feature];
+          else current[feature] = enabled;
+          const nextOverrides = { ...get().featureOverrides };
+          if (Object.keys(current).length === 0) delete nextOverrides[schoolId];
+          else nextOverrides[schoolId] = current;
+          set({ featureOverrides: nextOverrides });
+          persistSchoolFeatureOverride(schoolId, feature, enabled);
+          const label = featureLabel(feature);
+          log({
+            action:
+              enabled === null
+                ? `Reverted ${label} to the ${school.plan} plan default`
+                : enabled
+                  ? `Enabled ${label} for the school (${school.plan} plan)`
+                  : `Removed ${label} from the school (${school.plan} plan)`,
+            scope: school.name,
+            tone: enabled === false ? 'amber' : 'emerald',
+          });
+        },
+
+        clearSchoolFeatureOverrides: (schoolId) => {
+          const school = get().schools.find((s) => s.id === schoolId);
+          if (!school) return;
+          const nextOverrides = { ...get().featureOverrides };
+          delete nextOverrides[schoolId];
+          set({ featureOverrides: nextOverrides });
+          persistClearSchoolFeatureOverrides(schoolId);
+          log({
+            action: `Reset all feature overrides to the ${school.plan} plan defaults`,
+            scope: school.name,
+            tone: 'sky',
+          });
+        },
+
         recordPayment: (id, amount) => {
           get().recordSubscriptionPayment(id, { amount });
         },
@@ -611,6 +671,9 @@ export const usePlatformStore = create<PlatformState>()(
             schoolKeys: Object.fromEntries(
               Object.entries(seed.schoolKeys).map(([id, keys]) => [id, { ...keys }]),
             ),
+            featureOverrides: Object.fromEntries(
+              Object.entries(seed.featureOverrides).map(([id, map]) => [id, { ...map }]),
+            ),
           });
           const current = get();
           void persistResetPlatform({
@@ -619,10 +682,11 @@ export const usePlatformStore = create<PlatformState>()(
             invoices: current.invoices,
             settings: current.settings,
             schoolKeys: current.schoolKeys,
+            featureOverrides: current.featureOverrides,
           });
         },
       };
     },
-    { name: 'tga:platform-console-v2' },
+    { name: 'tga:platform-console-v3' },
   ),
 );

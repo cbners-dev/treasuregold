@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Layers, Loader2, Pencil, Plus, Power, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useAuthStore } from '@/portal/store/useAuthStore';
+import { useEntitlementStore } from '@/portal/store/useEntitlementStore';
 import {
   divisionName,
   feeScheduleTotal,
@@ -65,6 +66,7 @@ const blankDraft = (division: 'ALL' | DivisionKey = 'ALL'): Draft => ({
 
 export default function PortalFeeCategories() {
   const user = useAuthStore((s) => s.user);
+  const features = useEntitlementStore((s) => s.features);
   const { division: activeDivision } = useActiveDivision();
   const { students, feeCategories, addFeeCategory, updateFeeCategory, removeFeeCategory, recalculateStudentFees } = useDataStore();
   const [search, setSearch] = useState('');
@@ -457,7 +459,7 @@ export default function PortalFeeCategories() {
       <p className="text-[11px] leading-5 text-slate-400">
         Category totals are the published amounts per division and are not a bill for any individual pupil. Actual
         student balances stay on the{' '}
-        {canAccessFeature(user.role, 'fees') ? (
+        {canAccessFeature(user.role, 'fees', features) ? (
           <Link to="/portal/fees" className="font-semibold text-brand-red hover:underline">
             Fees &amp; payments
           </Link>

@@ -2,9 +2,9 @@ import { lazy, Suspense } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { PublicLayout } from '@/portal/components/layout/PublicLayout';
 import { PortalLayout } from '@/portal/components/portal/PortalLayout';
-import { RequireAuth, RequireRole } from '@/portal/components/portal/Guards';
+import { RequireAuth, RequireFeature, RequireRole } from '@/portal/components/portal/Guards';
 import { RouteFallback } from '@/portal/components/ui/RouteFallback';
-import { rolesFor } from '@/portal/lib/access';
+import type { Feature } from '@/portal/lib/access';
 import { useAuthStore } from '@/portal/store/useAuthStore';
 
 const HomePage = lazy(() => import('@/portal/pages/Home'));
@@ -40,6 +40,9 @@ const PortalOwnerAudit = lazy(() =>
 const PortalOwnerSettings = lazy(() =>
   import('@/portal/pages/portal/Owner').then((m) => ({ default: m.OwnerSettings })),
 );
+const PortalOwnerFeatures = lazy(() =>
+  import('@/portal/pages/portal/Owner').then((m) => ({ default: m.OwnerFeatures })),
+);
 const PortalAdmissions = lazy(() => import('@/portal/pages/portal/Admissions'));
 const PortalStudents = lazy(() => import('@/portal/pages/portal/Students'));
 const PortalFees = lazy(() => import('@/portal/pages/portal/Fees'));
@@ -71,9 +74,10 @@ const PortalAcademicSettings = lazy(() =>
   import('@/portal/pages/portal/AcademicSettings'),
 );
 
-/** Every portal route is wrapped in the same role list used by the sidebar. */
-function RoleRoute({ feature, children }: { feature: Parameters<typeof rolesFor>[0]; children: React.ReactNode }) {
-  return <RequireRole roles={rolesFor(feature)}>{children}</RequireRole>;
+/** Every portal route is wrapped in the same role + school plan gate used by
+ *  the navigation and dashboard. */
+function RoleRoute({ feature, children }: { feature: Feature; children: React.ReactNode }) {
+  return <RequireFeature feature={feature}>{children}</RequireFeature>;
 }
 
 /** The portal home is role-aware: software owners get the platform console,
@@ -100,6 +104,7 @@ export default function App() {
         <Route path="/portal" element={<RequireAuth><PortalLayout /></RequireAuth>}>
           <Route index element={<PortalHome />} />
           <Route path="platform/schools" element={<OwnerOnly><PortalOwnerSchools /></OwnerOnly>} />
+          <Route path="platform/features" element={<OwnerOnly><PortalOwnerFeatures /></OwnerOnly>} />
           <Route path="platform/subscriptions" element={<OwnerOnly><PortalOwnerSubscriptions /></OwnerOnly>} />
           <Route path="platform/paystack" element={<OwnerOnly><PortalOwnerPaystack /></OwnerOnly>} />
           <Route path="platform/audit" element={<OwnerOnly><PortalOwnerAudit /></OwnerOnly>} />

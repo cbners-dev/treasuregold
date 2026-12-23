@@ -1,9 +1,9 @@
 import { supabase } from '@/portal/lib/supabase';
+import { isPlatformPlan, PLAN_ORDER, type PlatformPlan } from '@/portal/lib/plans';
 import type {
   AuditEntry,
   PaystackMode,
   PlatformInvoice,
-  PlatformPlan,
   PlatformSchool,
   PlatformSettings,
   SchoolPaystackKeys,
@@ -89,11 +89,21 @@ type SettingsRow = {
   notice: string;
 };
 
-const PLANS: PlatformPlan[] = ['Starter', 'Standard', 'Premium'];
+type FeatureOverrideRow = {
+  school_id: string;
+  feature: string;
+  enabled: boolean;
+};
+
+const PLANS: readonly PlatformPlan[] = PLAN_ORDER;
 const SUBSCRIPTIONS: SubscriptionStatus[] = ['Active', 'Trial', 'Past due', 'Suspended'];
 
 function toPlan(value: string): PlatformPlan {
-  return PLANS.includes(value as PlatformPlan) ? (value as PlatformPlan) : 'Starter';
+  if (isPlatformPlan(value)) return value;
+  // Legacy tiers: Standard sat between Starter and Premium and now maps to
+  // Starter; anything else falls back to the entry tier.
+  if (value === 'Standard') return 'Starter';
+  return PLANS.includes(value as PlatformPlan) ? (value as PlatformPlan) : 'Basic';
 }
 function toSubscription(value: string): SubscriptionStatus {
   return SUBSCRIPTIONS.includes(value as SubscriptionStatus)
@@ -216,6 +226,25 @@ function toSettingsRow(settings: PlatformSettings): SettingsRow {
   };
 }
 
+function overridesFromRows(rows: FeatureOverrideRow[] | null | undefined): Record<string, Record<string, boolean>> {
+  const map: Record<string, Record<string, boolean>> = {};
+  for (const row of rows ?? []) {
+    if (!row?.school_id || !row.feature) continue;
+    (map[row.school_id] ??= {})[row.feature] = Boolean(row.enabled);
+  }
+  return map;
+}
+
+function overrideRows(state: Record<string, Record<string, boolean>>): FeatureOverrideRow[] {
+  const rows: FeatureOverrideRow[] = [];
+  for (const [schoolId, features] of Object.entries(state)) {
+    for (const [feature, enabled] of Object.entries(features)) {
+      rows.push({ school_id: schoolId, feature, enabled: Boolean(enabled) });
+    }
+  }
+  return rows;
+}
+
 /** Seed (or re-seed) every platform table from a full console snapshot.
  *  Schools are written first because keys and invoices reference them. */
 async function seedPlatform(state: {
@@ -224,6 +253,7 @@ async function seedPlatform(state: {
   invoices: PlatformInvoice[];
   settings: PlatformSettings;
   schoolKeys: Record<string, SchoolPaystackKeys>;
+  featureOverrides: Record<string, Record<string, boolean>>;
 }): Promise<{ error: { message: string } | null }> {
   if (!supabase) return { error: null };
 
@@ -231,6 +261,21 @@ async function seedPlatform(state: {
     .from('platform_schools')
     .upsert(state.schools.map(toSchoolRow), { onConflict: 'id' });
   if (schools.error) return schools;
+
+  // Feature overrides are sparse (only explicit add/remove rows). Replace the
+  // whole set so resetting the platform clears stale overrides too.
+  const clearedOverrides = await supabase
+    .from('platform_school_features')
+    .delete()
+    .not('school_id', 'is', null);
+  if (clearedOverrides.error) return clearedOverrides;
+  const overrideRowsToWrite = overrideRows(state.featureOverrides ?? {});
+  if (overrideRowsToWrite.length > 0) {
+    const writtenOverrides = await supabase
+      .from('platform_school_features')
+      .upsert(overrideRowsToWrite, { onConflict: 'school_id,feature' });
+    if (writtenOverrides.error) return writtenOverrides;
+  }
 
   const results = await Promise.all([
     supabase.from('platform_audit').upsert(state.audit.map((entry) => ({
@@ -280,22 +325,31 @@ export async function bootstrapPlatform(): Promise<boolean> {
     return false;
   }
 
-  const [schoolsRes, keysRes, auditRes, invoicesRes, settingsRes] = await Promise.all([
+  const [schoolsRes, keysRes, auditRes, invoicesRes, settingsRes, featuresRes] = await Promise.all([
     supabase.from('platform_schools').select('*').order('created_at', { ascending: true }),
     supabase.from('platform_school_keys').select('*'),
     supabase.from('platform_audit').select('*').order('at', { ascending: false }).limit(200),
     supabase.from('platform_invoices').select('*').order('paid_at', { ascending: false }).limit(200),
     supabase.from('platform_settings').select('*').eq('id', 'owner').maybeSingle(),
+    supabase.from('platform_school_features').select('*'),
   ]);
 
-  if (schoolsRes.error || keysRes.error || auditRes.error || invoicesRes.error || settingsRes.error) {
+  if (
+    schoolsRes.error ||
+    keysRes.error ||
+    auditRes.error ||
+    invoicesRes.error ||
+    settingsRes.error ||
+    featuresRes.error
+  ) {
     console.warn(
       '[platform] could not load owner data:',
       schoolsRes.error?.message ??
         keysRes.error?.message ??
         auditRes.error?.message ??
         invoicesRes.error?.message ??
-        settingsRes.error?.message,
+        settingsRes.error?.message ??
+        featuresRes.error?.message,
     );
     enabled = false;
     return false;
@@ -391,6 +445,7 @@ export async function bootstrapPlatform(): Promise<boolean> {
     invoices: ((invoicesRes.data ?? []) as InvoiceRow[]).map(fromInvoiceRow),
     settings: settingsRes.data ? fromSettingsRow(settingsRes.data as SettingsRow) : local.settings,
     schoolKeys: keysMap,
+    featureOverrides: overridesFromRows(featuresRes.data as FeatureOverrideRow[] | null),
   });
 
   enabled = true;
@@ -428,6 +483,39 @@ export function persistSchoolKeys(schoolId: string, keys: SchoolPaystackKeys) {
       { onConflict: 'school_id' },
     )
     .then(({ error }) => warn('school keys', error));
+}
+
+export function persistSchoolFeatureOverride(
+  schoolId: string,
+  feature: string,
+  enabled: boolean | null,
+) {
+  if (!isPlatformSyncEnabled() || !supabase) return;
+  if (enabled === null) {
+    void supabase
+      .from('platform_school_features')
+      .delete()
+      .eq('school_id', schoolId)
+      .eq('feature', feature)
+      .then(({ error }) => warn('school feature override delete', error));
+    return;
+  }
+  void supabase
+    .from('platform_school_features')
+    .upsert(
+      { school_id: schoolId, feature, enabled },
+      { onConflict: 'school_id,feature' },
+    )
+    .then(({ error }) => warn('school feature override', error));
+}
+
+export function persistClearSchoolFeatureOverrides(schoolId: string) {
+  if (!enabled || !supabase) return;
+  void supabase
+    .from('platform_school_features')
+    .delete()
+    .eq('school_id', schoolId)
+    .then(({ error }) => warn('school feature overrides clear', error));
 }
 
 export function persistAudit(entry: AuditEntry) {
@@ -482,6 +570,7 @@ export async function persistResetPlatform(state: {
   invoices: PlatformInvoice[];
   settings: PlatformSettings;
   schoolKeys: Record<string, SchoolPaystackKeys>;
+  featureOverrides: Record<string, Record<string, boolean>>;
 }) {
   if (!enabled || !supabase) return;
   const { error } = await seedPlatform(state);
@@ -506,28 +595,34 @@ export async function fetchSchoolSubscriptions(): Promise<{
   schools: PlatformSchool[];
   invoices: PlatformInvoice[];
   config: PlatformPublicConfig | null;
+  overrides: Record<string, Record<string, boolean>>;
 }> {
-  if (!supabase) return { live: false, schools: [], invoices: [], config: null };
+  if (!supabase) return { live: false, schools: [], invoices: [], config: null, overrides: {} };
 
   const { data: schoolRows, error } = await supabase
     .from('platform_schools')
     .select('*')
     .order('created_at', { ascending: true });
   if (error || !schoolRows) {
-    return { live: false, schools: [], invoices: [], config: null };
+    return { live: false, schools: [], invoices: [], config: null, overrides: {} };
   }
 
   const schools = (schoolRows as SchoolRow[]).map(fromSchoolRow);
   const ids = schools.map((school) => school.id);
 
   let invoices: PlatformInvoice[] = [];
+  let overrides: Record<string, Record<string, boolean>> = {};
   if (ids.length > 0) {
-    const { data: invoiceRows } = await supabase
-      .from('platform_invoices')
-      .select('*')
-      .in('school_id', ids)
-      .order('paid_at', { ascending: false });
+    const [{ data: invoiceRows }, { data: featureRows }] = await Promise.all([
+      supabase
+        .from('platform_invoices')
+        .select('*')
+        .in('school_id', ids)
+        .order('paid_at', { ascending: false }),
+      supabase.from('platform_school_features').select('*').in('school_id', ids),
+    ]);
     invoices = ((invoiceRows ?? []) as InvoiceRow[]).map(fromInvoiceRow);
+    overrides = overridesFromRows(featureRows as FeatureOverrideRow[] | null);
   }
 
   const { data: configData } = await supabase.rpc('platform_public_config');
@@ -543,7 +638,65 @@ export async function fetchSchoolSubscriptions(): Promise<{
       }
     : null;
 
-  return { live: true, schools, invoices, config };
+  return { live: true, schools, invoices, config, overrides };
+}
+
+export interface MySchoolEntitlementsResult {
+  live: boolean;
+  schools: Array<{
+    id: string;
+    name: string;
+    shortName: string;
+    division: string;
+    adminEmail: string;
+    plan: PlatformPlan;
+    subscription: string;
+    active: boolean;
+  }>;
+  overrides: Record<string, Record<string, boolean>>;
+}
+
+/** Resolve the signed-in staff/family member's school plan(s) and feature
+ *  overrides through the `my_school_entitlements` RPC. Matching happens
+ *  server-side from the JWT email, so clients cannot claim another tenant. */
+export async function fetchMySchoolEntitlements(): Promise<MySchoolEntitlementsResult> {
+  if (!supabase) return { live: false, schools: [], overrides: {} };
+  const { data, error } = await supabase.rpc('my_school_entitlements');
+  if (error) {
+    console.warn('[platform] could not load school entitlements:', error.message);
+    return { live: false, schools: [], overrides: {} };
+  }
+  const payload = (data ?? {}) as {
+    schools?: Array<{
+      id?: string;
+      name?: string;
+      shortName?: string;
+      division?: string;
+      adminEmail?: string;
+      plan?: string;
+      subscription?: string;
+      active?: boolean;
+    }>;
+    overrides?: Array<{ schoolId?: string; feature?: string; enabled?: boolean }>;
+  };
+  const schools = (payload.schools ?? [])
+    .filter((row) => Boolean(row?.id))
+    .map((row) => ({
+      id: String(row.id),
+      name: String(row.name ?? ''),
+      shortName: String(row.shortName ?? row.name ?? ''),
+      division: String(row.division ?? ''),
+      adminEmail: String(row.adminEmail ?? ''),
+      plan: toPlan(String(row.plan ?? 'Basic')),
+      subscription: toSubscription(String(row.subscription ?? 'Trial')),
+      active: Boolean(row.active),
+    }));
+  const overrides: Record<string, Record<string, boolean>> = {};
+  for (const row of payload.overrides ?? []) {
+    if (!row?.schoolId || !row.feature) continue;
+    (overrides[row.schoolId] ??= {})[row.feature] = Boolean(row.enabled);
+  }
+  return { live: true, schools, overrides };
 }
 
 /** Record a subscription payment for the caller's own school. The RPC is the

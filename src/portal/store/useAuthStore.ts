@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/portal/lib/supabase';
 import { bootstrapData, resetDataToSeed, setSyncMode } from '@/portal/lib/dataSync';
 import { bootstrapPlatform, disablePlatformSync } from '@/portal/lib/platformSync';
+import { bootstrapEntitlements, resetEntitlements } from '@/portal/lib/entitlementSync';
 
 export type Role =
   | 'SUPER_ADMIN'
@@ -433,6 +434,8 @@ function startSync(userId: string) {
   // Platform tables are owner-only; this resolves to a no-op for every other
   // role and for offline/demo sign-ins.
   void bootstrapPlatform();
+  // Resolve the school's plan + feature overrides for portal gating.
+  void bootstrapEntitlements();
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -471,6 +474,7 @@ export const useAuthStore = create<AuthState>()(
           set({ user: demo.user, isAuthenticated: true });
           setSyncMode('anon');
           disablePlatformSync();
+          void bootstrapEntitlements();
           return { success: true };
         }
 
@@ -483,6 +487,7 @@ export const useAuthStore = create<AuthState>()(
         set({ user: null, isAuthenticated: false });
         setSyncMode('anon');
         disablePlatformSync();
+        resetEntitlements();
         resetDataToSeed();
         if (supabase) void supabase.auth.signOut();
       },
@@ -526,6 +531,7 @@ export async function bootstrapAuthSession(): Promise<void> {
       if (event === 'SIGNED_OUT') {
         useAuthStore.setState({ user: null, isAuthenticated: false });
         setSyncMode('anon');
+        resetEntitlements();
         resetDataToSeed();
       }
     });
@@ -544,6 +550,7 @@ export async function bootstrapAuthSession(): Promise<void> {
     }
     setSyncMode('anon');
     disablePlatformSync();
+    resetEntitlements();
     resetDataToSeed();
     return;
   }
