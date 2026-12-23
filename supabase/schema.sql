@@ -786,7 +786,7 @@ begin
 
     v_payment_id := 'pay-' || replace(gen_random_uuid()::text, '-', '');
     v_recorded_by := concat_ws(
-      ' · ',
+      ' | ',
       nullif(payload ->> 'approvedBy', ''),
       case payload ->> 'approvedByRole'
         when 'SUPER_ADMIN' then 'School Owner'
