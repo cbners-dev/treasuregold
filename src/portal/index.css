@@ -194,26 +194,47 @@ html.dark .bg-brand-cream\/70 {
 }
 
 /* Tinted status surfaces --------------------------------------------------- */
-html.dark .bg-emerald-50 {
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/70,
+html.dark .bg-emerald-50\/40 {
   background-color: rgba(16, 185, 129, 0.12);
 }
 html.dark .bg-emerald-100 {
   background-color: rgba(16, 185, 129, 0.2);
 }
-html.dark .bg-amber-50 {
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/70,
+html.dark .bg-amber-50\/60,
+html.dark .bg-amber-50\/40 {
   background-color: rgba(245, 158, 11, 0.12);
 }
-html.dark .bg-rose-50 {
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.2);
+}
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/70,
+html.dark .bg-rose-50\/50 {
   background-color: rgba(244, 63, 94, 0.12);
 }
-html.dark .bg-sky-50 {
+html.dark .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.2);
+}
+html.dark .bg-sky-50,
+html.dark .bg-sky-50\/70 {
   background-color: rgba(14, 165, 233, 0.12);
+}
+html.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.12);
 }
 html.dark .bg-orange-50 {
   background-color: rgba(249, 115, 22, 0.12);
 }
 html.dark .bg-violet-50 {
   background-color: rgba(139, 92, 246, 0.12);
+}
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-50\/60 {
+  background-color: rgba(99, 102, 241, 0.14);
 }
 
 /* Text ramps --------------------------------------------------------------- */
@@ -249,27 +270,35 @@ html.dark .text-emerald-600 {
   color: #34d399;
 }
 html.dark .text-emerald-700,
-html.dark .text-emerald-800 {
+html.dark .text-emerald-800,
+html.dark .text-emerald-900 {
   color: #6ee7b7;
 }
 html.dark .text-amber-600,
 html.dark .text-amber-700,
-html.dark .text-amber-800 {
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
   color: #fcd34d;
 }
 html.dark .text-rose-500,
 html.dark .text-rose-600,
-html.dark .text-rose-700 {
+html.dark .text-rose-700,
+html.dark .text-rose-800 {
   color: #fda4af;
 }
+html.dark .text-red-700 {
+  color: #fca5a5;
+}
 html.dark .text-sky-600,
-html.dark .text-sky-700 {
+html.dark .text-sky-700,
+html.dark .text-sky-900 {
   color: #7dd3fc;
 }
 html.dark .text-orange-700 {
   color: #fdba74;
 }
-html.dark .text-violet-600 {
+html.dark .text-violet-600,
+html.dark .text-indigo-600 {
   color: #c4b5fd;
 }
 
@@ -289,16 +318,29 @@ html.dark .border-slate-300 {
 html.dark .border-brand-cream {
   border-color: #2a2833;
 }
+html.dark .border-emerald-100,
 html.dark .border-emerald-200,
 html.dark .border-emerald-300 {
   border-color: rgba(16, 185, 129, 0.32);
 }
+html.dark .border-amber-100,
 html.dark .border-amber-200 {
   border-color: rgba(245, 158, 11, 0.32);
 }
+html.dark .border-rose-100,
 html.dark .border-rose-200,
 html.dark .border-rose-300 {
   border-color: rgba(244, 63, 94, 0.32);
+}
+html.dark .border-red-100 {
+  border-color: rgba(239, 68, 68, 0.32);
+}
+html.dark .border-sky-100,
+html.dark .border-sky-200 {
+  border-color: rgba(14, 165, 233, 0.32);
+}
+html.dark .border-indigo-200 {
+  border-color: rgba(99, 102, 241, 0.32);
 }
 html.dark .divide-black\/5 > :not([hidden]) ~ :not([hidden]) {
   border-color: rgba(255, 255, 255, 0.08);
