@@ -248,7 +248,6 @@ export default function PortalDashboard() {
 
   const canSee = (feature: Parameters<typeof canAccessFeature>[1]) =>
     canAccessFeature(user.role, feature, features);
-  const familyCanSeeFees = canSee('fees');
   const familyHubVisible =
     canSee('assignments') ||
     canSee('quizzes') ||
@@ -337,6 +336,32 @@ export default function PortalDashboard() {
   const honorific = honorificOf(user.name);
   const salutation = isFamily || !honorific ? firstName : `${honorific} ${firstName}`;
   const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening';
+
+  const announcementPanel = (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-brand-ink">
+          <Megaphone className="h-4 w-4 text-brand-red" /> Announcements
+        </h2>
+        <Link to="/portal/announcements" className="text-[11px] font-bold text-brand-red hover:underline">
+          View all
+        </Link>
+      </div>
+      <div className="mt-4 space-y-3">
+        {visibleAnnouncements.map((a) => (
+          <Link key={a.id} to="/portal/announcements" className="block rounded-xl border border-black/5 p-3 transition-colors hover:bg-slate-50">
+            <p className="text-[12px] font-bold leading-5 text-brand-ink">{a.title}</p>
+            <p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+              {new Date(a.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · {a.audience}
+            </p>
+          </Link>
+        ))}
+        {visibleAnnouncements.length === 0 && (
+          <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-400">No announcements yet.</p>
+        )}
+      </div>
+    </>
+  );
 
   return (
     <div className="space-y-6">
@@ -586,64 +611,17 @@ export default function PortalDashboard() {
                 Linked student profiles will appear here.
               </p>
             )}
+            {canSee('announcements') && (
+              <div className="rounded-xl border border-black/5 p-4">{announcementPanel}</div>
+            )}
           </div>
         </section>
       )}
 
-      {user.role !== 'STUDENT' && (
+      {user.role !== 'STUDENT' && user.role !== 'PARENT' && (
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         {/* Role-specific main list */}
-        {user.role === 'PARENT' ? (
-          <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm xl:col-span-2">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-brand-ink">
-                {user.role === 'PARENT' ? 'My children' : 'My learning'}
-              </h2>
-              {canSee('results') ? (
-                <Link to="/portal/results" className="link-underline text-xs">
-                  Results <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              ) : (
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Linked pupils
-                </span>
-              )}
-            </div>
-            <div className="mt-4 space-y-3">
-              {scopedStudents.map((s) => (
-                <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/5 p-4">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gold/20 text-sm font-extrabold text-brand-gold-dark">
-                      {s.firstName[0]}
-                      {s.surname[0]}
-                    </span>
-                    <div>
-                      <p className="text-sm font-bold text-brand-ink">
-                        {s.firstName} {s.surname}
-                      </p>
-                      <p className="text-[11px] text-slate-400">
-                        {s.className} · {divisionName(s.division)}
-                      </p>
-                    </div>
-                  </div>
-                  {familyCanSeeFees ? (
-                    <div className="flex items-center gap-3">
-                      <Badge tone={statusTone(feeStatus(s))}>{feeStatus(s)}</Badge>
-                      <span className="text-xs font-bold text-brand-ink">{naira(feeBalance(s))}</span>
-                      <Link to="/portal/fees" className="text-[11px] font-bold text-brand-red hover:underline">
-                        Fees
-                      </Link>
-                    </div>
-                  ) : canSee('results') ? (
-                    <Link to="/portal/results" className="text-[11px] font-bold text-brand-red hover:underline">
-                      View results
-                    </Link>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : user.role === 'LIBRARIAN' && canSee('library') ? (
+        {user.role === 'LIBRARIAN' && canSee('library') ? (
           <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm xl:col-span-2">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-brand-ink">Library at a glance</h2>
@@ -797,29 +775,9 @@ export default function PortalDashboard() {
 
         {/* Announcements */}
         {canSee('announcements') && (
-        <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-brand-ink">
-              <Megaphone className="h-4 w-4 text-brand-red" /> Announcements
-            </h2>
-            <Link to="/portal/announcements" className="text-[11px] font-bold text-brand-red hover:underline">
-              View all
-            </Link>
-          </div>
-          <div className="mt-4 space-y-3">
-            {visibleAnnouncements.map((a) => (
-              <Link key={a.id} to="/portal/announcements" className="block rounded-xl border border-black/5 p-3 transition-colors hover:bg-slate-50">
-                <p className="text-[12px] font-bold leading-5 text-brand-ink">{a.title}</p>
-                <p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                  {new Date(a.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · {a.audience}
-                </p>
-              </Link>
-            ))}
-            {visibleAnnouncements.length === 0 && (
-              <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-400">No announcements yet.</p>
-            )}
-          </div>
-        </section>
+          <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+            {announcementPanel}
+          </section>
         )}
       </div>
       )}
