@@ -502,10 +502,22 @@ function SidebarBody({
   const { division: activeDivision, canSwitch } = useActiveDivision();
   const storageKey = `tga:portal-nav:${user.role}`;
 
-  const dashboardGroup = groups.find((g) => g.items.some((i) => i.feature === 'dashboard'));
-  const dashboardItem = dashboardGroup?.items.find((i) => i.feature === 'dashboard');
+  const pinnedItem = groups
+    .flatMap((g) => g.items)
+    .find(
+      (item) =>
+        item.feature === 'dashboard' ||
+        (user.role === 'SOFTWARE_OWNER' && item.feature === 'platform' && item.to === '/portal'),
+    );
   const otherGroups = groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => i.feature !== 'dashboard') }))
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((item) =>
+        pinnedItem
+          ? !(item.to === pinnedItem.to && item.feature === pinnedItem.feature)
+          : true,
+      ),
+    }))
     .filter((g) => g.items.length > 0);
 
   const activeGroup = otherGroups.find((g) =>
@@ -576,12 +588,12 @@ function SidebarBody({
         )}
       </div>
 
-      {/* Dashboard stays pinned while the rest of the menu scrolls. */}
-      {dashboardItem && (
+      {/* Primary overview stays pinned while the rest of the menu scrolls. */}
+      {pinnedItem && (
         <div className="shrink-0 border-b border-white/5 px-3 py-3">
           <NavLink
-            to={dashboardItem.to}
-            end={dashboardItem.end}
+            to={pinnedItem.to}
+            end={pinnedItem.end}
             className={({ isActive }) =>
               cn(
                 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors',
@@ -589,11 +601,11 @@ function SidebarBody({
               )
             }
           >
-            <dashboardItem.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
-            <span className="flex-1">{dashboardItem.label}</span>
-            {(badges[dashboardItem.to] ?? 0) > 0 && (
+            <pinnedItem.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
+            <span className="flex-1">{pinnedItem.label}</span>
+            {(badges[pinnedItem.to] ?? 0) > 0 && (
               <span className="rounded-full bg-brand-gold px-1.5 py-0.5 text-[10px] font-extrabold text-brand-ink">
-                {badges[dashboardItem.to]}
+                {badges[pinnedItem.to]}
               </span>
             )}
           </NavLink>
