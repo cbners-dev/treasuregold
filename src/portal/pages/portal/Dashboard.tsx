@@ -11,6 +11,7 @@ import {
   LibraryBig,
   ListChecks,
   Megaphone,
+  TrendingUp,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -184,6 +185,15 @@ export default function PortalDashboard() {
                 termResult.subjects.length,
             )
           : null;
+        const studentAttendance = attendance.filter((record) => record.studentId === student.id);
+        const attendanceTotal = studentAttendance.reduce((sum, record) => sum + record.total, 0);
+        const childAttendanceRate = attendanceTotal
+          ? Math.round(
+              (studentAttendance.reduce((sum, record) => sum + record.present, 0) /
+                attendanceTotal) *
+                100,
+            )
+          : null;
         return {
           student,
           pendingAssignments,
@@ -199,10 +209,12 @@ export default function PortalDashboard() {
           latestGrade,
           latestAssignment,
           termAverage,
+          childAttendanceRate,
         };
       }),
     [
       scopedStudents,
+      attendance,
       assignments,
       submissions,
       quizzes,
@@ -256,6 +268,12 @@ export default function PortalDashboard() {
     canSee('reading') ||
     canSee('progress') ||
     canSee('achievements');
+  const parentMonitorVisible =
+    canSee('progress') ||
+    canSee('results') ||
+    canSee('attendance') ||
+    canSee('timetable') ||
+    canSee('fees');
   const libraryKpisAllowed = canSee('library');
   const readingKpisAllowed = canSee('reading');
 
@@ -493,8 +511,140 @@ export default function PortalDashboard() {
         </section>
       )}
 
-      {/* Daily learning hub */}
-      {isFamily && familyHubVisible && (
+      {/* Parent monitoring hub — results, attendance, fees and schedules for
+          each child; the learning tools stay with the student account. */}
+      {user.role === 'PARENT' && parentMonitorVisible && (
+        <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-bold text-brand-ink">
+                <TrendingUp className="h-4 w-4 text-brand-red" /> Monitoring &amp; performance
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Progress, attendance, fees and daily schedules for each child.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {canSee('progress') && (
+                <Link to="/portal/progress" className="btn-dark !py-2 text-[11px]">Progress tracker</Link>
+              )}
+              {canSee('results') && (
+                <Link to="/portal/results" className="btn-outline !py-2 text-[11px]">Results</Link>
+              )}
+              {canSee('attendance') && (
+                <Link to="/portal/attendance" className="btn-outline !py-2 text-[11px]">Attendance</Link>
+              )}
+              {canSee('fees') && (
+                <Link to="/portal/fees" className="btn-outline !py-2 text-[11px]">Fees</Link>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-3 lg:grid-cols-2">
+            {familyLearning.map((row) => (
+              <div key={row.student.id} className="rounded-xl border border-black/5 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-gold/20 text-[11px] font-extrabold text-brand-gold-dark">
+                      {row.student.firstName[0]}{row.student.surname[0]}
+                    </span>
+                    <div>
+                      <p className="text-[12px] font-bold text-brand-ink">{row.student.firstName} {row.student.surname}</p>
+                      <p className="text-[10px] text-slate-400">{row.student.className}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {canSee('progress') && row.classRank > 0 && <Badge tone="sky">{ordinal(row.classRank)} in class</Badge>}
+                    {canSee('fees') && <Badge tone={statusTone(feeStatus(row.student))}>{feeStatus(row.student)}</Badge>}
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+                  <MiniStat label="Attendance" value={row.childAttendanceRate !== null ? `${row.childAttendanceRate}%` : '—'} tone="emerald" to={canSee('attendance') ? '/portal/attendance' : undefined} />
+                  <MiniStat label="Term average" value={row.termAverage !== null ? `${row.termAverage}%` : '—'} tone="gold" to={canSee('progress') ? '/portal/progress' : canSee('results') ? '/portal/results' : undefined} />
+                  <MiniStat label="Class position" value={row.classRank > 0 ? ordinal(row.classRank) : '—'} tone="ink" to={canSee('progress') ? '/portal/progress' : undefined} />
+                  <MiniStat label="Fee balance" value={naira(feeBalance(row.student))} tone={feeBalance(row.student) > 0 ? 'red' : 'emerald'} to={canSee('fees') ? '/portal/fees' : undefined} />
+                </div>
+
+                <div className="mt-3 rounded-lg bg-slate-50 p-2.5 text-[10px] leading-5 text-slate-500">
+                  {feeBalance(row.student) > 0 ? (
+                    <>
+                      <strong className="text-brand-ink">{naira(feeBalance(row.student))} fee balance</strong>
+                      {' · '}
+                      {row.student.feesTotal
+                        ? `${Math.min(100, Math.round((row.student.feesPaid / row.student.feesTotal) * 100))}% of session fees paid`
+                        : 'No fees billed yet'}
+                    </>
+                  ) : (
+                    <>
+                      <strong className="text-brand-ink">Fees cleared</strong>
+                      {' · '}
+                      {row.student.feesTotal ? '100% of session fees paid' : 'No fees billed yet'}
+                    </>
+                  )}
+                  {' · '}
+                  Attendance <strong className="text-brand-ink">{row.childAttendanceRate !== null ? `${row.childAttendanceRate}%` : '—'}</strong>
+                </div>
+
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <div className="rounded-lg border border-black/5 p-2.5">
+                    <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                      <CalendarDays className="h-3 w-3" /> Today · {todayName}
+                    </p>
+                    {row.todaySlots.length ? (
+                      <ul className="mt-1 space-y-0.5">
+                        {row.todaySlots.map((slot) => (
+                          <li key={slot.id} className="flex items-center justify-between gap-2 text-[10px] text-slate-600">
+                            <span className="truncate font-semibold">{slot.start} · {slot.subject}</span>
+                            <span className="shrink-0 text-slate-400">{slot.room}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-[10px] text-slate-400">
+                        {todayName === 'Saturday' || todayName === 'Sunday'
+                          ? 'Weekend - a good time for the reading club.'
+                          : 'No lessons scheduled today.'}
+                      </p>
+                    )}
+                  </div>
+                  <div className="rounded-lg border border-black/5 p-2.5">
+                    <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                      <Award className="h-3 w-3" /> Latest results
+                    </p>
+                    <ul className="mt-1 space-y-0.5 text-[10px] text-slate-600">
+                      {row.latestAttempt && (
+                        <li>Quiz · <strong className="text-brand-ink">{row.latestAttempt.score}/{row.latestAttempt.total}</strong></li>
+                      )}
+                      {row.latestGrade && row.latestAssignment && (
+                        <li className="truncate">Assignment · <strong className="text-brand-ink">{row.latestGrade.score}/{row.latestAssignment.points}</strong></li>
+                      )}
+                      {row.termAverage !== null && (
+                        <li>Term average · <strong className="text-brand-ink">{row.termAverage}%</strong></li>
+                      )}
+                      {!row.latestAttempt && !row.latestGrade && row.termAverage === null && (
+                        <li className="text-slate-400">Scores appear after the first quiz or graded assignment.</li>
+                      )}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            ))}
+            {familyLearning.length === 0 && (
+              <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-400">
+                Linked student profiles will appear here.
+              </p>
+            )}
+            {canSee('announcements') && (
+              <div className="rounded-xl border border-black/5 p-4">{announcementPanel}</div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Student daily learning hub — matches the parent portal card structure
+          but keeps the learner tools on the student account only. */}
+      {user.role === 'STUDENT' && familyHubVisible && (
         <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>

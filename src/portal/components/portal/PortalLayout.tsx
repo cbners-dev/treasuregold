@@ -143,6 +143,7 @@ function mobileTabsFor(role: Role): NavItem[] {
     case 'TEACHER':
       return [dashboard, assignments, quizzes, students];
     case 'PARENT':
+      return [dashboard, progress, results, fees];
     case 'STUDENT':
       return [dashboard, assignments, quizzes, progress];
     default:
@@ -207,9 +208,8 @@ function rawNavFor(role: Role): NavGroup[] {
     case 'PARENT':
       return [
         { label: 'Overview', items: [dashboard] },
-        { label: 'Daily Learning', items: [assignments, quizzes, lms, reading, tutor] },
-        { label: 'Progress & Rewards', items: [progress, achievements, competitions, kingdom, results] },
-        { label: 'School Life', items: [timetable, attendance, fees, library, idCards] },
+        { label: 'Monitoring', items: [progress, results, attendance, timetable, fees] },
+        { label: 'School Life', items: [idCards] },
         { label: 'Communication', items: [announcements] },
         { label: 'Account', items: [profile] },
       ];

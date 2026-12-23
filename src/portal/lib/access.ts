@@ -75,7 +75,26 @@ const LIBRARIAN_FEATURES: Feature[] = [
   'reading',
 ];
 
+/**
+ * Parents monitor their children's progress and school life; the learning
+ * experience itself belongs to students. Teachers post work, parents track
+ * results, attendance, fees and schedules without being given learner tools.
+ */
 const PARENT_FEATURES: Feature[] = [
+  'dashboard',
+  'fees',
+  'timetable',
+  'results',
+  'attendance',
+  'announcements',
+  'progress',
+  'id-cards',
+  'profile',
+];
+
+/** Students get the full learning experience and can settle their own fee
+ *  balances from the portal's My Fees card (Make Payment button). */
+const STUDENT_FEATURES: Feature[] = [
   'dashboard',
   'fees',
   'library',
@@ -96,10 +115,6 @@ const PARENT_FEATURES: Feature[] = [
   'progress',
   'id-cards',
 ];
-
-/** Students get the learning experience and can settle their own fee
- *  balances from the portal's My Fees card (Make Payment button). */
-const STUDENT_FEATURES: Feature[] = PARENT_FEATURES;
 
 const SUPER_ADMIN_FEATURES: Feature[] = [...ADMIN_FEATURES, 'payment-settings', 'academics'];
 
