@@ -13,7 +13,7 @@ export function Logo({
 }) {
   return (
     <a href="/" className={cn('flex min-w-0 max-w-full items-center gap-3', className)} aria-label="Treasure-Gold Academy — home">
-      <span className="logo-chip flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-cream p-1 shadow-sm ring-1 ring-brand-gold/35">
+      <span className="logo-chip crest-tile flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1 shadow-sm ring-1 ring-brand-gold/35">
         <img
           src="/brand/tga-crest.png"
           alt="Treasure-Gold Academy crest"

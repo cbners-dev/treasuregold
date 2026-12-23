@@ -155,7 +155,7 @@ export function ApplicationForm() {
           <button type="button" className="btn-outline" onClick={() => { setResult(null); setForm(initialState); }}>
             Submit another application
           </button>
-          <a href={`mailto:admissions@tresuregold.com.ng?subject=Admission application ${result.reference}`} className="btn-primary">
+          <a href={`mailto:admissions@treasuregold.com.ng?subject=Admission application ${result.reference}`} className="btn-primary">
             Email admissions
           </a>
         </div>

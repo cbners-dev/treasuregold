@@ -28,7 +28,7 @@ export type { PlatformPlan };
 export type SubscriptionStatus = 'Active' | 'Trial' | 'Past due' | 'Suspended';
 export type PaystackMode = 'test' | 'live';
 
-/** Official school contact details (kkics.com.ng). Used for the owner account
+/** Official school contact details. Used for the owner account
  *  settings and as the default for every enrolled school. */
 export const OFFICIAL_CONTACT = {
   phone: '+2349137159116',

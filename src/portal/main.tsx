@@ -27,14 +27,6 @@ export function bootPortal() {
   if (initialUser?.id) void bootstrapData(initialUser.id);
   void bootstrapAuthSession();
   void loadSiteContent();
-
-  if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/portal-sw.js').catch(() => {
-        /* offline support is progressive; the portal works without it */
-      });
-    });
-  }
 }
 
 export function mountPortal(el: HTMLElement) {

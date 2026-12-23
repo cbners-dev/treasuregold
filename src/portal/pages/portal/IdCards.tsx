@@ -46,7 +46,7 @@ function IdCardPreview({ record, side }: { record: IdCardRecord; side: IdCardSid
             <img
               src="/brand/tga-crest.png"
               alt="Treasure-Gold Academy crest"
-              className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1 shadow-md sm:h-14 sm:w-14"
+              className="paper-surface h-12 w-12 shrink-0 rounded-xl object-contain p-1 shadow-md sm:h-14 sm:w-14"
             />
             <div className="min-w-0">
               <p className="font-display text-[13px] font-bold leading-tight text-white sm:text-base">Treasure-Gold Academy</p>
@@ -89,7 +89,7 @@ function IdCardPreview({ record, side }: { record: IdCardRecord; side: IdCardSid
                 Valid for session {record.session || '—'}
               </p>
             </div>
-            <div className="shrink-0 rounded-xl bg-white p-1.5 text-center shadow-lg">
+            <div className="paper-surface shrink-0 rounded-xl p-1.5 text-center shadow-lg">
               <img src={qrUrl} alt="Verification QR code" className="h-[64px] w-[64px] sm:h-[74px] sm:w-[74px]" />
               <p className="mt-0.5 text-[5px] font-bold tracking-wider text-[#071A4A]">SCAN TO VERIFY</p>
             </div>
@@ -101,7 +101,7 @@ function IdCardPreview({ record, side }: { record: IdCardRecord; side: IdCardSid
 
   return (
     <div
-      className="relative w-full max-w-[432px] overflow-hidden rounded-2xl bg-white text-[#0B1530] shadow-2xl ring-1 ring-black/10"
+      className="paper-surface relative w-full max-w-[432px] overflow-hidden rounded-2xl text-[#0B1530] shadow-2xl ring-1 ring-black/10"
       style={{ aspectRatio: '1012 / 638' }}
     >
       <div className="relative bg-[#071A4A] px-4 py-3 text-white sm:px-[4.5%]">
@@ -109,7 +109,7 @@ function IdCardPreview({ record, side }: { record: IdCardRecord; side: IdCardSid
           <img
             src="/brand/tga-crest.png"
             alt="Treasure-Gold Academy crest"
-            className="h-9 w-9 rounded-lg bg-white object-contain p-0.5 sm:h-10 sm:w-10"
+            className="paper-surface h-9 w-9 rounded-lg object-contain p-0.5 sm:h-10 sm:w-10"
           />
           <div>
             <p className="font-display text-[12px] font-bold leading-tight text-white sm:text-sm">Treasure-Gold Academy</p>
@@ -150,7 +150,7 @@ function IdCardPreview({ record, side }: { record: IdCardRecord; side: IdCardSid
             </>
           )}
           <div className="mt-1.5 flex items-end gap-2">
-            <img src={qrUrl} alt="Verification QR code" className="h-12 w-12 shrink-0 rounded-md border border-black/10 bg-white p-0.5 sm:h-14 sm:w-14" />
+            <img src={qrUrl} alt="Verification QR code" className="paper-surface h-12 w-12 shrink-0 rounded-md border border-black/10 p-0.5 sm:h-14 sm:w-14" />
             <div className="min-w-0 flex-1 border-t border-black/20 pb-0.5 pt-0.5 text-[5px] font-bold uppercase tracking-wider text-slate-400 sm:text-[5.5px]">
               Authorised signature
             </div>

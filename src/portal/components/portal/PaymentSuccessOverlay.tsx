@@ -93,7 +93,7 @@ export function PaymentSuccessOverlay({ success, reloadDelayMs = 2600 }: Payment
             <motion.img
               src="/brand/tga-crest.png"
               alt="Treasure-Gold Academy crest"
-              className="h-16 w-16 rounded-2xl bg-white/95 p-1.5 shadow-2xl sm:h-20 sm:w-20"
+              className="crest-tile h-16 w-16 rounded-2xl p-1.5 shadow-2xl sm:h-20 sm:w-20"
               initial={{ scale: 0.5, rotate: -12, opacity: 0 }}
               animate={{ scale: 1, rotate: 0, opacity: 1 }}
               transition={{ delay: 0.08, type: 'spring', stiffness: 200, damping: 14 }}

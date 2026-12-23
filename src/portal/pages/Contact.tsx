@@ -9,10 +9,10 @@ import { useDataStore } from '@/portal/store/useDataStore';
 import { useSiteContentStore } from '@/portal/store/useSiteContentStore';
 
 const departments = [
-  { icon: 'GraduationCap', title: 'Admissions', email: 'admissions@tresuregold.com.ng', detail: 'Applications, visits and enrolment' },
-  { icon: 'Wallet', title: 'Bursary', email: 'accounts@kkics.com.ng', detail: 'Fees, payments and receipts' },
-  { icon: 'ShieldCheck', title: 'Safeguarding', email: 'safeguarding@kkics.com.ng', detail: 'Child protection concerns' },
-  { icon: 'BookOpen', title: 'Academic office', email: 'academics@kkics.com.ng', detail: 'Curriculum, results and transcripts' },
+  { icon: 'GraduationCap', title: 'Admissions', email: 'admissions@treasuregold.com.ng', detail: 'Applications, visits and enrolment' },
+  { icon: 'Wallet', title: 'Bursary', email: 'accounts@treasuregold.com.ng', detail: 'Fees, payments and receipts' },
+  { icon: 'ShieldCheck', title: 'Safeguarding', email: 'safeguarding@treasuregold.com.ng', detail: 'Child protection concerns' },
+  { icon: 'BookOpen', title: 'Academic office', email: 'academics@treasuregold.com.ng', detail: 'Curriculum, results and transcripts' },
 ];
 
 const empty = { name: '', email: '', phone: '', subject: '', message: '' };

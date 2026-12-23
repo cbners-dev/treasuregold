@@ -18,6 +18,9 @@ const portalLinks = [
   { label: 'Apply Online', href: '/admissions#apply' },
 ];
 
+// Never render placeholder links: only verified social profiles are shown.
+const socials = school.socials.filter((s) => s.href && s.href !== '#');
+
 export function SiteFooter() {
   const settings = useSiteContentStore((s) => s.content.settings);
   const contact = {
@@ -42,18 +45,20 @@ export function SiteFooter() {
               A modern international school community — Treasure-Gold Nursery and Primary School and Treasure-Gold
               International High School — raising confident, compassionate and capable young people.
             </p>
-            <div className="mt-6 flex justify-center gap-2 lg:justify-start">
-              {school.socials.map((s) => (
-                <a
-                  key={s.label}
-                  href={s.href}
-                  aria-label={s.label}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/70 transition-colors hover:border-brand-gold/50 hover:text-brand-gold"
-                >
-                  <Icon name={s.label === 'X (Twitter)' ? 'Twitter' : s.label} className="h-4 w-4" />
-                </a>
-              ))}
-            </div>
+            {socials.length > 0 && (
+              <div className="mt-6 flex justify-center gap-2 lg:justify-start">
+                {socials.map((s) => (
+                  <a
+                    key={s.label}
+                    href={s.href}
+                    aria-label={s.label}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/70 transition-colors hover:border-brand-gold/50 hover:text-brand-gold"
+                  >
+                    <Icon name={s.label === 'X (Twitter)' ? 'Twitter' : s.label} className="h-4 w-4" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="lg:col-span-2">

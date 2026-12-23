@@ -95,7 +95,7 @@ function Hero() {
             <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-red/25 blur-2xl" />
             <div className="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-brand-gold/20 blur-2xl" />
             <div className="relative flex flex-col items-center text-center">
-              <div className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-3xl bg-brand-cream p-3 shadow-xl sm:h-48 sm:w-48">
+              <div className="crest-tile flex h-40 w-40 items-center justify-center overflow-hidden rounded-3xl p-3 shadow-xl sm:h-48 sm:w-48">
                 <img
                   src="/brand/tga-crest.png"
                   alt="Treasure-Gold Academy crest"

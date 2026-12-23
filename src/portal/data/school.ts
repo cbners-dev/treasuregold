@@ -16,8 +16,8 @@ export const school = {
   contact: {
     address: 'Igoba, Akure North, Ondo State, Nigeria',
     phone: '+2349137159116',
-    email: 'info@tresuregold.com.ng',
-    admissionsEmail: 'admissions@tresuregold.com.ng',
+    email: 'info@treasuregold.com.ng',
+    admissionsEmail: 'admissions@treasuregold.com.ng',
     hours: 'Monday – Friday, 7:30 AM – 4:00 PM',
   },
   socials: [
