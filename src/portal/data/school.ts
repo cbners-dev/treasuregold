@@ -33,13 +33,13 @@ export const divisions = [
     slug: 'nursery-primary',
     name: 'Treasure-Gold Nursery and Primary School',
     shortName: 'Nursery & Primary',
-    levels: 'Nursery 1 – Primary 6',
+    levels: 'Creche – Primary 6',
     ages: 'Ages 2 – 11',
     accent: 'gold',
     summary:
       'A warm, playful and academically strong foundation where curiosity is celebrated, confidence is built, and every child is known by name.',
     highlights: [
-      'Nursery, Kindergarten and Primary education',
+      'Creche, Nursery, Kindergarten (KG 1 & KG 2) and Primary education',
       'Phonics, numeracy and early literacy programme',
       'Creative arts, music and structured play',
       'ICT and digital learning from the early years',
@@ -273,7 +273,7 @@ export const faqs = [
   },
   {
     q: 'Which classes do you accept?',
-    a: 'The Nursery and Primary School accepts children from Nursery 1 through Primary 6. The International High School accepts students into JSS 1–3 and SSS 1–3, subject to placement assessment and available spaces.',
+    a: 'The Nursery and Primary School accepts children from Creche through Primary 6, including Nursery 1, Nursery 2, KG 1, KG 2 and Primary 1–6. The International High School accepts students into JSS 1–3 and SSS 1–3, subject to placement assessment and available spaces.',
   },
   {
     q: 'What documents are required?',

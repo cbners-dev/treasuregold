@@ -60,9 +60,10 @@ const HIGH_SCHOOL_CLASSES = new Set([
 ]);
 
 const CLASS_HINTS: Array<{ pattern: RegExp; className: string }> = [
-  { pattern: /\bK\s*G\s*2\b/i, className: 'Kindergarten' },
-  { pattern: /\bK\s*G\s*1\b/i, className: 'Kindergarten' },
-  { pattern: /\bK\s*I\s*N\s*D\s*E\s*R\s*G\s*A\s*R\s*T\s*E\s*N\b/i, className: 'Kindergarten' },
+  { pattern: /\bC\s*R\s*[EÈÉ]\s*C\s*H\s*E\b/i, className: 'Creche' },
+  { pattern: /\bK\s*G[\s.-]*2\b|\bK\s*I\s*N\s*D\s*E\s*R\s*G\s*A\s*R\s*T\s*E\s*N[\s.-]*2\b/i, className: 'KG 2' },
+  { pattern: /\bK\s*G[\s.-]*1\b|\bK\s*I\s*N\s*D\s*E\s*R\s*G\s*A\s*R\s*T\s*E\s*N[\s.-]*1\b/i, className: 'KG 1' },
+  { pattern: /\bK\s*I\s*N\s*D\s*E\s*R\s*G\s*A\s*R\s*T\s*E\s*N\b/i, className: 'KG 2' },
   { pattern: /\bN\s*U\s*R\s*S\s*E\s*R\s*Y\s*1\b/i, className: 'Nursery 1' },
   { pattern: /\bN\s*U\s*R\s*S\s*E\s*R\s*Y\s*2\b/i, className: 'Nursery 2' },
   { pattern: /\bP\s*R\s*I\s*M\s*A\s*R\s*Y\s*1\b|\bP\s*R\s*Y\s*1\b/i, className: 'Primary 1' },

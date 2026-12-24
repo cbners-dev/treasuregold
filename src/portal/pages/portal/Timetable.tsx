@@ -15,13 +15,9 @@ import { Badge, Field, Modal, Panel, fieldClass } from '@/portal/components/port
 import { canManage as canManageFeature } from '@/portal/lib/access';
 import { useActiveDivision } from '@/portal/lib/division';
 import { cn } from '@/portal/lib/cn';
+import { CLASSES_BY_DIVISION as classesByDivision } from '@/portal/lib/classes';
 
 const DAYS: Weekday[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-
-const classesByDivision: Record<DivisionKey, string[]> = {
-  NURSERY_PRIMARY: ['Nursery 1', 'Nursery 2', 'Kindergarten', 'Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5', 'Primary 6'],
-  HIGH_SCHOOL: ['JSS 1', 'JSS 2', 'JSS 3', 'SSS 1', 'SSS 2', 'SSS 3'],
-};
 
 const emptySlot = {
   day: 'Monday' as Weekday,

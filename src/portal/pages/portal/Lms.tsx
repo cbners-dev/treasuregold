@@ -27,15 +27,11 @@ import { CbtWorkspace } from '@/portal/pages/portal/Cbt';
 import { canManage as canManageFeature } from '@/portal/lib/access';
 import { useActiveDivision } from '@/portal/lib/division';
 import { cn } from '@/portal/lib/cn';
+import { CLASSES_BY_DIVISION as classesByDivision } from '@/portal/lib/classes';
 
 const TYPES: MaterialType[] = ['Note', 'Video', 'Assignment', 'Quiz', 'Practice Test', 'CBT'];
 /** CBTs are configured and taken through the CBT engine tab, not added as static materials. */
 const MATERIAL_TYPES: MaterialType[] = TYPES.filter((t) => t !== 'CBT');
-
-const classesByDivision: Record<DivisionKey, string[]> = {
-  NURSERY_PRIMARY: ['Nursery 1', 'Nursery 2', 'Kindergarten', 'Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5', 'Primary 6'],
-  HIGH_SCHOOL: ['JSS 1', 'JSS 2', 'JSS 3', 'SSS 1', 'SSS 2', 'SSS 3'],
-};
 
 const typeMeta: Record<MaterialType, { icon: typeof BookOpen; tone: string }> = {
   Note: { icon: FileText, tone: 'bg-brand-gold/20 text-brand-gold-dark' },

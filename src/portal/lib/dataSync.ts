@@ -1,5 +1,6 @@
 import { SEED_COLLECTIONS, SEED_SETTINGS, useDataStore } from '@/portal/store/useDataStore';
 import { supabase } from '@/portal/lib/supabase';
+import { normaliseClassName } from '@/portal/lib/classes';
 
 /**
  * Two-way bridge between the Zustand data store and Supabase.
@@ -124,6 +125,27 @@ function orderByLocal(collection: string, local: Item[], incoming: Item[]): Item
     .map(({ item }) => item);
 }
 
+function normaliseClassReferences(item: Item): Item {
+  let next: Item | null = null;
+  if (typeof item.className === 'string') {
+    const className = normaliseClassName(item.className);
+    if (className !== item.className) next = { ...item, className };
+  }
+  for (const key of ['classes', 'classNames']) {
+    const list = item[key];
+    if (!Array.isArray(list)) continue;
+    let changed = false;
+    const normalised = list.map((value) => {
+      if (typeof value !== 'string') return value;
+      const mapped = normaliseClassName(value);
+      if (mapped !== value) changed = true;
+      return mapped;
+    });
+    if (changed) next = { ...(next ?? item), [key]: normalised };
+  }
+  return next ?? item;
+}
+
 function reconcileStudentFees(students: Item[], payments: Item[]): Item[] {
   const totals = new Map<string, number>();
   for (const p of payments) {
@@ -164,7 +186,7 @@ function applyRows(rows: Row[]) {
 
   for (const key of COLLECTION_KEYS) {
     const local = state[key] as unknown as Item[];
-    patch[key] = orderByLocal(key, local, byCollection.get(key) ?? []);
+    patch[key] = orderByLocal(key, local, byCollection.get(key) ?? []).map(normaliseClassReferences);
   }
 
   // Reconcile student feesPaid from the payment ledger so totals always add up.

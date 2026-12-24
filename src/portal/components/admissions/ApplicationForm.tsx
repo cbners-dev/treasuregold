@@ -3,6 +3,7 @@ import { Icon } from '@/portal/components/ui/Icon';
 import { cn } from '@/portal/lib/cn';
 import { divisions } from '@/portal/data/school';
 import { useDataStore, type DivisionKey } from '@/portal/store/useDataStore';
+import { CLASSES_BY_DIVISION } from '@/portal/lib/classes';
 
 type FormState = {
   division: string;
@@ -38,10 +39,8 @@ const initialState: FormState = {
   notes: '',
 };
 
-const classesByDivision: Record<string, string[]> = {
-  'nursery-primary': ['Nursery 1', 'Nursery 2', 'Kindergarten', 'Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5', 'Primary 6'],
-  'high-school': ['JSS 1', 'JSS 2', 'JSS 3', 'SSS 1', 'SSS 2', 'SSS 3'],
-};
+const classesForDivision = (divisionSlug: string) =>
+  CLASSES_BY_DIVISION[divisionSlug === 'high-school' ? 'HIGH_SCHOOL' : 'NURSERY_PRIMARY'];
 
 export function ApplicationForm() {
   const submitApplication = useDataStore((s) => s.submitApplication);
@@ -179,7 +178,7 @@ export function ApplicationForm() {
         <Field label="Class applying for" required error={errors.classApplyingFor}>
           <select value={form.classApplyingFor} onChange={set('classApplyingFor')} className={inputClass}>
             <option value="">Select class</option>
-            {(classesByDivision[form.division] ?? []).map((c) => (
+            {classesForDivision(form.division).map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>

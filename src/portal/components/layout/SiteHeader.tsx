@@ -16,7 +16,7 @@ const primaryLinks = [
 ];
 
 const divisionLinks = [
-  { label: 'Nursery & Primary School', href: '/nursery-primary', desc: 'Nursery 1 – Primary 6' },
+  { label: 'Nursery & Primary School', href: '/nursery-primary', desc: 'Creche – Primary 6' },
   { label: 'International High School', href: '/high-school', desc: 'JSS 1 – SSS 3' },
 ];
 

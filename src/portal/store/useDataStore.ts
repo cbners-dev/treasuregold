@@ -984,7 +984,7 @@ const seedStudents: Student[] = [
     surname: 'Okon',
     gender: 'Male',
     division: 'NURSERY_PRIMARY',
-    className: 'Kindergarten',
+    className: 'KG 2',
     guardianName: 'Mr. Peter Okon',
     guardianEmail: 'peter.okon@example.com',
     guardianPhone: '+234 803 111 0010',
