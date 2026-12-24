@@ -79,7 +79,7 @@ export default async function AboutPage() {
                   <ArticleBody
                     content={
                       s.overview?.body ??
-                      `Treasure-Gold Academy is a caring learning community committed to academic excellence, discipline, creativity, and values that prepare children for a brighter tomorrow. We provide quality education across Nursery/Pre-School, Primary School (Grade 1–6), and Secondary School (JSS 1–3).
+                      `Treasure-Gold Academy is a caring learning community committed to academic excellence, discipline, creativity, and values that prepare children for a brighter tomorrow. We provide quality education across Nursery/Pre-School, Primary School (Grade 1–5), and Secondary School (JSS 1–3).
 
 Located in Igoba, Akure North, Ondo State, our school provides a safe, secure and conducive learning environment where children can grow academically, morally and spiritually.`
                     }

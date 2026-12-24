@@ -12,6 +12,18 @@ export type ApplicationStatus =
   | 'Accepted'
   | 'Declined';
 
+export interface PromotionHistoryEntry {
+  session: string;
+  at: string;
+  fromClass: string;
+  toClass: string;
+  fromDivision: DivisionKey;
+  toDivision: DivisionKey;
+  outcome: 'Promoted' | 'Graduated';
+  by?: string;
+  byEmail?: string;
+}
+
 export interface Student {
   id: string;
   admissionNo: string;
@@ -37,6 +49,11 @@ export interface Student {
   feesTotal: number;
   feesPaid: number;
   enrolledAt: string;
+  /** Audit trail of end-of-session class promotions performed in the portal. */
+  promotionHistory?: PromotionHistoryEntry[];
+  lastPromotedSession?: string;
+  lastPromotionAt?: string;
+  graduatedAt?: string;
 }
 
 export type MaterialType = 'Note' | 'Video' | 'Assignment' | 'Quiz' | 'Practice Test' | 'CBT';
@@ -2420,7 +2437,7 @@ const seedCompetitions: Competition[] = [
     rules:
       'Four students per class. Questions are read by the quizmaster and each team has 30 seconds to respond. The highest cumulative score after four rounds wins.',
     subjects: ['General Knowledge', 'Current Affairs', 'Social Studies', 'Bible Knowledge'],
-    classes: ['Primary 4', 'Primary 5', 'Primary 6'],
+    classes: ['Primary 4', 'Primary 5'],
     opensAt: dateOffset(14),
     status: 'Announced',
     prize: 'Certificates and new books for the class reading corner.',

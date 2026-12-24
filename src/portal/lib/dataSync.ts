@@ -1,4 +1,4 @@
-import { SEED_COLLECTIONS, SEED_SETTINGS, useDataStore } from '@/portal/store/useDataStore';
+import { SEED_COLLECTIONS, SEED_SETTINGS, useDataStore, type Student } from '@/portal/store/useDataStore';
 import { supabase } from '@/portal/lib/supabase';
 import { normaliseClassName } from '@/portal/lib/classes';
 
@@ -465,4 +465,25 @@ export function startSyncWatcher() {
 export function setSyncMode(next: 'anon' | 'auth') {
   mode = next;
   if (next === 'anon') clearPending();
+}
+
+/**
+ * Replace student records with rows already written by a trusted server-side
+ * RPC/action, without queueing a duplicate client upsert. Used by the
+ * promotion engine, which validates and writes the progression atomically.
+ */
+export function applyServerStudentUpdates(updated: Array<{ id: string; data: Student }>) {
+  if (updated.length === 0) return;
+  const byId = new Map(updated.map((row) => [row.id, row.data]));
+  suppress = true;
+  try {
+    useDataStore.setState((state) => ({
+      students: state.students.map((student) => {
+        const next = byId.get(student.id);
+        return next ? { ...student, ...next } : student;
+      }),
+    }));
+  } finally {
+    suppress = false;
+  }
 }

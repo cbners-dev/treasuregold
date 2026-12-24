@@ -27,7 +27,7 @@ const pages = [
     title: "Home",
     seoTitle: "Treasure-Gold Academy | Growing Bright Minds. Building Godly Character.",
     seoDescription:
-      "Treasure-Gold Academy, Igoba, Akure North, Ondo State. A caring learning community for Nursery, Primary (Grade 1–6) and Junior Secondary (JSS 1–3).",
+      "Treasure-Gold Academy, Igoba, Akure North, Ondo State. A caring learning community for Nursery, Primary (Grade 1–5) and Junior Secondary (JSS 1–3).",
     sections: [
       {
         sectionKey: "hero",
@@ -171,7 +171,7 @@ const pages = [
         sectionKey: "overview",
         eyebrow: "Our school",
         heading: "A Place to Learn, Grow and Shine",
-        body: "Treasure-Gold Academy is a caring learning community committed to academic excellence, discipline, creativity, and values that prepare children for a brighter tomorrow. We provide education across Nursery/Pre-School, Primary School (Grade 1–6), and Junior Secondary School (JSS 1–3).\n\nLocated in Igoba, Akure North, Ondo State, the school provides a safe, secure and conducive learning environment where children can grow academically, morally and spiritually. Our teachers work closely with parents so that home and school support the same values.\n\n## Our promise\nWe will know your child, teach with care, keep our expectations clear, and communicate honestly with you about their progress.",
+        body: "Treasure-Gold Academy is a caring learning community committed to academic excellence, discipline, creativity, and values that prepare children for a brighter tomorrow. We provide education across Nursery/Pre-School, Primary School (Grade 1–5), and Junior Secondary School (JSS 1–3).\n\nLocated in Igoba, Akure North, Ondo State, the school provides a safe, secure and conducive learning environment where children can grow academically, morally and spiritually. Our teachers work closely with parents so that home and school support the same values.\n\n## Our promise\nWe will know your child, teach with care, keep our expectations clear, and communicate honestly with you about their progress.",
         imageUrl: "/images/classroom-activity.jpg",
         imageAlt: "Pupils engaged in a classroom activity at Treasure-Gold Academy",
       },
@@ -258,7 +258,7 @@ const pages = [
     title: "Admissions",
     seoTitle: "Admissions",
     seoDescription:
-      "Enquire about admission to Treasure-Gold Academy — Nursery, Primary Grade 1–6 and Junior Secondary JSS 1–3 in Igoba, Akure North, Ondo State.",
+      "Enquire about admission to Treasure-Gold Academy — Nursery, Primary Grade 1–5 and Junior Secondary JSS 1–3 in Igoba, Akure North, Ondo State.",
     sections: [
       {
         sectionKey: "hero",
@@ -312,7 +312,7 @@ const pages = [
           {
             label: "Which classes do you offer?",
             description:
-              "We welcome enquiries for Nursery/Pre-School, Primary School (Grade 1–6) and Junior Secondary School (JSS 1–3).",
+              "We welcome enquiries for Nursery/Pre-School, Primary School (Grade 1–5) and Junior Secondary School (JSS 1–3).",
           },
           {
             label: "How do I start an admission enquiry?",
@@ -440,7 +440,7 @@ const programmes = [
   {
     name: "Primary School",
     slug: "primary-school",
-    gradeRange: "Grade 1–6",
+    gradeRange: "Grade 1–5",
     shortDescription:
       "A strong academic foundation with caring teaching, clear expectations and opportunities to grow in character and confidence.",
     fullDescription:
@@ -449,9 +449,9 @@ const programmes = [
     imageAlt: "Primary pupils of Treasure-Gold Academy together in school uniform",
     displayOrder: 2,
     status: "PUBLISHED",
-    seoTitle: "Primary School (Grade 1–6)",
+    seoTitle: "Primary School (Grade 1–5)",
     seoDescription:
-      "Primary School Grade 1–6 at Treasure-Gold Academy — strong foundations in literacy, numeracy, character and confidence.",
+      "Primary School Grade 1–5 at Treasure-Gold Academy — strong foundations in literacy, numeracy, character and confidence.",
   },
   {
     name: "Junior Secondary School",

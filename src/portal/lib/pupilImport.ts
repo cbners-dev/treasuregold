@@ -71,7 +71,6 @@ const CLASS_HINTS: Array<{ pattern: RegExp; className: string }> = [
   { pattern: /\bP\s*R\s*I\s*M\s*A\s*R\s*Y\s*3\b|\bP\s*R\s*Y\s*3\b/i, className: 'Primary 3' },
   { pattern: /\bP\s*R\s*I\s*M\s*A\s*R\s*Y\s*4\b|\bP\s*R\s*Y\s*4\b/i, className: 'Primary 4' },
   { pattern: /\bP\s*R\s*I\s*M\s*A\s*R\s*Y\s*5\b|\bP\s*R\s*Y\s*5\b/i, className: 'Primary 5' },
-  { pattern: /\bP\s*R\s*I\s*M\s*A\s*R\s*Y\s*6\b|\bP\s*R\s*Y\s*6\b/i, className: 'Primary 6' },
   { pattern: /\bJ\s*S\s*S\s*1\b/i, className: 'JSS 1' },
   { pattern: /\bJ\s*S\s*S\s*2\b/i, className: 'JSS 2' },
   { pattern: /\bJ\s*S\s*S\s*3\b/i, className: 'JSS 3' },

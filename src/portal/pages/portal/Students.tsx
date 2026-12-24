@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Loader2, Pencil, Search, Upload, UserPlus, Users, X } from 'lucide-react';
+import { CheckCircle2, GraduationCap, Loader2, Pencil, Search, Upload, UserPlus, Users, X } from 'lucide-react';
 import { useAuthStore } from '@/portal/store/useAuthStore';
 import { useEntitlementStore } from '@/portal/store/useEntitlementStore';
 import {
@@ -16,6 +16,7 @@ import {
 } from '@/portal/store/useDataStore';
 import { Badge, Field, Modal, Panel, fieldClass, statusTone } from '@/portal/components/portal/ui';
 import { StudentImportModal } from '@/portal/components/portal/StudentImportModal';
+import { StudentPromotionModal } from '@/portal/components/portal/StudentPromotionModal';
 import { canAccessFeature, canManage } from '@/portal/lib/access';
 import { flushDataNow } from '@/portal/lib/dataSync';
 import { useActiveDivision } from '@/portal/lib/division';
@@ -53,6 +54,8 @@ export default function PortalStudents() {
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [importNotice, setImportNotice] = useState('');
+  const [showPromotion, setShowPromotion] = useState(false);
+  const [promotionNotice, setPromotionNotice] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Student | null>(null);
   const [form, setForm] = useState(emptyStudent);
@@ -189,6 +192,17 @@ export default function PortalStudents() {
               type="button"
               className="btn-outline !py-2.5 text-[13px]"
               onClick={() => {
+                setPromotionNotice('');
+                setShowPromotion(true);
+              }}
+              title="Promote pupils to their next class for the new session"
+            >
+              <GraduationCap className="h-4 w-4" /> Promote pupils
+            </button>
+            <button
+              type="button"
+              className="btn-outline !py-2.5 text-[13px]"
+              onClick={() => {
                 setImportNotice('');
                 setShowImport(true);
               }}
@@ -218,6 +232,24 @@ export default function PortalStudents() {
             onClick={() => setImportNotice('')}
             className="rounded p-0.5 text-emerald-700/70 hover:bg-emerald-100 hover:text-emerald-900"
             aria-label="Dismiss import message"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {promotionNotice && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[12px] font-medium text-emerald-800"
+        >
+          <GraduationCap className="mt-0.5 h-4 w-4 shrink-0" />
+          <p className="flex-1">{promotionNotice}</p>
+          <button
+            type="button"
+            onClick={() => setPromotionNotice('')}
+            className="rounded p-0.5 text-emerald-700/70 hover:bg-emerald-100 hover:text-emerald-900"
+            aria-label="Dismiss promotion message"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -424,6 +456,32 @@ export default function PortalStudents() {
             </div>
             )}
 
+            {selected.promotionHistory && selected.promotionHistory.length > 0 && (
+              <div className="rounded-xl border border-black/5 p-4">
+                <p className="text-xs font-bold text-brand-ink">Promotion history</p>
+                <div className="mt-3 space-y-2">
+                  {[...selected.promotionHistory].reverse().map((entry, index) => (
+                    <div
+                      key={`${entry.session}-${entry.at}-${index}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[12px] font-bold text-brand-ink">
+                          {entry.fromClass} → {entry.toClass}
+                          {entry.toDivision !== entry.fromDivision ? ` · ${divisionName(entry.toDivision)}` : ''}
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-slate-400">
+                          {entry.session} · {new Date(entry.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {entry.by ? ` · ${entry.by}` : ''}
+                        </p>
+                      </div>
+                      <Badge tone={entry.outcome === 'Graduated' ? 'gold' : 'emerald'}>{entry.outcome}</Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-4">
               {canAdd ? (
                 <button
@@ -542,6 +600,22 @@ export default function PortalStudents() {
         onImported={(count, className) => {
           setImportNotice(
             `Imported ${count} pupil${count === 1 ? '' : 's'} into ${divisionName(activeDivision)} · ${className}. Guardian emails are blank — add them from Edit when available.`,
+          );
+          setClassFilter('ALL');
+          setSearch('');
+        }}
+      />
+      <StudentPromotionModal
+        open={showPromotion}
+        onClose={() => setShowPromotion(false)}
+        division={activeDivision}
+        onPromoted={(summary) => {
+          const moved = summary.promoted + summary.graduated;
+          const extra = summary.skipped > 0 ? ` ${summary.skipped} skipped.` : '';
+          setPromotionNotice(
+            moved === 0
+              ? `No pupils were moved into ${summary.session}.${extra}`
+              : `Promoted ${summary.promoted} pupil${summary.promoted === 1 ? '' : 's'}${summary.graduated > 0 ? ` and marked ${summary.graduated} as Graduated` : ''} into ${summary.session}.${extra}`,
           );
           setClassFilter('ALL');
           setSearch('');

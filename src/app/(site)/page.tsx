@@ -333,7 +333,7 @@ export default async function HomePage() {
                   </div>
 
                   <ul className="mt-5 grid gap-2.5 sm:mt-6 sm:grid-cols-2 sm:gap-3">
-                    {["Nursery / Pre-School", "Primary School, Grade 1–6", "Secondary School, JSS 1–3", "Values-led learning"].map(
+                    {["Nursery / Pre-School", "Primary School, Grade 1–5", "Secondary School, JSS 1–3", "Values-led learning"].map(
                       (item) => (
                         <li key={item} className="flex items-center gap-2.5 text-[0.84rem] font-semibold text-navy sm:text-sm">
                           <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold-600">

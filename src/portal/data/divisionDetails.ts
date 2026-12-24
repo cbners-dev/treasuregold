@@ -19,7 +19,7 @@ export const divisionDetails: Record<DivisionDetail['slug'], DivisionDetail> = {
     slug: 'nursery-primary',
     name: 'Treasure-Gold Nursery and Primary School',
     shortName: 'Nursery & Primary',
-    levels: 'Creche – Primary 6',
+    levels: 'Creche – Primary 5',
     ages: 'Ages 2 – 11',
     accent: 'gold',
     welcome: {
@@ -38,7 +38,7 @@ export const divisionDetails: Record<DivisionDetail['slug'], DivisionDetail> = {
     ],
     curriculum: [
       {
-        title: 'Early Years (Creche, Nursery & Kindergarten – KG 1 & KG 2)',
+        title: 'Early Years (Creche, KG 1 & KG 2, Nursery 1 & Nursery 2)',
         items: [
           'Early literacy and phonics',
           'Numeracy and number sense',
@@ -49,7 +49,7 @@ export const divisionDetails: Record<DivisionDetail['slug'], DivisionDetail> = {
         ],
       },
       {
-        title: 'Primary (Primary 1 – 6)',
+        title: 'Primary (Primary 1 – 5)',
         items: [
           'English Language and Literacy',
           'Mathematics',

@@ -30,7 +30,7 @@ export function ProgrammeForm({ programme }: { programme?: Programme }) {
             defaultValue={programme?.gradeRange}
             required
             className="admin-input"
-            placeholder="Grade 1–6"
+            placeholder="Grade 1–5"
           />
         </div>
         <div>

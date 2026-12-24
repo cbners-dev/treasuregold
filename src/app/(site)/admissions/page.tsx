@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: page?.seoTitle ?? "Admissions",
     description:
       page?.seoDescription ??
-      `Enquire about admission to ${settings.schoolName} — Nursery, Primary Grade 1–6 and Junior Secondary JSS 1–3 in Igoba, Akure North, Ondo State.`,
+      `Enquire about admission to ${settings.schoolName} — Nursery, Primary Grade 1–5 and Junior Secondary JSS 1–3 in Igoba, Akure North, Ondo State.`,
     alternates: { canonical: "/admissions" },
   };
 }

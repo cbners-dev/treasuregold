@@ -58,7 +58,7 @@ export function DivisionPage({ slug }: { slug: DivisionDetail['slug'] }) {
               <dl className="mt-5 space-y-4">
                 <GlanceRow label="Levels" value={d.levels} />
                 <GlanceRow label="Age range" value={d.ages} />
-                <GlanceRow label="Pathway" value={slug === 'nursery-primary' ? 'Nursery → Primary 6' : 'JSS 1 → SSS 3'} />
+                <GlanceRow label="Pathway" value={slug === 'nursery-primary' ? 'Creche → Primary 5 → JSS 1' : 'JSS 1 → SSS 3'} />
                 <GlanceRow label="Curriculum" value="Nigerian national curriculum with international best practice" />
               </dl>
               <div className="mt-6 flex flex-wrap gap-2">

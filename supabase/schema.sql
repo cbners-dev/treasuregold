@@ -1784,6 +1784,214 @@ create policy payment_evidence_delete on storage.objects
   );
 
 -- ---------------------------------------------------------------------------
+-- 13c. Student promotion engine
+-- ---------------------------------------------------------------------------
+-- End-of-session promotion is validated and written atomically on the server.
+-- The client sends only student ids and the target session; the destination
+-- class is always derived here from the canonical class progression. Primary 5
+-- transitions into JSS 1 at the High School, and SSS 3 is marked Graduated.
+-- Promotion history is stored on each pupil so repeating the same session is a
+-- no-op and parents/staff can audit the move.
+create or replace function public.promote_students(
+  p_student_ids text[],
+  p_target_session text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor_id uuid := auth.uid();
+  v_actor_role text;
+  v_actor_division text;
+  v_actor_name text;
+  v_actor_email text;
+  v_session text := btrim(coalesce(p_target_session, ''));
+  v_rec record;
+  v_payload jsonb;
+  v_history jsonb;
+  v_old_class text;
+  v_mapped_class text;
+  v_next_class text;
+  v_old_division text;
+  v_expected_division text;
+  v_next_division text;
+  v_graduated boolean;
+  v_already boolean;
+  v_now timestamptz := now();
+  v_now_iso text := to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+  v_today text := to_char(now() at time zone 'UTC', 'YYYY-MM-DD');
+  v_updated jsonb := '[]'::jsonb;
+  v_skipped jsonb := '[]'::jsonb;
+  v_ids text[];
+begin
+  if v_actor_id is null then
+    raise exception 'authentication required' using errcode = '28000';
+  end if;
+
+  select p.role, p.division, p.name, p.email
+    into v_actor_role, v_actor_division, v_actor_name, v_actor_email
+  from public.profiles p
+  where p.id = v_actor_id;
+
+  if v_actor_role is null
+     or v_actor_role not in (
+       'SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY', 'REGISTRAR'
+     ) then
+    raise exception 'not allowed to promote students' using errcode = '42501';
+  end if;
+
+  if v_session = '' or char_length(v_session) > 80 then
+    raise exception 'a valid target session is required' using errcode = '22023';
+  end if;
+
+  select coalesce(array_agg(distinct id), '{}'::text[])
+    into v_ids
+  from unnest(coalesce(p_student_ids, '{}'::text[])) as id
+  where nullif(btrim(id), '') is not null;
+
+  if coalesce(cardinality(v_ids), 0) = 0 then
+    raise exception 'select at least one student to promote' using errcode = '22023';
+  end if;
+  if cardinality(v_ids) > 5000 then
+    raise exception 'too many students selected for one promotion' using errcode = '22023';
+  end if;
+
+  for v_rec in
+    select d.record_id, d.division, d.data
+    from public.documents d
+    where d.collection = 'students'
+      and d.record_id = any(v_ids)
+    order by d.record_id
+    for update
+  loop
+    v_payload := coalesce(v_rec.data, '{}'::jsonb);
+    v_old_class := v_payload ->> 'className';
+    v_old_division := coalesce(nullif(v_rec.division, ''), nullif(v_payload ->> 'division', ''));
+
+    if coalesce(v_actor_division, '') <> 'ALL' and v_old_division is distinct from v_actor_division then
+      raise exception 'not allowed to promote students outside your division' using errcode = '42501';
+    end if;
+
+    if coalesce(v_payload ->> 'status', '') <> 'Active' then
+      v_skipped := v_skipped || jsonb_build_object('id', v_rec.record_id, 'reason', 'Not an active student');
+      continue;
+    end if;
+
+    v_history := case
+      when jsonb_typeof(v_payload -> 'promotionHistory') = 'array'
+        then v_payload -> 'promotionHistory'
+      else '[]'::jsonb
+    end;
+
+    select exists (
+      select 1
+      from jsonb_array_elements(v_history) h
+      where lower(btrim(coalesce(h ->> 'session', ''))) = lower(v_session)
+    ) into v_already;
+
+    if v_already then
+      v_skipped := v_skipped || jsonb_build_object('id', v_rec.record_id, 'reason', 'Already promoted for this session');
+      continue;
+    end if;
+
+    v_mapped_class := case v_old_class
+      when 'Creche' then 'KG 1'
+      when 'KG 1' then 'KG 2'
+      when 'KG 2' then 'Nursery 1'
+      when 'Nursery 1' then 'Nursery 2'
+      when 'Nursery 2' then 'Primary 1'
+      when 'Primary 1' then 'Primary 2'
+      when 'Primary 2' then 'Primary 3'
+      when 'Primary 3' then 'Primary 4'
+      when 'Primary 4' then 'Primary 5'
+      when 'Primary 5' then 'JSS 1'
+      when 'JSS 1' then 'JSS 2'
+      when 'JSS 2' then 'JSS 3'
+      when 'JSS 3' then 'SSS 1'
+      when 'SSS 1' then 'SSS 2'
+      when 'SSS 2' then 'SSS 3'
+      when 'SSS 3' then 'Graduated'
+      else null
+    end;
+
+    if v_mapped_class is null then
+      v_skipped := v_skipped || jsonb_build_object('id', v_rec.record_id, 'reason', 'Class is not in the promotion progression');
+      continue;
+    end if;
+
+    v_expected_division := case
+      when v_old_class in ('JSS 1', 'JSS 2', 'JSS 3', 'SSS 1', 'SSS 2', 'SSS 3') then 'HIGH_SCHOOL'
+      else 'NURSERY_PRIMARY'
+    end;
+    if v_old_division is distinct from v_expected_division then
+      v_skipped := v_skipped || jsonb_build_object('id', v_rec.record_id, 'reason', 'Class and division do not match');
+      continue;
+    end if;
+
+    v_graduated := v_mapped_class = 'Graduated';
+    if v_graduated then
+      v_next_class := v_old_class;
+      v_next_division := v_old_division;
+    elsif v_old_class = 'Primary 5' then
+      v_next_class := 'JSS 1';
+      v_next_division := 'HIGH_SCHOOL';
+    else
+      v_next_class := v_mapped_class;
+      v_next_division := v_old_division;
+    end if;
+
+    v_history := v_history || jsonb_build_object(
+      'session', v_session,
+      'at', v_now_iso,
+      'fromClass', v_old_class,
+      'toClass', v_mapped_class,
+      'fromDivision', v_old_division,
+      'toDivision', v_next_division,
+      'outcome', case when v_graduated then 'Graduated' else 'Promoted' end,
+      'by', coalesce(nullif(v_actor_name, ''), nullif(v_actor_email, ''), v_actor_id::text),
+      'byEmail', coalesce(v_actor_email, '')
+    );
+
+    v_payload := v_payload || jsonb_build_object(
+      'className', v_next_class,
+      'division', v_next_division,
+      'promotionHistory', v_history,
+      'lastPromotedSession', v_session,
+      'lastPromotionAt', v_now_iso
+    );
+
+    if v_graduated then
+      v_payload := v_payload || jsonb_build_object(
+        'status', 'Graduated',
+        'graduatedAt', v_today
+      );
+    end if;
+
+    update public.documents d
+       set data = v_payload,
+           division = v_next_division,
+           updated_at = v_now
+     where d.collection = 'students'
+       and d.record_id = v_rec.record_id;
+
+    v_updated := v_updated || jsonb_build_object('id', v_rec.record_id, 'data', v_payload);
+  end loop;
+
+  return jsonb_build_object(
+    'ok', true,
+    'session', v_session,
+    'updated', v_updated,
+    'skipped', v_skipped
+  );
+end;
+$$;
+
+revoke execute on function public.promote_students(text[], text) from public, anon;
+grant execute on function public.promote_students(text[], text) to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- 14. Verification queries (unchanged)
 -- ---------------------------------------------------------------------------
 -- select collection, count(*) from public.documents group by collection order by 1;

@@ -181,7 +181,7 @@ export const SCHOOL = {
   phoneSecondary: "08060178426",
   programmeOptions: [
     "Nursery / Pre-School",
-    "Primary School (Grade 1–6)",
+    "Primary School (Grade 1–5)",
     "Secondary School (JSS 1–3)",
   ],
 } as const;
