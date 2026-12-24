@@ -1,30 +1,30 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, ShieldCheck, UserRound } from 'lucide-react';
 import { Logo } from '@/portal/components/brand/Logo';
 import { ThemeToggle } from '@/portal/components/ui/ThemeToggle';
 import { useAuthStore } from '@/portal/store/useAuthStore';
 import { fieldClass } from '@/portal/components/portal/ui';
 
 export default function PortalLogin() {
-  const { login, isAuthenticated } = useAuthStore();
+  const { login, isAuthenticated, user } = useAuthStore();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to="/portal" replace />;
+    return <Navigate to={user?.mustChangePassword ? '/portal/change-password' : '/portal'} replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
-    const result = await login(email, password);
+    const result = await login(identifier, password);
     setSubmitting(false);
     if (!result.success) {
       setError(result.error ?? 'Unable to sign in.');
@@ -107,18 +107,24 @@ export default function PortalLogin() {
 
             <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-slate-600">Email address</span>
+                <span className="mb-1.5 block text-xs font-semibold text-slate-600">Email, admission number or username</span>
                 <span className="relative block">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <UserRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@treasuregold.edu.ng"
+                    type="text"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="you@treasuregold.edu.ng or TGKA/2026/001"
                     autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     className={`${fieldClass} !pl-11`}
                     required
                   />
+                </span>
+                <span className="mt-1.5 block text-[11px] leading-5 text-slate-400">
+                  Students: enter your admission number. Parents: enter the parent username issued by the school.
                 </span>
               </label>
 

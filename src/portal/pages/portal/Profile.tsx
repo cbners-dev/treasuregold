@@ -1,9 +1,10 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Save, ShieldCheck, UserRound, Image as ImageIcon, AlertCircle, Loader2 } from 'lucide-react';
+import { LogOut, Save, ShieldCheck, UserRound, Image as ImageIcon, AlertCircle, Loader2, KeyRound } from 'lucide-react';
 import { CheckCircle } from 'lucide-react';
 import { useAuthStore, DIVISION_LABELS, ROLE_LABELS } from '@/portal/store/useAuthStore';
 import { Panel, fieldClass, Field, Badge } from '@/portal/components/portal/ui';
+import { ChangePasswordForm } from '@/portal/components/portal/ChangePasswordForm';
 import { embeddedTitleOf, normaliseSalutation, SALUTATION_OPTIONS } from '@/portal/lib/names';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -54,6 +55,12 @@ export default function PortalProfile() {
   const sigRef = useRef<HTMLInputElement>(null);
 
   if (!user) return null;
+
+  const signInIdentity = user.username ?? user.email;
+  const identityLabel = user.role === 'STUDENT' ? 'Admission number (username)' : user.username ? 'Username' : 'Email address';
+  const identityHint = user.username
+    ? 'Use this to sign in. Contact the school administrator if it needs changing.'
+    : 'Contact the school administrator to change your email address.';
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,7 +121,7 @@ export default function PortalProfile() {
               </span>
             )}
             <p className="mt-4 font-display text-xl font-bold text-brand-ink">{user.name}</p>
-            <p className="text-xs text-slate-400">{user.email}</p>
+            <p className="break-all text-xs text-slate-400">{signInIdentity}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <Badge tone="brand">{ROLE_LABELS[user.role]}</Badge>
               <Badge tone="gold">{DIVISION_LABELS[user.division]}</Badge>
@@ -183,8 +190,8 @@ export default function PortalProfile() {
                 </select>
               </Field>
             )}
-            <Field label="Email address" hint="Contact the school administrator to change your email address.">
-              <input value={user.email} readOnly className={`${fieldClass} bg-slate-50 text-slate-400`} />
+            <Field label={identityLabel} hint={identityHint}>
+              <input value={signInIdentity} readOnly className={`${fieldClass} bg-slate-50 text-slate-400`} />
             </Field>
             <Field label="Phone number">
               <input value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
@@ -316,6 +323,15 @@ export default function PortalProfile() {
           Always sign out on shared devices. Two-factor authentication, session timeouts and audit logging are enabled
           at deployment for staff and administrator accounts.
         </p>
+        <div className="mt-5 border-t border-black/5 pt-5">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-brand-ink">
+            <KeyRound className="h-4 w-4 text-brand-red" /> Change password
+          </h3>
+          <p className="mb-4 mt-1 text-xs leading-5 text-slate-500">
+            Confirm your current password, then choose a private password with at least 8 characters.
+          </p>
+          <ChangePasswordForm />
+        </div>
       </div>
     </div>
   );

@@ -61,6 +61,7 @@ const PortalMessages = lazy(() => import('@/portal/pages/portal/Messages'));
 const PortalWebsite = lazy(() => import('@/portal/pages/portal/WebsiteContent'));
 const PortalTeam = lazy(() => import('@/portal/pages/portal/Team'));
 const PortalProfile = lazy(() => import('@/portal/pages/portal/Profile'));
+const ForcePasswordChange = lazy(() => import('@/portal/pages/portal/ForcePasswordChange'));
 const PortalSubscription = lazy(() => import('@/portal/pages/portal/Subscription'));
 const PortalAssignments = lazy(() => import('@/portal/pages/portal/Assignments'));
 const PortalQuizzes = lazy(() => import('@/portal/pages/portal/Quizzes'));
@@ -99,6 +100,12 @@ export default function App() {
 
         {/* Portal sign-in (standalone layout) */}
         <Route path="/portal/login" element={<PortalLogin />} />
+
+        {/* Forced/standalone password change for accounts using a temporary password */}
+        <Route
+          path="/portal/change-password"
+          element={<RequireAuth><ForcePasswordChange /></RequireAuth>}
+        />
 
         {/* Protected portal */}
         <Route path="/portal" element={<RequireAuth><PortalLayout /></RequireAuth>}>

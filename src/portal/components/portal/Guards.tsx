@@ -6,11 +6,14 @@ import { useAuthStore, type Role } from '@/portal/store/useAuthStore';
 import { useEntitlementStore } from '@/portal/store/useEntitlementStore';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
   const location = useLocation();
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user) {
     return <Navigate to="/portal/login" replace state={{ from: location.pathname }} />;
+  }
+  if (user.mustChangePassword && location.pathname !== '/portal/change-password') {
+    return <Navigate to="/portal/change-password" replace />;
   }
   return <>{children}</>;
 }

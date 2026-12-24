@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/portal/lib/supabase';
+import { loginEmailFor } from '@/portal/lib/loginIdentity';
 import { bootstrapData, resetDataToSeed, setSyncMode } from '@/portal/lib/dataSync';
 import { bootstrapPlatform, disablePlatformSync } from '@/portal/lib/platformSync';
 import { bootstrapEntitlements, resetEntitlements } from '@/portal/lib/entitlementSync';
@@ -38,6 +39,10 @@ export interface PortalUser {
   avatarUrl?: string;
   signatureUrl?: string;
   linkedStudentIds?: string[];
+  /** School-issued login name (admission number for pupils, username for parents). */
+  username?: string;
+  /** True while the account still uses a school-issued temporary password. */
+  mustChangePassword?: boolean;
 }
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -348,6 +353,7 @@ interface AuthState {
   login: (identifier: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   updateProfile: (updates: Partial<PortalUser>) => void;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 const STORAGE_KEY = 'tga:portal-auth-v1';
@@ -393,6 +399,8 @@ function userFromAuthUser(authUser: User): PortalUser | null {
     avatarUrl?: string;
     signatureUrl?: string;
     legacy_id?: string;
+    username?: string;
+    must_change_password?: boolean;
   };
   if (!meta.role || !authUser.email) return null;
   return {
@@ -409,6 +417,23 @@ function userFromAuthUser(authUser: User): PortalUser | null {
     signatureUrl: meta.signatureUrl,
     phone: meta.phone,
     linkedStudentIds: meta.linkedStudentIds ?? [],
+    username: meta.username,
+    mustChangePassword: meta.must_change_password === true || meta.mustChangePassword === true,
+  };
+}
+
+/** Attach auth-only account flags (username, temporary-password state) to a
+ *  profile. These live in Supabase user metadata rather than the profile row. */
+function withAuthMetadata(user: PortalUser, authUser: User): PortalUser {
+  const meta = (authUser.user_metadata ?? {}) as {
+    username?: string;
+    must_change_password?: boolean;
+    mustChangePassword?: boolean;
+  };
+  return {
+    ...user,
+    username: meta.username ?? user.username,
+    mustChangePassword: meta.must_change_password === true || meta.mustChangePassword === true,
   };
 }
 
@@ -425,7 +450,7 @@ async function fetchProfile(userId: string): Promise<PortalUser | null> {
 function errorMessage(error: { message?: string } | null): string {
   const message = error?.message ?? '';
   if (/invalid login credentials/i.test(message)) {
-    return 'Incorrect email or password. Use one of the demo accounts below to explore the portal.';
+    return 'Incorrect email, admission number/username, or password.';
   }
   if (/email not confirmed/i.test(message)) {
     return 'This account has not been confirmed yet. Please contact the school administrator.';
@@ -458,7 +483,10 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       login: async (identifier, password) => {
-        const email = identifier.trim().toLowerCase();
+        const email = loginEmailFor(identifier);
+        if (!email) {
+          return { success: false, error: 'Enter your email, admission number or username.' };
+        }
         const demo = DEMO_ACCOUNTS.find(
           (account) => account.email.toLowerCase() === email && account.password === password,
         );
@@ -466,8 +494,9 @@ export const useAuthStore = create<AuthState>()(
         if (supabase) {
           const { data, error } = await supabase.auth.signInWithPassword({ email, password });
           if (!error && data.user) {
-            const user = (await fetchProfile(data.user.id)) ?? userFromAuthUser(data.user) ?? demo?.user;
-            if (user) {
+            const baseUser = (await fetchProfile(data.user.id)) ?? userFromAuthUser(data.user) ?? demo?.user;
+            if (baseUser) {
+              const user = withAuthMetadata(baseUser, data.user);
               set({ user, isAuthenticated: true });
               startSync(user.id);
               return { success: true };
@@ -494,7 +523,7 @@ export const useAuthStore = create<AuthState>()(
 
         return {
           success: false,
-          error: 'Incorrect email or password. Use one of the demo accounts below to explore the portal.',
+          error: 'Incorrect email, admission number/username, or password.',
         };
       },
       logout: () => {
@@ -520,6 +549,52 @@ export const useAuthStore = create<AuthState>()(
             if (error) console.warn('[auth] profile update failed:', error.message);
           });
         }
+      },
+      changePassword: async (currentPassword, newPassword) => {
+        const current = get().user;
+        if (!current) {
+          return { success: false, error: 'You are not signed in.' };
+        }
+        if (!supabase || !current.email) {
+          return { success: false, error: 'Password changes are not available in offline demo mode.' };
+        }
+        if (newPassword.length < 8) {
+          return { success: false, error: 'Your new password must be at least 8 characters long.' };
+        }
+        if (newPassword === currentPassword) {
+          return { success: false, error: 'Choose a password that is different from your current password.' };
+        }
+
+        // Confirm the current password before replacing it, so an unattended
+        // session cannot be used to silently take over the account. Use the
+        // auth user's email rather than the profile row so accounts whose
+        // profile email is stale can still change their password.
+        const { data: authData } = await supabase.auth.getUser();
+        const accountEmail = authData.user?.email ?? current.email;
+        const { data: verifyData, error: verifyError } = await supabase.auth.signInWithPassword({
+          email: accountEmail,
+          password: currentPassword,
+        });
+        if (verifyError) {
+          if (isOffline(verifyError)) {
+            return { success: false, error: 'Could not reach the server. Check your connection and try again.' };
+          }
+          return { success: false, error: 'Your current password is incorrect.' };
+        }
+
+        const { error: updateError } = await supabase.auth.updateUser({
+          password: newPassword,
+          data: {
+            ...(verifyData.user?.user_metadata ?? {}),
+            must_change_password: false,
+          },
+        });
+        if (updateError) {
+          return { success: false, error: updateError.message || 'Could not change your password. Please try again.' };
+        }
+
+        set({ user: { ...current, mustChangePassword: false } });
+        return { success: true };
       },
     }),
     {
@@ -569,8 +644,9 @@ export async function bootstrapAuthSession(): Promise<void> {
     return;
   }
 
-  const user = (await fetchProfile(sessionUser.id)) ?? userFromAuthUser(sessionUser);
-  if (!user) return;
+  const baseUser = (await fetchProfile(sessionUser.id)) ?? userFromAuthUser(sessionUser);
+  if (!baseUser) return;
+  const user = withAuthMetadata(baseUser, sessionUser);
   useAuthStore.setState({ user, isAuthenticated: true });
   startSync(sessionUser.id);
 }
