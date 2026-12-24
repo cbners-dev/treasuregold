@@ -596,6 +596,34 @@ export interface Enquiry {
   read: boolean;
 }
 
+/**
+ * Student ids must be unique across every division, including rows this
+ * signed-in staff member cannot see. Sequential ids derived from the visible
+ * list can collide with a hidden row; the resulting Supabase upsert is then
+ * treated as an update and rejected by row-level security.
+ */
+function makeStudentId(usedIds: Set<string>): string {
+  let id = '';
+  do {
+    const stamp = Date.now().toString(36);
+    const random = Math.random().toString(36).slice(2, 8);
+    id = `tga-${stamp}-${random}`;
+  } while (usedIds.has(id));
+  return id;
+}
+
+/** Next unused current-year admission sequence among the visible students. */
+function nextAdmissionSequence(students: Student[], year: number): number {
+  const prefix = `TGA/${year}/`;
+  let max = 0;
+  for (const student of students) {
+    if (!student.admissionNo.startsWith(prefix)) continue;
+    const suffix = Number(student.admissionNo.slice(prefix.length));
+    if (Number.isFinite(suffix) && suffix > max) max = suffix;
+  }
+  return max + 1;
+}
+
 interface DataState {
   students: Student[];
   applications: AdmissionApplication[];
@@ -2703,15 +2731,24 @@ export const useDataStore = create<DataState>()(
           applications: get().applications.map((a) => (a.id === id ? { ...a, status } : a)),
         }),
       addStudent: (data) => {
-        const next = get().students.length + 1;
+        const existing = get().students;
+        const usedIds = new Set(existing.map((s) => s.id));
+        const usedAdmissions = new Set(existing.map((s) => s.admissionNo));
+        const year = new Date().getFullYear();
+        let sequence = nextAdmissionSequence(existing, year);
+        let admissionNo = '';
+        do {
+          admissionNo = `TGA/${year}/${String(sequence).padStart(3, '0')}`;
+          sequence += 1;
+        } while (usedAdmissions.has(admissionNo));
         const student: Student = {
           ...data,
-          id: `tga-${1000 + next}`,
-          admissionNo: `TGA/${new Date().getFullYear()}/${String(next).padStart(3, '0')}`,
+          id: makeStudentId(usedIds),
+          admissionNo,
           feesPaid: 0,
           enrolledAt: new Date().toISOString().slice(0, 10),
         };
-        set({ students: [student, ...get().students] });
+        set({ students: [student, ...existing] });
       },
       addStudents: (rows) => {
         if (rows.length === 0) return;
@@ -2720,12 +2757,12 @@ export const useDataStore = create<DataState>()(
         const usedAdmissions = new Set(existing.map((s) => s.admissionNo));
         const year = new Date().getFullYear();
         const enrolledAt = new Date().toISOString().slice(0, 10);
-        let sequence = existing.length + 1;
-        let idNumber = 1000 + sequence;
+        let sequence = nextAdmissionSequence(existing, year);
         const added: Student[] = rows.map((data) => {
-          while (usedIds.has(`tga-${idNumber}`)) idNumber += 1;
-          const id = `tga-${idNumber}`;
-          idNumber += 1;
+          // Ids must not depend on how many rows this signed-in user can see:
+          // division staff cannot see the other division, and reusing a hidden
+          // row's id makes the Supabase upsert fail RLS as an update.
+          const id = makeStudentId(usedIds);
           usedIds.add(id);
           let admissionNo = '';
           do {
