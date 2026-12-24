@@ -32,6 +32,8 @@ export interface PortalUser {
   roleLabel: string;
   division: Division;
   phone?: string;
+  /** Formal title/salutation used when addressing the person, e.g. "Mrs.". */
+  salutation?: string;
   title?: string;
   avatarUrl?: string;
   signatureUrl?: string;
@@ -358,6 +360,7 @@ type ProfileRow = {
   role: Role;
   division: Division;
   title: string | null;
+  salutation: string | null;
   phone: string | null;
   avatar_url: string | null;
   signature_url: string | null;
@@ -374,6 +377,7 @@ function profileToUser(row: ProfileRow): PortalUser {
     roleLabel: ROLE_LABELS[row.role] ?? 'Portal User',
     division: row.division,
     phone: row.phone ?? undefined,
+    salutation: row.salutation ?? undefined,
     title: row.title ?? undefined,
     avatarUrl: row.avatar_url ?? undefined,
     signatureUrl: row.signature_url ?? undefined,
@@ -399,6 +403,7 @@ function userFromAuthUser(authUser: User): PortalUser | null {
     role: meta.role,
     roleLabel: ROLE_LABELS[meta.role] ?? 'Portal User',
     division: meta.division ?? 'ALL',
+    salutation: meta.salutation,
     title: meta.title,
     avatarUrl: meta.avatarUrl,
     signatureUrl: meta.signatureUrl,
@@ -509,7 +514,7 @@ export const useAuthStore = create<AuthState>()(
           void Promise.resolve(
             supabase
               .from('profiles')
-              .update({ name: next.name, title: next.title ?? null, phone: next.phone ?? null, avatar_url: next.avatarUrl ?? null, signature_url: next.signatureUrl ?? null })
+              .update({ name: next.name, title: next.title ?? null, salutation: next.salutation ?? null, phone: next.phone ?? null, avatar_url: next.avatarUrl ?? null, signature_url: next.signatureUrl ?? null })
               .eq('id', next.id),
           ).then(({ error }) => {
             if (error) console.warn('[auth] profile update failed:', error.message);

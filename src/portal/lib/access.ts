@@ -64,7 +64,6 @@ const TEACHER_FEATURES: Feature[] = [
   'competitions',
   'kingdom',
   'progress',
-  'fee-approvals',
 ];
 
 const LIBRARIAN_FEATURES: Feature[] = [
@@ -199,7 +198,7 @@ export function canManage(role: Role | undefined, area: Feature): boolean {
     case 'fee-categories':
       return role === 'ACCOUNTANT';
     case 'fee-approvals':
-      return role === 'ACCOUNTANT' || role === 'REGISTRAR' || role === 'TEACHER';
+      return role === 'ACCOUNTANT' || role === 'REGISTRAR';
     case 'id-cards':
       return role === 'REGISTRAR';
     case 'students':
@@ -258,7 +257,7 @@ export const STAFF_PERMISSION_ROWS: Array<{
   },
   {
     area: 'Fee approvals',
-    description: 'Any authorised staff account can approve manual and cash payments — the first approval is final',
+    description: 'Accountant/bursar, school administrator or registrar can approve manual and cash payments — the first approval is final',
     allowed: rolesFor('fee-approvals'),
   },
   {

@@ -29,6 +29,7 @@ create table if not exists public.profiles (
   ),
   division text not null default 'ALL' check (division in ('NURSERY_PRIMARY', 'HIGH_SCHOOL', 'ALL')),
   title text,
+  salutation text,
   phone text,
   avatar_url text,
   signature_url text,
@@ -49,6 +50,7 @@ alter table public.profiles add constraint profiles_role_check check (
 );
 
 alter table public.profiles add column if not exists signature_url text;
+alter table public.profiles add column if not exists salutation text;
 alter table public.profiles enable row level security;
 
 -- ---------------------------------------------------------------------------
@@ -278,7 +280,7 @@ as $$
       'cbtTests', 'readingResources', 'results', 'attendance', 'competitions',
       'competitionScores', 'devotionals', 'characterChallenges',
       'characterNominations', 'pointEntries', 'studentBadges', 'submissions',
-      'redemptions', 'paymentApprovals', 'settings'
+      'redemptions', 'settings'
     )
     else false
   end
@@ -323,7 +325,7 @@ as $$
         'competitions', 'competitionScores', 'devotionals',
         'characterChallenges', 'characterEntries', 'characterNominations',
         'pointEntries', 'badges', 'studentBadges', 'rewards', 'redemptions',
-        'paymentApprovals', 'settings'
+        'settings'
       )
       else false
     end
@@ -352,7 +354,39 @@ create policy profiles_update on public.profiles
 -- Users may only change their own display fields. Role, division and linked
 -- children remain under administrator control (via service role / SQL).
 revoke update on public.profiles from authenticated;
-grant update (name, title, phone, avatar_url, signature_url) on public.profiles to authenticated;
+grant update (name, title, salutation, phone, avatar_url, signature_url) on public.profiles to authenticated;
+
+-- Administrators manage how parents and staff are addressed from the Team
+-- page. The RLS update policy above only lets users edit their own profile, so
+-- this narrowly scoped security-definer function updates just the salutation
+-- for the matching account email.
+create or replace function public.admin_set_profile_salutation(p_email text, p_salutation text)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_count integer := 0;
+begin
+  if coalesce(public.current_role(), '') not in (
+    'SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY'
+  ) then
+    raise exception 'not allowed to update profile titles' using errcode = '42501';
+  end if;
+
+  update public.profiles
+     set salutation = nullif(btrim(coalesce(p_salutation, '')), '')
+   where lower(email) = lower(btrim(coalesce(p_email, '')))
+     and coalesce(btrim(p_email), '') <> '';
+
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+revoke all on function public.admin_set_profile_salutation(text, text) from public;
+grant execute on function public.admin_set_profile_salutation(text, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 5. RLS policies for documents
@@ -750,7 +784,7 @@ create trigger documents_guard_announcement_delete
 
 -- Manual payment requests (cash / bank transfer submitted by families) must
 -- stay immutable and start pending. Any one authorised staff account
--- (accountant/bursar, school administrator, registrar or teacher) can approve
+-- (accountant/bursar, school administrator or registrar) can approve
 -- or reject a pending request. The first approval is final for everyone; the
 -- approving account is recorded server-side from the signed-in profile.
 create or replace function public.guard_payment_approval()
@@ -762,7 +796,7 @@ as $$
 declare
   payload jsonb := coalesce(new.data, '{}'::jsonb);
   old_data jsonb := case when tg_op = 'UPDATE' then coalesce(old.data, '{}'::jsonb) else '{}'::jsonb end;
-  approver_roles text[] := array['SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY', 'REGISTRAR', 'ACCOUNTANT', 'TEACHER'];
+  approver_roles text[] := array['SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY', 'REGISTRAR', 'ACCOUNTANT'];
   student_id text := nullif(payload ->> 'studentId', '');
   student_division text;
   amount_value numeric;
@@ -1146,7 +1180,7 @@ begin
   into linked
   from jsonb_array_elements_text(coalesce(meta -> 'linked_student_ids', '[]'::jsonb));
 
-  insert into public.profiles (id, legacy_id, email, name, role, division, title, phone, linked_student_ids)
+  insert into public.profiles (id, legacy_id, email, name, role, division, title, salutation, phone, linked_student_ids)
   values (
     new.id,
     coalesce(meta ->> 'legacy_id', 'usr-' || left(new.id::text, 8)),
@@ -1155,6 +1189,7 @@ begin
     coalesce(meta ->> 'role', 'PARENT'),
     coalesce(meta ->> 'division', 'ALL'),
     meta ->> 'title',
+    meta ->> 'salutation',
     meta ->> 'phone',
     linked
   )
@@ -1164,6 +1199,7 @@ begin
     role = excluded.role,
     division = excluded.division,
     title = excluded.title,
+    salutation = excluded.salutation,
     phone = excluded.phone,
     linked_student_ids = excluded.linked_student_ids;
 

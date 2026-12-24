@@ -700,7 +700,7 @@ export default function PortalFees() {
           title="Manual payment requests"
           description={
             isFamily
-              ? 'Cash and bank transfer requests need approval from any authorised staff account (accountant / bursar, school administrator, registrar or teacher) before they are added to payments and your balance. The first approval is final.'
+              ? 'Cash and bank transfer requests need approval from the accountant / bursar, school administrator or registrar before they are added to payments and your balance. The first approval is final.'
               : 'Family-submitted cash and bank transfer requests. One approval from any authorised staff account is final and posts the payment.'
           }
           action={
@@ -1053,7 +1053,7 @@ export default function PortalFees() {
                   ? paystackReady
                     ? 'You will complete this payment securely with Paystack. The school confirms it automatically before your balance and receipt are updated.'
                     : 'Online card payments are not configured yet. Choose Bank Transfer and the school can confirm it, or contact the school office.'
-                  : 'Record a bank transfer or cash payment request with evidence. Any authorised staff account (accountant / bursar, school administrator, registrar or teacher) can approve it; the first approval adds it to your payments and balance.'
+                  : 'Record a bank transfer or cash payment request with evidence. The accountant / bursar, school administrator or registrar can approve it; the first approval adds it to your payments and balance.'
                 : method === 'Paystack'
                   ? 'You will complete this payment securely with Paystack. The payment is verified before the balance and receipt are updated.'
                   : 'Record an offline or confirmed payment. A receipt is generated and the student balance updates immediately.'}

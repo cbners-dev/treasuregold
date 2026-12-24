@@ -215,7 +215,7 @@ export default function PaymentApprovalsPage() {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
             <span>
               <strong>Authorised staff view:</strong> review the attached evidence, then approve or reject. One
-              approval from any authorised account — accountant / bursar, school administrator, registrar or teacher
+              approval from any authorised account — accountant / bursar, school administrator or registrar
               — is final and immediately posts the payment to the ledger, fee balance and daily collection records.
               Your name, role, account email and approval time are recorded and shown to all concerned staff.
             </span>
@@ -376,7 +376,7 @@ export default function PaymentApprovalsPage() {
                     ) : (
                       <p className="mt-1 text-[11px] font-semibold text-brand-ink">
                         Awaiting approval from any authorised staff account — accountant / bursar, school
-                        administrator, registrar or teacher. The first approval is final.
+                        administrator or registrar. The first approval is final.
                       </p>
                     )}
                   </div>

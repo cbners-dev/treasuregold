@@ -202,7 +202,6 @@ function rawNavFor(role: Role): NavGroup[] {
         { label: 'Teaching', items: [assignments, quizzes, progress, lms, timetable, students, results, attendance] },
         { label: 'Engagement', items: [achievements, reading, tutor, competitions, kingdom, library] },
         { label: 'Communication', items: [announcements] },
-        { label: 'Administration', items: [paymentApprovals] },
         { label: 'Account', items: [profile] },
       ];
     case 'PARENT':
