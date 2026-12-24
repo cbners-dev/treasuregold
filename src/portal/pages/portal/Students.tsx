@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Loader2, Pencil, Search, UserPlus, Users } from 'lucide-react';
+import { CheckCircle2, Loader2, Pencil, Search, Upload, UserPlus, Users, X } from 'lucide-react';
 import { useAuthStore } from '@/portal/store/useAuthStore';
 import { useEntitlementStore } from '@/portal/store/useEntitlementStore';
 import {
@@ -15,6 +15,7 @@ import {
   type Student,
 } from '@/portal/store/useDataStore';
 import { Badge, Field, Modal, Panel, fieldClass, statusTone } from '@/portal/components/portal/ui';
+import { StudentImportModal } from '@/portal/components/portal/StudentImportModal';
 import { canAccessFeature, canManage } from '@/portal/lib/access';
 import { flushDataNow } from '@/portal/lib/dataSync';
 import { useActiveDivision } from '@/portal/lib/division';
@@ -54,6 +55,8 @@ export default function PortalStudents() {
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('ALL');
   const [showAdd, setShowAdd] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const [importNotice, setImportNotice] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Student | null>(null);
   const [form, setForm] = useState(emptyStudent);
@@ -93,6 +96,7 @@ export default function PortalStudents() {
     canAccessFeature(user?.role, 'attendance', features);
 
   const openAdd = () => {
+    setImportNotice('');
     setEditId(null);
     setFormError('');
     setForm({ ...emptyStudent, division: activeDivision, className: classesByDivision[activeDivision][0] });
@@ -184,15 +188,45 @@ export default function PortalStudents() {
           </p>
         </div>
         {canAdd && (
-          <button
-            type="button"
-            className="btn-primary !py-2.5 text-[13px]"
-            onClick={openAdd}
-          >
-            <UserPlus className="h-4 w-4" /> Add student
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="btn-outline !py-2.5 text-[13px]"
+              onClick={() => {
+                setImportNotice('');
+                setShowImport(true);
+              }}
+            >
+              <Upload className="h-4 w-4" /> Import PDF
+            </button>
+            <button
+              type="button"
+              className="btn-primary !py-2.5 text-[13px]"
+              onClick={openAdd}
+            >
+              <UserPlus className="h-4 w-4" /> Add student
+            </button>
+          </div>
         )}
       </div>
+
+      {importNotice && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[12px] font-medium text-emerald-800"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <p className="flex-1">{importNotice}</p>
+          <button
+            type="button"
+            onClick={() => setImportNotice('')}
+            className="rounded p-0.5 text-emerald-700/70 hover:bg-emerald-100 hover:text-emerald-900"
+            aria-label="Dismiss import message"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       <Panel bodyClassName="p-0">
         <div className="flex flex-col gap-3 border-b border-black/5 p-4 sm:flex-row sm:items-center">
@@ -504,6 +538,19 @@ export default function PortalStudents() {
           </div>
         </form>
       </Modal>
+      <StudentImportModal
+        open={showImport}
+        onClose={() => setShowImport(false)}
+        division={activeDivision}
+        classes={classesByDivision[activeDivision]}
+        onImported={(count, className) => {
+          setImportNotice(
+            `Imported ${count} pupil${count === 1 ? '' : 's'} into ${divisionName(activeDivision)} · ${className}. Guardian emails are blank — add them from Edit when available.`,
+          );
+          setClassFilter('ALL');
+          setSearch('');
+        }}
+      />
     </div>
   );
 }

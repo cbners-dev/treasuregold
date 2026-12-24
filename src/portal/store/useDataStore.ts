@@ -650,6 +650,7 @@ interface DataState {
   submitEnquiry: (data: Omit<Enquiry, 'id' | 'createdAt' | 'read'>) => void;
   setApplicationStatus: (id: string, status: ApplicationStatus) => void;
   addStudent: (data: Omit<Student, 'id' | 'admissionNo' | 'feesPaid' | 'enrolledAt'>) => void;
+  addStudents: (rows: Array<Omit<Student, 'id' | 'admissionNo' | 'feesPaid' | 'enrolledAt'>>) => void;
   updateStudent: (id: string, data: Partial<Omit<Student, 'id' | 'admissionNo' | 'enrolledAt'>>) => void;
   removeStudent: (id: string) => void;
   recordPayment: (data: {
@@ -2711,6 +2712,30 @@ export const useDataStore = create<DataState>()(
           enrolledAt: new Date().toISOString().slice(0, 10),
         };
         set({ students: [student, ...get().students] });
+      },
+      addStudents: (rows) => {
+        if (rows.length === 0) return;
+        const existing = get().students;
+        const usedIds = new Set(existing.map((s) => s.id));
+        const usedAdmissions = new Set(existing.map((s) => s.admissionNo));
+        const year = new Date().getFullYear();
+        const enrolledAt = new Date().toISOString().slice(0, 10);
+        let sequence = existing.length + 1;
+        let idNumber = 1000 + sequence;
+        const added: Student[] = rows.map((data) => {
+          while (usedIds.has(`tga-${idNumber}`)) idNumber += 1;
+          const id = `tga-${idNumber}`;
+          idNumber += 1;
+          usedIds.add(id);
+          let admissionNo = '';
+          do {
+            admissionNo = `TGA/${year}/${String(sequence).padStart(3, '0')}`;
+            sequence += 1;
+          } while (usedAdmissions.has(admissionNo));
+          usedAdmissions.add(admissionNo);
+          return { ...data, id, admissionNo, feesPaid: 0, enrolledAt };
+        });
+        set({ students: [...added, ...existing] });
       },
       updateStudent: (id, data) => set({ students: get().students.map((s) => (s.id === id ? { ...s, ...data } : s)) }),
       removeStudent: (id) => set({ students: get().students.filter((s) => s.id !== id) }),
