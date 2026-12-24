@@ -3573,9 +3573,15 @@ export function resultAccessGate(
   };
 }
 
-export function getTeacherAssignment(assignments: TeacherAssignment[], userId: string | undefined) {
-  if (!userId) return undefined;
-  return assignments.find((a) => a.userId === userId);
+export function getTeacherAssignment(
+  assignments: TeacherAssignment[],
+  userId: string | undefined,
+  legacyId?: string,
+) {
+  if (!userId && !legacyId) return undefined;
+  return assignments.find(
+    (a) => a.userId === userId || (Boolean(legacyId) && a.userId === legacyId),
+  );
 }
 
 export function teacherClassNames(assignment: TeacherAssignment | undefined): string[] {

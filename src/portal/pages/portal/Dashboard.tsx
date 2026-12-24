@@ -62,7 +62,7 @@ export default function PortalDashboard() {
   const isFamily = user?.role === 'PARENT' || user?.role === 'STUDENT';
   const { division: activeDivision, canSwitch } = useActiveDivision();
 
-  const myAssignment = getTeacherAssignment(teacherAssignments, user?.id);
+  const myAssignment = getTeacherAssignment(teacherAssignments, user?.id, user?.legacyId);
   const myClasses = teacherClassNames(myAssignment);
   const scopedStudents = useMemo(() => {
     if (!user) return [];

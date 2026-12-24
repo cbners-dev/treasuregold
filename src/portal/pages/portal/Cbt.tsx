@@ -98,7 +98,7 @@ export function CbtWorkspace() {
   const isFamily = user?.role === 'PARENT' || user?.role === 'STUDENT';
   const canManage = canManageFeature(user?.role, 'cbt');
 
-  const myAssignment = getTeacherAssignment(teacherAssignments, user?.id);
+  const myAssignment = getTeacherAssignment(teacherAssignments, user?.id, user?.legacyId);
   const myClasses = teacherClassNames(myAssignment);
 
   const [familyStudentId, setFamilyStudentId] = useState<string | null>(null);

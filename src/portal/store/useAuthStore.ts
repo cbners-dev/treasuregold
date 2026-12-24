@@ -24,6 +24,8 @@ export type Division = 'NURSERY_PRIMARY' | 'HIGH_SCHOOL' | 'ALL';
 
 export interface PortalUser {
   id: string;
+  /** Original portal/demo id; teacher class assignments are stored under it. */
+  legacyId?: string;
   name: string;
   email: string;
   role: Role;
@@ -365,6 +367,7 @@ type ProfileRow = {
 function profileToUser(row: ProfileRow): PortalUser {
   return {
     id: row.id,
+    legacyId: row.legacy_id,
     name: row.name,
     email: row.email,
     role: row.role,
@@ -381,10 +384,16 @@ function profileToUser(row: ProfileRow): PortalUser {
 /** Build a usable portal user from Supabase auth metadata when the profiles
  *  row is not readable yet (e.g. right after account creation). */
 function userFromAuthUser(authUser: User): PortalUser | null {
-  const meta = (authUser.user_metadata ?? {}) as Partial<PortalUser> & { role?: Role; avatarUrl?: string; signatureUrl?: string };
+  const meta = (authUser.user_metadata ?? {}) as Partial<PortalUser> & {
+    role?: Role;
+    avatarUrl?: string;
+    signatureUrl?: string;
+    legacy_id?: string;
+  };
   if (!meta.role || !authUser.email) return null;
   return {
     id: authUser.id,
+    legacyId: meta.legacyId ?? meta.legacy_id,
     name: meta.name ?? authUser.email.split('@')[0],
     email: authUser.email,
     role: meta.role,

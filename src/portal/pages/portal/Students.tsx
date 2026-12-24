@@ -62,7 +62,7 @@ export default function PortalStudents() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  const myTeacherAssignment = getTeacherAssignment(teacherAssignments, user?.id);
+  const myTeacherAssignment = getTeacherAssignment(teacherAssignments, user?.id, user?.legacyId);
   const myTeacherClasses = teacherClassNames(myTeacherAssignment);
   const classOptions = useMemo(() => {
     const pool = students.filter((st) => st.division === activeDivision)
