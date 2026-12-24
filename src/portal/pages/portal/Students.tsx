@@ -41,7 +41,7 @@ const emptyStudent = {
   emergencyContactPhone: '',
   medicalNotes: '',
   status: 'Active' as Student['status'],
-  feesTotal: 300000,
+  feesTotal: 0,
 };
 
 export default function PortalStudents() {

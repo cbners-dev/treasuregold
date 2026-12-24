@@ -21,7 +21,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const MAX_PDF_BYTES = 8 * 1024 * 1024;
 const GUARDIAN_PLACEHOLDER = 'Parent / Guardian';
-const DEFAULT_ANNUAL_FEES = 300000;
+const DEFAULT_ANNUAL_FEES = 0;
 
 type ImportDraft = {
   key: string;
