@@ -258,16 +258,175 @@ async function loadStudents() {
   return rows;
 }
 
+const NETWORK_ERROR = /fetch failed|network|timeout|timed out|econn|enotfound|socket|terminated|502|503|504|429/i;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Retry transient network failures (the Admin API occasionally drops a
+ *  connection during bulk provisioning). Non-network errors pass straight
+ *  through to the caller. */
+async function retryNetwork(label, operation, attempts = 5) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const result = await operation();
+      const message = result?.error?.message ?? '';
+      if (!message || !NETWORK_ERROR.test(message)) return result;
+      lastError = new Error(message);
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+      if (!NETWORK_ERROR.test(lastError.message)) throw lastError;
+    }
+    if (attempt < attempts) await sleep(500 * 2 ** (attempt - 1));
+  }
+  throw new Error(`${label} failed after ${attempts} attempts: ${lastError?.message ?? 'network error'}`);
+}
+
 async function listAllUsers() {
   const users = [];
   for (let page = 1; page <= 100; page += 1) {
-    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 200 });
+    const { data, error } = await retryNetwork('listing auth users', () =>
+      supabase.auth.admin.listUsers({ page, perPage: 200 }),
+    );
     if (error) throw new Error(`listing auth users failed: ${error.message}`);
     const batch = data?.users ?? [];
     users.push(...batch);
     if (batch.length < 200 || (data?.lastPage && page >= data.lastPage)) break;
   }
   return users;
+}
+
+async function listAllProfiles() {
+  const { data, error } = await retryNetwork('listing profiles', () =>
+    supabase
+      .from('profiles')
+      .select('id, legacy_id, email, name, role, division, title, salutation, phone, linked_student_ids'),
+  );
+  if (error) throw new Error(`listing profiles failed: ${error.message}`);
+  return data ?? [];
+}
+
+function sameJson(a, b) {
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+}
+
+function metadataMatches(current, desired) {
+  // An existing boolean is respected either way: `false` means the person has
+  // already chosen their own password and must never be forced back.
+  if (typeof current?.must_change_password !== 'boolean') return false;
+  return Object.entries(desired).every(
+    ([key, value]) => key === 'must_change_password' || sameJson(current[key], value),
+  );
+}
+
+function profileMatches(row, account) {
+  if (!row) return false;
+  return (
+    row.legacy_id === account.legacy_id &&
+    row.email === account.email &&
+    row.name === account.name &&
+    row.role === account.role &&
+    row.division === account.division &&
+    (row.title ?? null) === (account.title ?? null) &&
+    (row.salutation ?? null) === (account.salutation ?? null) &&
+    (row.phone ?? null) === (account.phone ?? null) &&
+    sameJson(row.linked_student_ids ?? [], account.linked_student_ids ?? [])
+  );
+}
+
+function profilePayload(account, userId) {
+  return {
+    id: userId,
+    legacy_id: account.legacy_id,
+    email: account.email,
+    name: account.name,
+    role: account.role,
+    division: account.division,
+    title: account.title ?? null,
+    salutation: account.salutation ?? null,
+    phone: account.phone ?? null,
+    linked_student_ids: account.linked_student_ids,
+  };
+}
+
+async function upsertProfile(account, userId) {
+  const { error } = await retryNetwork(`profile ${account.email}`, () =>
+    supabase.from('profiles').upsert(profilePayload(account, userId), { onConflict: 'id' }),
+  );
+  if (error) throw new Error(`profile ${account.email} failed: ${error.message}`);
+}
+
+/** Repair an existing account's metadata/profile without changing its
+ *  password or clearing a `must_change_password: false` flag. */
+async function repairExisting(account, found, profile) {
+  const currentMeta = found.user_metadata ?? {};
+  const metadataOk = metadataMatches(currentMeta, account.metadata);
+  const profileOk = profileMatches(profile, account);
+  if (metadataOk && profileOk) return false;
+
+  if (!metadataOk) {
+    const nextMeta = {
+      ...currentMeta,
+      ...account.metadata,
+      must_change_password:
+        typeof currentMeta.must_change_password === 'boolean'
+          ? currentMeta.must_change_password
+          : true,
+    };
+    const { error } = await retryNetwork(`update ${account.email}`, () =>
+      supabase.auth.admin.updateUserById(found.id, { user_metadata: nextMeta }),
+    );
+    if (error) throw new Error(`update ${account.email} failed: ${error.message}`);
+  }
+  if (!profileOk) await upsertProfile(account, found.id);
+  return true;
+}
+
+/** Create a missing account. If a retry discovers the account was in fact
+ *  created by the failed request, return it as existing so it is repaired
+ *  instead of being recreated. */
+async function createAccount(account) {
+  let lastError;
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    try {
+      const { data, error } = await supabase.auth.admin.createUser({
+        email: account.email,
+        password: defaultPassword,
+        email_confirm: true,
+        user_metadata: account.metadata,
+      });
+      if (!error && data?.user) return { user: data.user, created: true };
+      const message = error?.message ?? 'unknown error';
+      if (/already|exists|registered|duplicate/i.test(message)) {
+        const users = await listAllUsers();
+        const found = users.find((user) => user.email?.toLowerCase() === account.email);
+        if (found) return { user: found, created: false };
+      }
+      if (!NETWORK_ERROR.test(message)) {
+        throw new Error(`create ${account.email} failed: ${message}`);
+      }
+      lastError = new Error(message);
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+      if (!NETWORK_ERROR.test(lastError.message)) throw lastError;
+    }
+    if (attempt < 5) await sleep(500 * 2 ** (attempt - 1));
+  }
+  throw new Error(`create ${account.email} failed after 5 attempts: ${lastError?.message ?? 'network error'}`);
+}
+
+async function runPool(items, concurrency, worker, onProgress) {
+  let nextIndex = 0;
+  let done = 0;
+  async function runWorker() {
+    while (nextIndex < items.length) {
+      const item = items[nextIndex];
+      nextIndex += 1;
+      await worker(item);
+      done += 1;
+      if (done % 25 === 0 || done === items.length) onProgress?.(done, items.length);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, runWorker));
 }
 
 function assertUnique(accounts) {
@@ -295,12 +454,21 @@ async function main() {
   assertUnique(accounts);
 
   const existing = await listAllUsers();
+  const existingProfiles = new Map((await listAllProfiles()).map((row) => [row.id, row]));
   const existingByEmail = new Map(
     existing.filter((user) => user.email).map((user) => [user.email.toLowerCase(), user]),
   );
 
   const missing = accounts.filter((account) => !existingByEmail.has(account.email));
   const alreadyPresent = accounts.filter((account) => existingByEmail.has(account.email));
+  const repairs = alreadyPresent.filter((account) => {
+    const found = existingByEmail.get(account.email);
+    return (
+      !metadataMatches(found.user_metadata ?? {}, account.metadata) ||
+      !profileMatches(existingProfiles.get(found.id), account)
+    );
+  });
+  const unchanged = alreadyPresent.length - repairs.length;
   const studentsMissing = missing.filter((account) => account.role === 'STUDENT').length;
   const parentsMissing = missing.filter((account) => account.role === 'PARENT').length;
   const linkedChildren = new Set(parentAccounts.flatMap((account) => account.studentIds)).size;
@@ -313,7 +481,10 @@ async function main() {
     `Parents: ${parentAccounts.length} accounts covering ${linkedChildren} pupils ` +
       `(${multiChildFamilies} multi-child families, ${noPhoneFamilies} without a valid phone)`,
   );
-  console.log(`Existing matching accounts: ${alreadyPresent.length}; to create: ${missing.length} (${studentsMissing} students, ${parentsMissing} parents)`);
+  console.log(
+    `Existing matching accounts: ${alreadyPresent.length} (${unchanged} up to date, ${repairs.length} to repair); ` +
+      `to create: ${missing.length} (${studentsMissing} students, ${parentsMissing} parents)`,
+  );
 
   if (DRY_RUN) {
     const samples = [
@@ -330,69 +501,58 @@ async function main() {
   }
 
   let created = 0;
-  let updated = 0;
   let createdStudents = 0;
   let createdParents = 0;
+  let updated = 0;
+  const concurrency = Math.max(1, Number(process.env.PORTAL_PROVISION_CONCURRENCY) || 4);
 
-  for (const account of accounts) {
-    const found = existingByEmail.get(account.email);
-    let userId;
-
-    if (found) {
-      // Repair metadata/profile without touching the account's password or
-      // clearing a student's temporary-password flag once they have changed it.
-      const currentMeta = found.user_metadata ?? {};
-      const { must_change_password: _temporaryFlag, ...freshMeta } = account.metadata;
-      const nextMeta = { ...currentMeta, ...freshMeta };
-      if (typeof currentMeta.must_change_password !== 'boolean') {
-        nextMeta.must_change_password = true;
-      }
-      const { data, error } = await supabase.auth.admin.updateUserById(found.id, {
-        email_confirm: true,
-        user_metadata: nextMeta,
-      });
-      if (error) throw new Error(`update ${account.email} failed: ${error.message}`);
-      userId = data.user.id;
-      updated += 1;
-    } else {
-      const { data, error } = await supabase.auth.admin.createUser({
-        email: account.email,
-        password: defaultPassword,
-        email_confirm: true,
-        user_metadata: account.metadata,
-      });
-      if (error) throw new Error(`create ${account.email} failed: ${error.message}`);
-      userId = data.user.id;
-      created += 1;
-      if (account.role === 'STUDENT') createdStudents += 1;
-      else createdParents += 1;
-    }
-
-    const { error: profileError } = await supabase.from('profiles').upsert(
-      {
-        id: userId,
-        legacy_id: account.legacy_id,
-        email: account.email,
-        name: account.name,
-        role: account.role,
-        division: account.division,
-        title: account.title ?? null,
-        salutation: account.salutation ?? null,
-        phone: account.phone ?? null,
-        linked_student_ids: account.linked_student_ids,
+  if (repairs.length > 0) {
+    console.log(`Repairing ${repairs.length} existing account(s) (passwords are not changed)...`);
+    await runPool(
+      repairs,
+      concurrency,
+      async (account) => {
+        const found = existingByEmail.get(account.email);
+        const changed = await repairExisting(account, found, existingProfiles.get(found.id));
+        if (changed) updated += 1;
       },
-      { onConflict: 'id' },
+      (done, total) => console.log(`  repaired ${done}/${total}`),
     );
-    if (profileError) throw new Error(`profile ${account.email} failed: ${profileError.message}`);
+  }
 
-    if ((created + updated) % 50 === 0) {
-      console.log(`  processed ${created + updated}/${accounts.length} (${created} created, ${updated} updated)`);
-    }
+  if (missing.length > 0) {
+    console.log(`Creating ${missing.length} account(s) with concurrency ${concurrency}...`);
+    await runPool(
+      missing,
+      concurrency,
+      async (account) => {
+        const { user, created: isNew } = await createAccount(account);
+        if (isNew) {
+          await upsertProfile(account, user.id);
+          created += 1;
+          if (account.role === 'STUDENT') createdStudents += 1;
+          else createdParents += 1;
+        } else {
+          // The create request may have succeeded on the server before the
+          // connection dropped. Repair it like any other existing account
+          // without resetting a password the user may already have changed.
+          const profiles = await retryNetwork('reading recovered profile', () =>
+            supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+          );
+          if (profiles.error) throw new Error(`profile lookup ${account.email} failed: ${profiles.error.message}`);
+          const changed = await repairExisting(account, user, profiles.data);
+          if (changed) updated += 1;
+        }
+      },
+      (done, total) => {
+        console.log(`  processed ${done}/${total} (${created} created, ${updated} repaired)`);
+      },
+    );
   }
 
   console.log(
     `\nDone. Created ${created} (${createdStudents} students, ${createdParents} parents); ` +
-      `updated ${updated} existing accounts. Existing passwords were not changed.`,
+      `repaired ${updated} existing accounts. Existing passwords were not changed.`,
   );
 }
 
