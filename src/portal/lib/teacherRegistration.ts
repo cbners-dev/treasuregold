@@ -247,6 +247,27 @@ export async function deletePortalPerson(person: { id: string; email: string }):
   );
 }
 
+/** Admin-only: create a real login account for a person added in the portal. */
+export async function createPortalPerson(
+  person: {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+    division: string;
+    title?: string;
+    salutation?: string;
+    phone?: string;
+    password?: string;
+    linked_student_ids?: string[];
+  },
+): Promise<void> {
+  await callTeacherAdmin<{ ok?: boolean }>(
+    { action: 'create_person', ...person },
+    'Could not create this sign-in account on the server.',
+  );
+}
+
 /** Admin-only: update a person's role, division, details or sign-in password. */
 export async function updatePortalPerson(
   person: {

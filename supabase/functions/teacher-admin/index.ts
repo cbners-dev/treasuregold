@@ -132,6 +132,7 @@ Deno.serve(async (req) => {
       salutation?: string;
       phone?: string;
       password?: string;
+      linked_student_ids?: string[];
     };
     const action = String(body.action ?? '').trim().toLowerCase();
 
@@ -294,6 +295,81 @@ Deno.serve(async (req) => {
       }
 
       return json({ ok: true, deletedAuthUser, deletedProfile });
+    }
+
+    if (action === 'create_person') {
+      const id = String(body.id ?? '').trim();
+      const email = String(body.email ?? '').trim().toLowerCase();
+      const name = String(body.name ?? '').trim();
+      const role = String(body.role ?? 'TEACHER').trim().toUpperCase();
+      const division = String(body.division ?? 'ALL').trim().toUpperCase();
+      const phone = String(body.phone ?? '').trim();
+      const password = String(body.password ?? phone).trim();
+      if (!id || !email || !name || !email.includes('@')) {
+        return json({ error: 'Provide a name, id and valid email address.' }, 400);
+      }
+      if (!ASSIGNABLE_ROLES.has(role)) {
+        return json({ error: 'That role cannot be assigned from the portal.' }, 400);
+      }
+      if (!VALID_DIVISIONS.has(division)) {
+        return json({ error: 'Choose a valid school division.' }, 400);
+      }
+      if (password.length < 6) {
+        return json({ error: 'The initial password (phone number) must be at least 6 characters long.' }, 400);
+      }
+      if (!canManageDivision(actor, division)) {
+        return json({ error: 'That person belongs to another school division.' }, 403);
+      }
+
+      // Ensure the login is not already provisioned before creating it.
+      for (let page = 1; page <= 50; page += 1) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        if (error) throw error;
+        const users = data.users ?? [];
+        if (users.some((candidate) => String(candidate.email ?? '').trim().toLowerCase() === email)) {
+          return json({ error: 'A login account with this email already exists.' }, 409);
+        }
+        if (users.length < 200) break;
+      }
+
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        app_metadata: { portal_trusted: true },
+        user_metadata: {
+          name,
+          role,
+          division,
+          title: String(body.title ?? '').trim() || undefined,
+          salutation: String(body.salutation ?? '').trim() || undefined,
+          phone: phone || undefined,
+          legacy_id: id,
+          username: email,
+          must_change_password: false,
+        },
+      });
+      if (createError) throw createError;
+      if (!created.user) return json({ error: 'Could not create the login account.' }, 500);
+
+      const { error: profileError } = await admin.from('profiles').upsert(
+        {
+          id: created.user.id,
+          legacy_id: id,
+          email,
+          name,
+          role,
+          division,
+          title: String(body.title ?? '').trim() || null,
+          salutation: String(body.salutation ?? '').trim() || null,
+          phone: phone || null,
+          linked_student_ids: Array.isArray(body.linked_student_ids) ? body.linked_student_ids : [],
+        },
+        { onConflict: 'id' },
+      );
+      if (profileError) throw profileError;
+
+      return json({ ok: true, id: created.user.id });
     }
 
     if (action === 'update_person') {

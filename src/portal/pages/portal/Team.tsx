@@ -26,6 +26,7 @@ import { divisionMatches, useActiveDivision } from '@/portal/lib/division';
 import { addressedName, embeddedTitleOf, normaliseSalutation, SALUTATION_OPTIONS } from '@/portal/lib/names';
 import { supabase } from '@/portal/lib/supabase';
 import {
+  createPortalPerson,
   deletePortalPerson,
   issueTeacherVerificationToken,
   updatePortalPerson,
@@ -316,19 +317,34 @@ export default function PortalTeam() {
 
     // Sync the server-side role, division and login account first so an error
     // never leaves the UI showing a role/password that cannot actually sign in.
-    if (supabase && editingPerson.id) {
+    if (supabase) {
       try {
-        await updatePortalPerson({
-          id: editingPerson.id,
-          email,
-          name,
-          role: editingPerson.role,
-          division: editingPerson.division,
-          title: editingPerson.title.trim(),
-          salutation: salutation ?? '',
-          phone: editingPerson.phone.trim(),
-          ...(password ? { password } : {}),
-        });
+        if (editingPerson.id) {
+          await updatePortalPerson({
+            id: editingPerson.id,
+            email,
+            name,
+            role: editingPerson.role,
+            division: editingPerson.division,
+            title: editingPerson.title.trim(),
+            salutation: salutation ?? '',
+            phone: editingPerson.phone.trim(),
+            ...(password ? { password } : {}),
+          });
+        } else {
+          await createPortalPerson({
+            id,
+            email,
+            name,
+            role: editingPerson.role,
+            division: editingPerson.division,
+            title: editingPerson.title.trim(),
+            salutation: salutation ?? '',
+            phone: editingPerson.phone.trim(),
+            ...(password ? { password } : {}),
+            linked_student_ids: linkedStudentIds,
+          });
+        }
       } catch (error) {
         setMsg(error instanceof Error ? `Could not save account changes: ${error.message}` : 'Could not save account changes.');
         return;
@@ -778,11 +794,14 @@ export default function PortalTeam() {
                 </select>
               </Field>
               <Field label="Phone"><input className={fieldClass} value={editingPerson.phone} onChange={(e)=>setEditingPerson({...editingPerson,phone:e.target.value})} /></Field>
-              {editingPerson.id && (
-                <Field label="Reset login password" hint="Optional. Leave blank to keep the current password. Staff initial password is their phone number; students use Treasure + admission serial.">
-                  <input type="password" autoComplete="new-password" className={fieldClass} value={editingPerson.password} onChange={(e)=>setEditingPerson({...editingPerson,password:e.target.value})} placeholder="Leave blank to keep current password" />
-                </Field>
-              )}
+              <Field
+                label={editingPerson.id ? 'Reset login password' : 'Initial login password'}
+                hint={editingPerson.id
+                  ? 'Optional. Leave blank to keep the current password. Staff initial password is their phone number; students use Treasure + admission serial.'
+                  : 'Optional. Defaults to the phone number above for staff accounts.'}
+              >
+                <input type="password" autoComplete="new-password" className={fieldClass} value={editingPerson.password} onChange={(e)=>setEditingPerson({...editingPerson,password:e.target.value})} placeholder={editingPerson.id ? 'Leave blank to keep current password' : 'Defaults to phone number'} />
+              </Field>
               <Field label="Linked student IDs" hint="Comma-separated student IDs (for parent/student accounts), e.g. tga-1002, tga-1008">
                 <input className={fieldClass} value={editingPerson.linkedStudentIds} onChange={(e)=>setEditingPerson({...editingPerson,linkedStudentIds:e.target.value})} placeholder="tga-1002" />
               </Field>
@@ -793,7 +812,7 @@ export default function PortalTeam() {
                 </span>
               </label>
             </div>
-            <p className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">Editing an existing person updates their portal record, role, division and linked login account in Supabase. Adding a new person here saves the portal record only; provision their sign-in account through the school administrator.</p>
+            <p className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">Saving a person updates their portal record, role, division and sign-in account in Supabase. New staff accounts use their email as username and phone number as the initial password; students use their admission number and Treasure + admission serial.</p>
             <div className="flex justify-end gap-2 border-t border-black/5 pt-4">
               <button type="button" className="btn-outline" onClick={()=>setEditingPerson(null)}>Cancel</button>
               <button type="submit" className="btn-primary">{editingPerson.id ? 'Save changes' : 'Add person'}</button>
