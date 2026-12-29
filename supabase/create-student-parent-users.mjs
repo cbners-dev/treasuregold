@@ -392,6 +392,9 @@ async function createAccount(account) {
         email: account.email,
         password: defaultPassword,
         email_confirm: true,
+        // Server-only marker read by handle_new_user(); public sign-ups can
+        // never set app_metadata, so they always start as APPLICANT.
+        app_metadata: { portal_trusted: true },
         user_metadata: account.metadata,
       });
       if (!error && data?.user) return { user: data.user, created: true };

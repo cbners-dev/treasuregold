@@ -574,6 +574,71 @@ export interface SubjectResult {
   exam: number;
 }
 
+export interface ResultScheme {
+  division: DivisionKey;
+  /** Number of continuous-assessment components recorded for the division. */
+  caCount: 2 | 3;
+  /** Maximum marks for each individual CA component. */
+  caMax: number;
+  /** Maximum marks for the examination. */
+  examMax: number;
+  /** Maximum total for the CA components together. */
+  caTotalMax: number;
+}
+
+/**
+ * Marking scheme per school division:
+ *  - Nursery & Primary: CA1, CA2, CA3 (20 each = 60) + Exam (40) = 100
+ *  - High School:       CA1, CA2 (20 each = 40) + Exam (60) = 100
+ */
+export const RESULT_SCHEMES: Record<DivisionKey, ResultScheme> = {
+  NURSERY_PRIMARY: {
+    division: 'NURSERY_PRIMARY',
+    caCount: 3,
+    caMax: 20,
+    examMax: 40,
+    caTotalMax: 60,
+  },
+  HIGH_SCHOOL: {
+    division: 'HIGH_SCHOOL',
+    caCount: 2,
+    caMax: 20,
+    examMax: 60,
+    caTotalMax: 40,
+  },
+};
+
+export function resultSchemeForDivision(
+  division: DivisionKey | Division | string | null | undefined,
+): ResultScheme {
+  return division === 'HIGH_SCHOOL' ? RESULT_SCHEMES.HIGH_SCHOOL : RESULT_SCHEMES.NURSERY_PRIMARY;
+}
+
+/** CA total for a subject, respecting the division's CA count and legacy data. */
+export function resultCAScore(
+  result: SubjectResult,
+  division: DivisionKey | Division | string | null | undefined,
+): number {
+  const scheme = resultSchemeForDivision(division);
+  const hasBreakdown =
+    result.ca1 != null || result.ca2 != null || (scheme.caCount === 3 && result.ca3 != null);
+  if (!hasBreakdown) return result.ca ?? 0;
+  return (
+    (result.ca1 ?? 0) +
+    (result.ca2 ?? 0) +
+    (scheme.caCount === 3 ? (result.ca3 ?? 0) : 0)
+  );
+}
+
+/** Subject total out of 100 for the student's division. */
+export function resultTotal(
+  result: SubjectResult,
+  division: DivisionKey | Division | string | null | undefined,
+): number {
+  return resultCAScore(result, division) + (result.exam ?? 0);
+}
+
+/** Backwards-compatible CA helper for callers that do not know the division. */
 export function subjectCA(result: SubjectResult): number {
   if (result.ca1 != null || result.ca2 != null || result.ca3 != null) {
     return (result.ca1 ?? 0) + (result.ca2 ?? 0) + (result.ca3 ?? 0);
@@ -581,6 +646,7 @@ export function subjectCA(result: SubjectResult): number {
   return result.ca ?? 0;
 }
 
+/** Backwards-compatible total helper; prefer resultTotal(result, division). */
 export function subjectTotal(result: SubjectResult): number {
   return subjectCA(result) + (result.exam ?? 0);
 }
@@ -2059,7 +2125,7 @@ const seedCbtTests: CbtTest[] = [
     instructions:
       'Answer all questions. Each question carries equal marks. Do not refresh the page while the test is in progress.',
     published: true,
-    createdBy: 'usr-teacher',
+    createdBy: 'usr-admin',
     createdAt: dateTimeOffset(-48),
     questions: [
       {
@@ -2644,11 +2710,6 @@ export const seedPeople: PortalPerson[] = [
   { id: 'usr-admin', name: 'Dr. (Mrs.) Elizabeth Ogunleye', email: 'admin@treasuregold.edu.ng', role: 'ADMIN', division: 'ALL', title: 'Proprietress / Administrator', salutation: 'Dr. (Mrs.)', active: true },
   { id: 'usr-admin-primary', name: 'Mrs. Grace Adeyemi', email: 'primaryadmin@treasuregold.edu.ng', role: 'ADMIN_PRIMARY', division: 'NURSERY_PRIMARY', title: 'Head, Nursery & Primary', salutation: 'Mrs.', active: true },
   { id: 'usr-admin-secondary', name: 'Mr. Samuel Okonkwo', email: 'secondaryadmin@treasuregold.edu.ng', role: 'ADMIN_SECONDARY', division: 'HIGH_SCHOOL', title: 'Principal, High School', salutation: 'Mr.', active: true },
-  { id: 'usr-teacher-pri-1', name: 'Mrs. Adaeze Nwosu', email: 'teacher@treasuregold.edu.ng', role: 'TEACHER', division: 'HIGH_SCHOOL', title: 'Class Teacher, JSS 2', salutation: 'Mrs.', active: true },
-  { id: 'usr-teacher-pri-2', name: 'Mrs. Folake Adebayo', email: 'primaryteacher1@treasuregold.edu.ng', role: 'TEACHER', division: 'NURSERY_PRIMARY', title: 'Class Teacher, Primary 3', salutation: 'Mrs.', active: true },
-  { id: 'usr-teacher-pri-3', name: 'Mr. Tunde Bakare', email: 'primaryteacher2@treasuregold.edu.ng', role: 'TEACHER', division: 'NURSERY_PRIMARY', title: 'Class Teacher, Primary 5', salutation: 'Mr.', active: true },
-  { id: 'usr-teacher-sec-2', name: 'Mr. Emeka Obi', email: 'secondaryteacher2@treasuregold.edu.ng', role: 'TEACHER', division: 'HIGH_SCHOOL', title: 'Subject Teacher', salutation: 'Mr.', active: true },
-  { id: 'usr-teacher-sec-3', name: 'Ms. Blessing Eze', email: 'secondaryteacher3@treasuregold.edu.ng', role: 'TEACHER', division: 'HIGH_SCHOOL', title: 'Subject Teacher', salutation: 'Ms.', active: true },
   { id: 'usr-registrar', name: 'Mr. Tunde Bakare', email: 'registrar@treasuregold.edu.ng', role: 'REGISTRAR', division: 'ALL', title: 'Admissions & Records', salutation: 'Mr.', active: true },
   { id: 'usr-accountant', name: 'Mrs. Funke Adebayo', email: 'accountant@treasuregold.edu.ng', role: 'ACCOUNTANT', division: 'ALL', title: 'Bursar / Accounts', salutation: 'Mrs.', active: true },
   { id: 'usr-accountant-pri', name: 'Mr. Kunle Afolabi', email: 'accountant.primary@treasuregold.edu.ng', role: 'ACCOUNTANT', division: 'NURSERY_PRIMARY', title: 'Bursar, Nursery & Primary', salutation: 'Mr.', active: true },
@@ -2657,13 +2718,9 @@ export const seedPeople: PortalPerson[] = [
   { id: 'usr-parent', name: 'Mrs. Folake Adeyemi', email: 'parent@treasuregold.edu.ng', role: 'PARENT', division: 'ALL', title: 'Parent / Guardian', salutation: 'Mrs.', linkedStudentIds: ['tga-1002', 'tga-1008'], active: true },
   { id: 'usr-student', name: 'Chiamaka Adeyemi', email: 'student@treasuregold.edu.ng', role: 'STUDENT', division: 'HIGH_SCHOOL', title: 'Student, SSS 2', linkedStudentIds: ['tga-1002'], active: true },
 ];
-const seedTeacherAssignments: TeacherAssignment[] = [
-  { userId: 'usr-primary-teacher1', className: 'Primary 3', classNames: ['Primary 3'], subjects: [] },
-  { userId: 'usr-primary-teacher2', className: 'Primary 4', classNames: ['Primary 4'], subjects: [] },
-  { userId: 'usr-secondary-teacher1', classNames: ['JSS 1', 'JSS 2', 'JSS 3', 'SSS 1', 'SSS 2', 'SSS 3'], subjects: ['Mathematics'] },
-  { userId: 'usr-secondary-teacher2', classNames: ['JSS 1', 'JSS 2', 'JSS 3', 'SSS 1', 'SSS 2', 'SSS 3'], subjects: ['English Language'] },
-  { userId: 'usr-teacher', classNames: ['JSS 1', 'JSS 2', 'JSS 3', 'SSS 1', 'SSS 2', 'SSS 3'], subjects: ['Basic Science', 'Biology', 'Physics', 'Chemistry', 'Computer Science'] },
-];
+// Teachers now register themselves through the portal, so no demo teacher
+// assignments are seeded. Admins assign classes after each teacher verifies.
+const seedTeacherAssignments: TeacherAssignment[] = [];
 
 export const SEED_SETTINGS = {
   pointsConfig: seedPointsConfig,
@@ -3108,15 +3165,26 @@ export const useDataStore = create<DataState>()(
         const existing = get().results.find(
           (r) => r.studentId === studentId && r.session === session && r.term === term,
         );
+        const student = get().students.find((s) => s.id === studentId);
+        const scheme = resultSchemeForDivision(student?.division);
+        const clampScore = (value: unknown, max: number) => {
+          const n = Number(value ?? 0);
+          if (!Number.isFinite(n)) return 0;
+          return Math.max(0, Math.min(max, n));
+        };
         const cleanSubjects = subjects
           .filter((s) => s.subject.trim())
-          .map((s) => ({
-            subject: s.subject.trim(),
-            ca1: Math.max(0, Math.min(10, Number(s.ca1 ?? 0))),
-            ca2: Math.max(0, Math.min(10, Number(s.ca2 ?? 0))),
-            ca3: Math.max(0, Math.min(10, Number(s.ca3 ?? 0))),
-            exam: Math.max(0, Math.min(70, Number(s.exam ?? 0))),
-          }));
+          .map((s) => {
+            const base = {
+              subject: s.subject.trim(),
+              ca1: clampScore(s.ca1, scheme.caMax),
+              ca2: clampScore(s.ca2, scheme.caMax),
+              exam: clampScore(s.exam, scheme.examMax),
+            };
+            return scheme.caCount === 3
+              ? { ...base, ca3: clampScore(s.ca3, scheme.caMax) }
+              : base;
+          });
         if (existing) {
           set({
             results: get().results.map((r) =>
@@ -3542,9 +3610,9 @@ export function autoScore(
   return { score, total, correct };
 }
 
-export function averageScore(result: TermResult) {
+export function averageScore(result: TermResult, division?: DivisionKey | Division | string | null) {
   if (!result.subjects.length) return 0;
-  const total = result.subjects.reduce((sum, subject) => sum + subjectTotal(subject), 0);
+  const total = result.subjects.reduce((sum, subject) => sum + resultTotal(subject, division), 0);
   return Math.round((total / result.subjects.length) * 10) / 10;
 }
 

@@ -25,6 +25,7 @@ import {
   feeStatus,
   getTeacherAssignment,
   naira,
+  resultTotal,
   teacherClassNames,
   useDataStore,
 } from '@/portal/store/useDataStore';
@@ -182,7 +183,7 @@ export default function PortalDashboard() {
         const termResult = results.find((result) => result.studentId === student.id);
         const termAverage = termResult?.subjects.length
           ? Math.round(
-              termResult.subjects.reduce((sum, subject) => sum + ((subject.ca1 ?? 0) + (subject.ca2 ?? 0) + (subject.ca3 ?? 0) + (subject.ca ?? 0)) + (subject.exam ?? 0), 0) /
+              termResult.subjects.reduce((sum, subject) => sum + resultTotal(subject, student.division), 0) /
                 termResult.subjects.length,
             )
           : null;

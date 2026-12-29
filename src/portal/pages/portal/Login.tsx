@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, Lock, ShieldCheck, UserRound } from 'lucide-react';
 import { Logo } from '@/portal/components/brand/Logo';
 import { ThemeToggle } from '@/portal/components/ui/ThemeToggle';
@@ -9,6 +9,8 @@ import { fieldClass } from '@/portal/components/portal/ui';
 export default function PortalLogin() {
   const { login, isAuthenticated, user } = useAuthStore();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const justVerified = searchParams.get('verified') === '1';
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -105,6 +107,13 @@ export default function PortalLogin() {
             <h2 className="font-display text-2xl font-bold text-brand-ink sm:text-3xl">Welcome back</h2>
             <p className="mt-2 text-sm text-slate-500">Sign in to the Treasure-Gold school portal.</p>
 
+            {justVerified && (
+              <p className="mt-5 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium leading-5 text-emerald-800">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Your teacher account is verified. Sign in with your email address and password.</span>
+              </p>
+            )}
+
             <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold text-slate-600">Email, admission number or username</span>
@@ -164,7 +173,22 @@ export default function PortalLogin() {
               </button>
             </form>
 
-            <p className="mt-6 text-center text-[11px] leading-5 text-slate-400">
+            <div className="mt-6 space-y-2 rounded-2xl border border-black/5 bg-slate-50/70 px-4 py-3 text-center text-[11px] leading-5 text-slate-500">
+              <p>
+                New teacher?{' '}
+                <Link to="/portal/teacher/register" className="font-semibold text-brand-red hover:underline">
+                  Register a teacher account
+                </Link>
+              </p>
+              <p>
+                Have a verification token?{' '}
+                <Link to="/portal/teacher/verify" className="font-semibold text-brand-red hover:underline">
+                  Verify your teacher account
+                </Link>
+              </p>
+            </div>
+
+            <p className="mt-4 text-center text-[11px] leading-5 text-slate-400">
               Are you a prospective parent?{' '}
               <a href="/admissions#apply" className="font-semibold text-brand-red hover:underline">
                 Apply for admission

@@ -1,5 +1,22 @@
-import { useMemo, useState } from 'react';
-import { Pencil, Plus, Save, Search, ShieldCheck, Trash2, UserCog, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Clock,
+  Copy,
+  KeyRound,
+  Loader2,
+  MailCheck,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldCheck,
+  Trash2,
+  UserCog,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { fullName, teacherClassNames, useDataStore, type PortalPerson } from '@/portal/store/useDataStore';
 import { DEMO_ACCOUNTS, DIVISION_LABELS, ROLE_LABELS, useAuthStore, type Division } from '@/portal/store/useAuthStore';
 import { Badge, EmptyState, Field, Modal, Panel, fieldClass } from '@/portal/components/portal/ui';
@@ -7,6 +24,14 @@ import { STAFF_PERMISSION_ROWS, canManage } from '@/portal/lib/access';
 import { divisionMatches, useActiveDivision } from '@/portal/lib/division';
 import { addressedName, embeddedTitleOf, normaliseSalutation, SALUTATION_OPTIONS } from '@/portal/lib/names';
 import { supabase } from '@/portal/lib/supabase';
+import {
+  issueTeacherVerificationToken,
+  listPendingTeacherRegistrations,
+  removePendingTeacherRegistration,
+  resendTeacherVerification,
+  type IssuedTeacherToken,
+  type PendingTeacherRegistration,
+} from '@/portal/lib/teacherRegistration';
 import { cn } from '@/portal/lib/cn';
 
 const staffColumns = [
@@ -54,8 +79,120 @@ export default function PortalTeam() {
   const [editingPerson, setEditingPerson] = useState<PersonDraft | null>(null);
   const [deletingPerson, setDeletingPerson] = useState<PortalPerson | null>(null);
 
+  const [registeredTeachers, setRegisteredTeachers] = useState<PortalPerson[]>([]);
+  const [pendingTeachers, setPendingTeachers] = useState<PendingTeacherRegistration[]>([]);
+  const [pendingLoading, setPendingLoading] = useState(false);
+  const [pendingError, setPendingError] = useState('');
+  const [pendingBusy, setPendingBusy] = useState('');
+  const [issuedToken, setIssuedToken] = useState<(IssuedTeacherToken & { name: string }) | null>(null);
+  const [copiedKey, setCopiedKey] = useState('');
+
+  const loadRegisteredTeachers = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, email, name, role, division, title, salutation, phone')
+      .eq('role', 'TEACHER')
+      .order('name');
+    if (error) {
+      console.warn('[team] could not load registered teachers:', error.message);
+      return;
+    }
+    setRegisteredTeachers(
+      (data ?? []).map((row) => ({
+        id: String(row.id),
+        name: String(row.name ?? ''),
+        email: String(row.email ?? ''),
+        role: 'TEACHER' as const,
+        division:
+          row.division === 'NURSERY_PRIMARY' || row.division === 'HIGH_SCHOOL'
+            ? row.division
+            : 'ALL',
+        title: row.title ?? undefined,
+        salutation: row.salutation ?? undefined,
+        phone: row.phone ?? undefined,
+        active: true,
+      })),
+    );
+  };
+
+  const loadPendingTeachers = async () => {
+    if (!supabase || !canEdit) return;
+    setPendingLoading(true);
+    setPendingError('');
+    try {
+      setPendingTeachers(await listPendingTeacherRegistrations());
+    } catch (error) {
+      setPendingTeachers([]);
+      setPendingError(error instanceof Error ? error.message : 'Could not load pending teacher registrations.');
+    } finally {
+      setPendingLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (tab !== 'teachers' || !supabase) return;
+    void loadRegisteredTeachers();
+    if (canEdit) void loadPendingTeachers();
+  }, [tab, canEdit]);
+
+  const copyText = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(''), 2000);
+    } catch {
+      setPendingError('Could not copy automatically. Select the token and copy it manually.');
+    }
+  };
+
+  const handleIssueToken = async (registration: PendingTeacherRegistration) => {
+    setPendingError('');
+    setPendingBusy(`token:${registration.email}`);
+    try {
+      const issued = await issueTeacherVerificationToken(registration.email);
+      setIssuedToken({ ...issued, name: registration.name });
+    } catch (error) {
+      setPendingError(error instanceof Error ? error.message : 'Could not generate a verification token.');
+    } finally {
+      setPendingBusy('');
+    }
+  };
+
+  const handleResendPending = async (registration: PendingTeacherRegistration) => {
+    setPendingError('');
+    setPendingBusy(`resend:${registration.email}`);
+    try {
+      const result = await resendTeacherVerification(registration.email);
+      if (!result.success) throw new Error(result.error ?? 'Could not resend the verification email.');
+      setMsg(`If ${registration.email} is still pending, a new verification email has been sent.`);
+      window.setTimeout(() => setMsg(''), 4000);
+    } catch (error) {
+      setPendingError(error instanceof Error ? error.message : 'Could not resend the verification email.');
+    } finally {
+      setPendingBusy('');
+    }
+  };
+
+  const handleRemovePending = async (registration: PendingTeacherRegistration) => {
+    if (!window.confirm(`Remove the pending teacher registration for ${registration.name} (${registration.email})?`)) return;
+    setPendingError('');
+    setPendingBusy(`delete:${registration.email}`);
+    try {
+      await removePendingTeacherRegistration(registration.email);
+      setPendingTeachers((list) => list.filter((item) => item.email !== registration.email));
+      if (issuedToken?.email === registration.email) setIssuedToken(null);
+      setMsg('Pending teacher registration removed.');
+      window.setTimeout(() => setMsg(''), 3000);
+    } catch (error) {
+      setPendingError(error instanceof Error ? error.message : 'Could not remove the pending registration.');
+    } finally {
+      setPendingBusy('');
+    }
+  };
+
   const allPeople = useMemo(() => {
-    // merge demo accounts as base + store people overrides/additions
+    // merge demo accounts as base + real registered teacher profiles + store people overrides/additions
     const byEmail = new Map<string, PortalPerson & { roleLabel?: string }>();
     for (const a of DEMO_ACCOUNTS) {
       if (a.user.role === 'SUPER_ADMIN') continue; // managed separately
@@ -65,9 +202,16 @@ export default function PortalTeam() {
         title: a.user.title, phone: a.user.phone, linkedStudentIds: a.user.linkedStudentIds, active: true,
       });
     }
+    for (const teacher of registeredTeachers) {
+      byEmail.set(teacher.email.toLowerCase(), {
+        ...(byEmail.get(teacher.email.toLowerCase()) as PortalPerson),
+        ...teacher,
+        active: teacher.active !== false,
+      });
+    }
     for (const p of people) byEmail.set(p.email.toLowerCase(), { ...(byEmail.get(p.email.toLowerCase()) as PortalPerson), ...p, active: p.active !== false });
     return [...byEmail.values()].sort((a,b)=>a.name.localeCompare(b.name));
-  }, [people]);
+  }, [people, registeredTeachers]);
 
   const divisionStudents = useMemo(
     () => students.filter((st) => st.division === activeDivision),
@@ -349,6 +493,146 @@ export default function PortalTeam() {
       {tab === 'teachers' && (
         <Panel title="Teachers & class/subject assignments" description="Primary teachers are class-based (one class). Secondary teachers are subject-based (classes + subjects). This controls which students and result subjects a teacher can manage." bodyClassName="p-4">
         {msg && <p className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-700">{msg}</p>}
+
+        {canEdit && (
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                  <UserPlus className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-brand-ink">Pending teacher registrations</p>
+                  <p className="mt-0.5 text-[11px] leading-5 text-slate-600">
+                    Teachers who registered themselves but have not verified their email yet. If the email token does
+                    not arrive, generate a token here and give it to the teacher for the{' '}
+                    <a href="/portal/teacher/verify" target="_blank" rel="noreferrer" className="font-semibold text-brand-red hover:underline">
+                      Verify teacher account
+                    </a>{' '}
+                    page. Verified teachers appear in the list below.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadPendingTeachers()}
+                disabled={pendingLoading}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 hover:border-brand-red/40 hover:text-brand-red disabled:opacity-50"
+              >
+                <RefreshCw className={cn('h-3.5 w-3.5', pendingLoading && 'animate-spin')} />
+                Refresh
+              </button>
+            </div>
+
+            {pendingError && (
+              <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium leading-5 text-rose-700">
+                {pendingError}
+              </p>
+            )}
+
+            {issuedToken && (
+              <div className="mt-3 rounded-xl border border-brand-gold/40 bg-white p-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-brand-ink">
+                      <KeyRound className="h-3.5 w-3.5 text-brand-gold-dark" />
+                      Verification token for {issuedToken.name} ({issuedToken.email})
+                    </p>
+                    <p className="mt-1 text-[10px] leading-4 text-slate-500">
+                      Give this one-time token to the teacher. They enter it with their email on the Verify teacher
+                      account page. Generating another token replaces this one.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIssuedToken(null)}
+                    className="text-[10px] font-bold text-slate-400 hover:text-slate-600"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <code className="select-all rounded-lg border border-black/10 bg-slate-50 px-3 py-2 font-mono text-lg font-bold tracking-[0.2em] text-brand-ink">
+                    {issuedToken.token}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void copyText(issuedToken.token, 'token')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-ink px-3 py-2 text-[11px] font-bold text-white hover:bg-brand-red"
+                  >
+                    {copiedKey === 'token' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedKey === 'token' ? 'Copied' : 'Copy token'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {pendingLoading && pendingTeachers.length === 0 ? (
+              <p className="mt-3 flex items-center gap-2 text-[11px] font-medium text-slate-500">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading pending registrations...
+              </p>
+            ) : pendingTeachers.length === 0 ? (
+              <p className="mt-3 flex items-center gap-2 rounded-xl border border-black/5 bg-white/70 px-3 py-2 text-[11px] text-slate-500">
+                <Clock className="h-3.5 w-3.5 text-slate-400" />
+                No pending teacher registrations. New self-registered teachers will appear here until they verify.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {pendingTeachers.map((registration) => {
+                  const tokenBusy = pendingBusy === `token:${registration.email}`;
+                  const resendBusy = pendingBusy === `resend:${registration.email}`;
+                  const deleteBusy = pendingBusy === `delete:${registration.email}`;
+                  const busy = tokenBusy || resendBusy || deleteBusy || pendingBusy !== '';
+                  return (
+                    <div key={registration.id ?? registration.email} className="rounded-xl border border-black/5 bg-white p-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-brand-ink">{registration.name}</p>
+                          <p className="font-mono text-[10px] text-slate-500">{registration.email}</p>
+                          <p className="mt-0.5 text-[10px] text-slate-500">
+                            {registration.title || 'Teacher'} · {DIVISION_LABELS[registration.division]} ·{' '}
+                            {registration.phone || 'No phone supplied'}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleIssueToken(registration)}
+                            disabled={busy}
+                            className="inline-flex items-center gap-1 rounded-lg border border-brand-gold/50 bg-brand-cream px-2.5 py-1.5 text-[10px] font-bold text-brand-ink hover:border-brand-gold disabled:opacity-50"
+                          >
+                            {tokenBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <KeyRound className="h-3 w-3" />}
+                            {tokenBusy ? 'Generating...' : 'Generate token'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleResendPending(registration)}
+                            disabled={busy}
+                            className="inline-flex items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 hover:border-brand-red/40 hover:text-brand-red disabled:opacity-50"
+                          >
+                            {resendBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <MailCheck className="h-3 w-3" />}
+                            {resendBusy ? 'Sending...' : 'Resend email'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleRemovePending(registration)}
+                            disabled={busy}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-[10px] font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                            title="Remove pending registration"
+                          >
+                            {deleteBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+                            {deleteBusy ? 'Removing...' : 'Remove'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="space-y-3">
           {filteredTeachers.map((t) => {
             const d = getDraft(t.id);

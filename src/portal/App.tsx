@@ -23,6 +23,7 @@ const AlumniPage = lazy(() => import('@/portal/pages/Alumni'));
 const NotFound = lazy(() => import('@/portal/pages/NotFound'));
 
 const PortalLogin = lazy(() => import('@/portal/pages/portal/Login'));
+const PortalTeacherRegister = lazy(() => import('@/portal/pages/portal/TeacherRegister'));
 const PortalDashboard = lazy(() => import('@/portal/pages/portal/Dashboard'));
 const PortalOwner = lazy(() => import('@/portal/pages/portal/Owner'));
 const PortalOwnerSchools = lazy(() =>
@@ -100,6 +101,16 @@ export default function App() {
 
         {/* Portal sign-in (standalone layout) */}
         <Route path="/portal/login" element={<PortalLogin />} />
+
+        {/* Teacher self-registration and token verification (standalone layout) */}
+        <Route
+          path="/portal/teacher/register"
+          element={<PortalTeacherRegister initialMode="register" />}
+        />
+        <Route
+          path="/portal/teacher/verify"
+          element={<PortalTeacherRegister initialMode="verify" />}
+        />
 
         {/* Forced/standalone password change for accounts using a temporary password */}
         <Route

@@ -28,6 +28,9 @@ import {
   gradeFor,
   naira,
   resultAccessGate,
+  resultCAScore,
+  resultSchemeForDivision,
+  resultTotal,
   teacherClassNames,
   useDataStore,
   type Student,
@@ -95,10 +98,12 @@ export default function PortalProgress() {
   })();
   const canViewResult = !isFamily || resultGate.allowed;
 
+  const studentDivision = activeStudent?.division;
+  const resultScheme = resultSchemeForDivision(studentDivision);
   const subjectData = currentResult
     ? currentResult.subjects.map((subject) => ({
         subject: subject.subject,
-        score: ((subject.ca1 ?? 0) + (subject.ca2 ?? 0) + (subject.ca3 ?? 0) + (subject.ca ?? 0)) + (subject.exam ?? 0),
+        score: resultTotal(subject, studentDivision),
       }))
     : [];
   const bestSubject = subjectData.length
@@ -108,9 +113,9 @@ export default function PortalProgress() {
     ? [...subjectData].sort((a, b) => a.score - b.score)[0]
     : null;
 
-  const averageFor = (result: TermResult) => {
+  const averageFor = (result: TermResult, division = studentDivision) => {
     if (!result.subjects.length) return 0;
-    const total = result.subjects.reduce((sum, subject) => sum + ((subject.ca1 ?? 0) + (subject.ca2 ?? 0) + (subject.ca3 ?? 0) + (subject.ca ?? 0)) + (subject.exam ?? 0), 0);
+    const total = result.subjects.reduce((sum, subject) => sum + resultTotal(subject, division), 0);
     return Math.round((total / result.subjects.length) * 10) / 10;
   };
 
@@ -197,15 +202,24 @@ export default function PortalProgress() {
     if (isFamily && !resultGate.allowed) return;
     const win = window.open('', '_blank', 'width=860,height=980');
     if (!win) return;
+    const scheme = resultSchemeForDivision(student.division);
+    const caHeaders = Array.from(
+      { length: scheme.caCount },
+      (_, i) => `<th>CA${i + 1} (${scheme.caMax})</th>`,
+    ).join('');
     const rows = result.subjects
       .map((subject) => {
-        const ca = (subject.ca1 ?? 0) + (subject.ca2 ?? 0) + (subject.ca3 ?? 0) + (subject.ca ?? 0);
-        const total = ca + (subject.exam ?? 0);
-        return `<tr><td>${subject.subject}</td><td>${subject.ca1 ?? '-'}</td><td>${subject.ca2 ?? '-'}</td><td>${subject.ca3 ?? '-'}</td><td>${ca}</td><td>${subject.exam ?? 0}</td><td><strong>${total}</strong></td><td>${gradeFor(total).grade}</td></tr>`;
+        const ca = resultCAScore(subject, student.division);
+        const total = resultTotal(subject, student.division);
+        const caCells = Array.from(
+          { length: scheme.caCount },
+          (_, i) => `<td>${(i === 0 ? subject.ca1 : i === 1 ? subject.ca2 : subject.ca3) ?? '-'}</td>`,
+        ).join('');
+        return `<tr><td>${subject.subject}</td>${caCells}<td>${ca}</td><td>${subject.exam ?? 0}</td><td><strong>${total}</strong></td><td>${gradeFor(total).grade}</td></tr>`;
       })
       .join('');
     const sigBlock = user?.signatureUrl ? `<img src="${user.signatureUrl}" alt="Signature" style="height:48px;object-fit:contain;display:block;margin-bottom:4px" />` : '<div style="height:48px"></div>';
-    const total = result.subjects.reduce((sum, subject) => sum + ((subject.ca1 ?? 0) + (subject.ca2 ?? 0) + (subject.ca3 ?? 0) + (subject.ca ?? 0)) + (subject.exam ?? 0), 0);
+    const total = result.subjects.reduce((sum, subject) => sum + resultTotal(subject, student.division), 0);
     const average = averageFor(result);
     win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>Report — ${student.firstName} ${student.surname}</title>
       <style>
@@ -233,7 +247,8 @@ export default function PortalProgress() {
           <div><strong>Admission no:</strong> ${student.admissionNo}</div>
           <div><strong>Division:</strong> ${divisionName(student.division)}</div>
         </div>
-        <table><thead><tr><th>Subject</th><th>CA1</th><th>CA2</th><th>CA3</th><th>CA</th><th>Exam</th><th>Total</th><th>Grade</th></tr></thead><tbody>${rows}</tbody></table>
+        <table><thead><tr><th>Subject</th>${caHeaders}<th>CA</th><th>Exam (${scheme.examMax})</th><th>Total</th><th>Grade</th></tr></thead><tbody>${rows}</tbody></table>
+        <p style="margin-top:10px;font-size:11px;color:#666">Assessment structure: ${scheme.caCount === 3 ? `CA1, CA2, CA3 (${scheme.caMax} each = ${scheme.caTotalMax})` : `CA1, CA2 (${scheme.caMax} each = ${scheme.caTotalMax})`} + Exam (${scheme.examMax}) = ${scheme.caTotalMax + scheme.examMax}</p>
         <div class="summary"><span>Total: <strong>${total}</strong> / ${result.subjects.length * 100}</span><span>Average: <strong>${average}%</strong></span><span>Class position: <strong>${classPosition ? ordinal(classPosition) : '—'}</strong> of ${classSize}</span></div>
         <div class="engage">
           ${isParent
@@ -328,7 +343,14 @@ export default function PortalProgress() {
           </div>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-            <Panel title="Subject performance" description={`${currentResult.term} — CA (30) + examination (70).`}>
+            <Panel
+              title="Subject performance"
+              description={`${currentResult.term} — ${
+                resultScheme.caCount === 3
+                  ? `CA1, CA2, CA3 (${resultScheme.caMax} each = ${resultScheme.caTotalMax})`
+                  : `CA1, CA2 (${resultScheme.caMax} each = ${resultScheme.caTotalMax})`
+              } + Exam (${resultScheme.examMax}) = ${resultScheme.caTotalMax + resultScheme.examMax}.`}
+            >
               <div className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={subjectData} margin={{ top: 5, right: 8, left: -20, bottom: 0 }}>
@@ -441,11 +463,11 @@ export default function PortalProgress() {
                 <thead className="bg-slate-50">
                   <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     <th className="px-4 py-3">Subject</th>
-                    <th className="px-4 py-3">CA1</th>
-                    <th className="px-4 py-3">CA2</th>
-                    <th className="px-4 py-3">CA3</th>
+                    {Array.from({ length: resultScheme.caCount }, (_, i) => (
+                      <th key={i} className="px-4 py-3">CA{i + 1} ({resultScheme.caMax})</th>
+                    ))}
                     <th className="px-4 py-3">CA</th>
-                    <th className="px-4 py-3">Exam</th>
+                    <th className="px-4 py-3">Exam ({resultScheme.examMax})</th>
                     <th className="px-4 py-3">Total</th>
                     <th className="px-4 py-3">Grade</th>
                     <th className="px-4 py-3 text-right">Remark</th>
@@ -453,8 +475,8 @@ export default function PortalProgress() {
                 </thead>
                 <tbody>
                   {currentResult.subjects.map((subject) => {
-                    const ca = (subject.ca1 ?? 0) + (subject.ca2 ?? 0) + (subject.ca3 ?? 0) + (subject.ca ?? 0);
-                    const total = ca + (subject.exam ?? 0);
+                    const ca = resultCAScore(subject, studentDivision);
+                    const total = resultTotal(subject, studentDivision);
                     const grade = gradeFor(total);
                     const remark =
                       total >= 75
@@ -469,9 +491,11 @@ export default function PortalProgress() {
                     return (
                       <tr key={subject.subject} className="border-t border-black/5">
                         <td className="px-4 py-3 font-semibold text-brand-ink">{subject.subject}</td>
-                        <td className="px-4 py-3 text-slate-500">{subject.ca1 ?? '-'}</td>
-                        <td className="px-4 py-3 text-slate-500">{subject.ca2 ?? '-'}</td>
-                        <td className="px-4 py-3 text-slate-500">{subject.ca3 ?? '-'}</td>
+                        {Array.from({ length: resultScheme.caCount }, (_, i) => (
+                          <td key={i} className="px-4 py-3 text-slate-500">
+                            {(i === 0 ? subject.ca1 : i === 1 ? subject.ca2 : subject.ca3) ?? '-'}
+                          </td>
+                        ))}
                         <td className="px-4 py-3 text-slate-500">{ca}</td>
                         <td className="px-4 py-3 text-slate-500">{subject.exam ?? 0}</td>
                         <td className="px-4 py-3 font-bold text-brand-ink">{total}</td>
@@ -487,7 +511,7 @@ export default function PortalProgress() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/5 px-4 py-3">
               <p className="text-[11px] text-slate-400">
-                Total: <strong className="text-brand-ink">{currentResult.subjects.reduce((sum, subject) => sum + ((subject.ca1 ?? 0) + (subject.ca2 ?? 0) + (subject.ca3 ?? 0) + (subject.ca ?? 0)) + (subject.exam ?? 0), 0)}</strong> / {currentResult.subjects.length * 100}
+                Total: <strong className="text-brand-ink">{currentResult.subjects.reduce((sum, subject) => sum + resultTotal(subject, studentDivision), 0)}</strong> / {currentResult.subjects.length * 100}
               </p>
               <button
                 type="button"
@@ -525,7 +549,7 @@ export default function PortalProgress() {
                             .filter((item) => item.studentId === student.id)
                             .sort((a, b) => (a.term < b.term ? -1 : 1))
                             .pop();
-                          return { student, average: result ? averageFor(result) : -1 };
+                          return { student, average: result ? averageFor(result, student.division) : -1 };
                         })
                         .filter((row) => row.average >= 0)
                         .sort((a, b) => b.average - a.average);

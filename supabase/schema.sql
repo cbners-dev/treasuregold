@@ -1174,23 +1174,84 @@ set search_path = public
 as $$
 declare
   meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
-  linked text[];
+  requested text := lower(btrim(coalesce(meta ->> 'requested_role', '')));
+  -- app_metadata is server-managed (never settable from a browser sign-up).
+  -- Provisioning scripts and other service-role tooling mark accounts they
+  -- create with `portal_trusted: true`. Admin-created confirmed accounts may
+  -- only receive email_confirmed_at on the following UPDATE, so the marker is
+  -- what distinguishes them from public self-registration at INSERT time.
+  trusted boolean := coalesce(new.raw_app_meta_data ->> 'portal_trusted', '') = 'true'
+    or new.email_confirmed_at is not null;
+  chosen_role text;
+  chosen_division text;
+  chosen_name text;
+  chosen_title text;
+  chosen_phone text;
+  chosen_salutation text;
+  chosen_legacy_id text;
+  linked text[] := '{}';
+  allowed_roles text[] := array[
+    'SOFTWARE_OWNER', 'SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY',
+    'REGISTRAR', 'TEACHER', 'STUDENT', 'PARENT', 'ACCOUNTANT', 'LIBRARIAN', 'APPLICANT'
+  ];
 begin
-  select coalesce(array_agg(value), '{}')
-  into linked
-  from jsonb_array_elements_text(coalesce(meta -> 'linked_student_ids', '[]'::jsonb));
+  if trusted then
+    -- Accounts created by trusted server-side tooling (provisioning scripts
+    -- mark app_metadata.portal_trusted = true) may carry a portal role.
+    -- Validate every value before storing it.
+    chosen_role := coalesce(meta ->> 'role', 'PARENT');
+    if not (chosen_role = any (allowed_roles)) then
+      chosen_role := 'APPLICANT';
+    end if;
+    chosen_division := coalesce(meta ->> 'division', 'ALL');
+    if chosen_division not in ('NURSERY_PRIMARY', 'HIGH_SCHOOL', 'ALL') then
+      chosen_division := 'ALL';
+    end if;
+    chosen_name := nullif(btrim(coalesce(meta ->> 'name', '')), '');
+    chosen_title := nullif(btrim(coalesce(meta ->> 'title', '')), '');
+    chosen_phone := nullif(btrim(coalesce(meta ->> 'phone', '')), '');
+    chosen_salutation := nullif(btrim(coalesce(meta ->> 'salutation', '')), '');
+    chosen_legacy_id := coalesce(
+      nullif(btrim(coalesce(meta ->> 'legacy_id', '')), ''),
+      'usr-' || left(new.id::text, 8)
+    );
+    select coalesce(array_agg(value), '{}')
+      into linked
+      from jsonb_array_elements_text(coalesce(meta -> 'linked_student_ids', '[]'::jsonb));
+  else
+    -- Public self-registration. Never trust role, linked children, legacy id or
+    -- other privileged metadata from a browser sign-up: the account starts as
+    -- an APPLICANT and can only become a TEACHER after its email is confirmed.
+    chosen_role := 'APPLICANT';
+    chosen_division := case
+      when requested = 'teacher' and meta ->> 'division' in ('NURSERY_PRIMARY', 'HIGH_SCHOOL')
+        then meta ->> 'division'
+      else 'ALL'
+    end;
+    chosen_name := nullif(btrim(coalesce(meta ->> 'name', '')), '');
+    chosen_title := case when requested = 'teacher' then nullif(btrim(coalesce(meta ->> 'title', '')), '') else null end;
+    chosen_phone := nullif(btrim(coalesce(meta ->> 'phone', '')), '');
+    chosen_salutation := null;
+    chosen_legacy_id := 'usr-self-' || new.id::text;
+  end if;
+
+  chosen_name := coalesce(
+    chosen_name,
+    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+    'Portal User'
+  );
 
   insert into public.profiles (id, legacy_id, email, name, role, division, title, salutation, phone, linked_student_ids)
   values (
     new.id,
-    coalesce(meta ->> 'legacy_id', 'usr-' || left(new.id::text, 8)),
+    chosen_legacy_id,
     coalesce(new.email, meta ->> 'email', ''),
-    coalesce(meta ->> 'name', split_part(coalesce(new.email, ''), '@', 1)),
-    coalesce(meta ->> 'role', 'PARENT'),
-    coalesce(meta ->> 'division', 'ALL'),
-    meta ->> 'title',
-    meta ->> 'salutation',
-    meta ->> 'phone',
+    chosen_name,
+    chosen_role,
+    chosen_division,
+    chosen_title,
+    chosen_salutation,
+    chosen_phone,
     linked
   )
   on conflict (id) do update set
@@ -1207,10 +1268,98 @@ begin
 end;
 $$;
 
+revoke all on function public.handle_new_user() from public;
+
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- A self-registered teacher stays an APPLICANT until their email is verified,
+-- whether they use the token from their inbox or an administrator generates
+-- one for them. Confirmation promotes only that pending teacher, never any
+-- other role or an account that has already been managed by an administrator.
+create or replace function public.handle_user_email_confirmed()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+  requested text := lower(btrim(coalesce(meta ->> 'requested_role', '')));
+  meta_division text := meta ->> 'division';
+  trusted boolean := coalesce(new.raw_app_meta_data ->> 'portal_trusted', '') = 'true';
+  valid_role text;
+  valid_division text;
+  linked text[] := '{}';
+  allowed_roles text[] := array[
+    'SOFTWARE_OWNER', 'SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY',
+    'REGISTRAR', 'TEACHER', 'STUDENT', 'PARENT', 'ACCOUNTANT', 'LIBRARIAN', 'APPLICANT'
+  ];
+begin
+  -- GoTrue's admin create API inserts auth.users first and applies
+  -- app_metadata / email_confirmed_at in the following UPDATE, so trusted
+  -- server-created accounts are finalised here from their validated metadata.
+  -- Only APPLICANT rows are filled so later administrator edits are preserved.
+  if trusted
+     and new.email_confirmed_at is not null
+     and (old.email_confirmed_at is null
+          or coalesce(old.raw_app_meta_data ->> 'portal_trusted', '') <> 'true') then
+    valid_role := coalesce(meta ->> 'role', '');
+    if not (valid_role = any (allowed_roles)) then
+      valid_role := 'APPLICANT';
+    end if;
+    valid_division := coalesce(meta_division, 'ALL');
+    if valid_division not in ('NURSERY_PRIMARY', 'HIGH_SCHOOL', 'ALL') then
+      valid_division := 'ALL';
+    end if;
+    select coalesce(array_agg(value), '{}')
+      into linked
+      from jsonb_array_elements_text(coalesce(meta -> 'linked_student_ids', '[]'::jsonb));
+
+    update public.profiles
+       set role = valid_role,
+           division = valid_division,
+           name = coalesce(nullif(btrim(coalesce(meta ->> 'name', '')), ''), name),
+           title = nullif(btrim(coalesce(meta ->> 'title', '')), ''),
+           salutation = nullif(btrim(coalesce(meta ->> 'salutation', '')), ''),
+           phone = nullif(btrim(coalesce(meta ->> 'phone', '')), ''),
+           legacy_id = coalesce(
+             nullif(btrim(coalesce(meta ->> 'legacy_id', '')), ''),
+             legacy_id
+           ),
+           linked_student_ids = linked,
+           updated_at = now()
+     where id = new.id
+       and role = 'APPLICANT';
+  elsif new.email_confirmed_at is not null and old.email_confirmed_at is null then
+    -- A self-registered teacher is promoted only after email confirmation
+    -- (whether via the emailed link/token or an administrator-issued token).
+    update public.profiles
+       set role = 'TEACHER',
+           name = coalesce(nullif(btrim(coalesce(meta ->> 'name', '')), ''), name),
+           title = coalesce(nullif(btrim(coalesce(meta ->> 'title', '')), ''), title),
+           phone = coalesce(nullif(btrim(coalesce(meta ->> 'phone', '')), ''), phone),
+           division = case
+             when meta_division in ('NURSERY_PRIMARY', 'HIGH_SCHOOL') then meta_division
+             else division
+           end,
+           updated_at = now()
+     where id = new.id
+       and role = 'APPLICANT'
+       and requested = 'teacher';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.handle_user_email_confirmed() from public;
+
+drop trigger if exists on_auth_user_email_confirmed on auth.users;
+create trigger on_auth_user_email_confirmed
+  after update of email_confirmed_at, raw_app_meta_data on auth.users
+  for each row execute function public.handle_user_email_confirmed();
 
 -- ---------------------------------------------------------------------------
 -- 8. One-time seeding from the portal's demo dataset

@@ -9,6 +9,7 @@ import {
   fullName,
   getTeacherAssignment,
   naira,
+  resultTotal,
   teacherClassNames,
   useDataStore,
   type DivisionKey,
@@ -170,9 +171,9 @@ export default function PortalStudents() {
 
   const selectedAttendance = selected ? attendance.find((a) => a.studentId === selected.id) : undefined;
   const selectedResult = selected ? results.find((r) => r.studentId === selected.id) : undefined;
-  const selectedAverage = selectedResult
+  const selectedAverage = selectedResult && selectedResult.subjects.length
     ? Math.round(
-        (selectedResult.subjects.reduce((n, s) => n + ((s.ca1 ?? 0) + (s.ca2 ?? 0) + (s.ca3 ?? 0) + (s.ca ?? 0)) + (s.exam ?? 0), 0) / selectedResult.subjects.length) * 10,
+        (selectedResult.subjects.reduce((n, s) => n + resultTotal(s, selected?.division), 0) / selectedResult.subjects.length) * 10,
       ) / 10
     : null;
 
@@ -446,7 +447,7 @@ export default function PortalStudents() {
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Best subject</p>
                     <p className="mt-0.5 truncate text-sm font-bold text-brand-ink">
-                      {[...selectedResult.subjects].sort((a, b) => (((b.ca1??0)+(b.ca2??0)+(b.ca3??0)+(b.ca??0))+(b.exam??0)) - (((a.ca1??0)+(a.ca2??0)+(a.ca3??0)+(a.ca??0))+(a.exam??0)))[0]?.subject}
+                      {[...selectedResult.subjects].sort((a, b) => resultTotal(b, selected?.division) - resultTotal(a, selected?.division))[0]?.subject}
                     </p>
                   </div>
                 </div>
