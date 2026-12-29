@@ -1,4 +1,4 @@
--- King of Kings International City Schools — Supabase schema
+-- Treasure-Gold Academy — Supabase schema
 -- Run in the Supabase SQL editor or via the Management API.
 --
 -- Design notes

@@ -176,7 +176,7 @@ try {
 
   /* ---------------------------- admin, desktop --------------------------- */
   await setViewport(1440, 1000);
-  await login('admin@kingofkings.sch.ng');
+  await login('admin@treasuregold.edu.ng');
   await navigate(`${base}/portal/fee-categories`);
   await waitFor(`document.body.innerText.includes('Fee categories')`);
   await waitFor(`document.body.innerText.includes('Tuition Fee')`);
@@ -259,7 +259,7 @@ try {
 
   /* ------------------------- registrar, view only ------------------------ */
   await setViewport(1440, 1000);
-  await login('registrar@kingofkings.sch.ng');
+  await login('registrar@treasuregold.edu.ng');
   await navigate(`${base}/portal/fee-categories`);
   await waitFor(`document.body.innerText.includes('Fee categories')`);
   await waitFor(`document.body.innerText.includes('Tuition Fee')`);
@@ -280,7 +280,7 @@ try {
   await screenshot('fee-categories-registrar-desktop.png');
 
   /* ------------------- layout regression sweep, other pages -------------- */
-  await login('admin@kingofkings.sch.ng');
+  await login('admin@treasuregold.edu.ng');
   const routes = ['/portal', '/portal/fees', '/portal/website', '/portal/team'];
   for (const route of routes) {
     await setViewport(1440, 1000);

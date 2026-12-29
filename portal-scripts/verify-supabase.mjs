@@ -104,10 +104,10 @@ try {
 
   /* --------------------------------- parent -------------------------------- */
   {
-    const parent = await signIn('parent@kingofkings.sch.ng');
+    const parent = await signIn('parent@treasuregold.edu.ng');
 
     const { data: profiles } = await parent.from('profiles').select('id, email');
-    check('parent sees only their own profile', (profiles ?? []).length === 1 && profiles?.[0]?.email === 'parent@kingofkings.sch.ng', `${profiles?.length ?? 0} profiles`);
+    check('parent sees only their own profile', (profiles ?? []).length === 1 && profiles?.[0]?.email === 'parent@treasuregold.edu.ng', `${profiles?.length ?? 0} profiles`);
 
     const me = profiles?.[0];
     if (me) {
@@ -242,7 +242,7 @@ try {
 
   /* --------------------------------- student ------------------------------- */
   {
-    const student = await signIn('student@kingofkings.sch.ng');
+    const student = await signIn('student@treasuregold.edu.ng');
     const { data: results } = await student.from('documents').select('owner_ids').eq('collection', 'results');
     const own = (results ?? []).every((r) => (r.owner_ids ?? []).includes('tga-1002'));
     check('student sees only their own results', (results ?? []).length > 0 && own, `${results?.length ?? 0} results`);
@@ -258,7 +258,7 @@ try {
 
   /* --------------------------------- teacher ------------------------------- */
   {
-    const teacher = await signIn('teacher@kingofkings.sch.ng');
+    const teacher = await signIn('teacher@treasuregold.edu.ng');
     const { data: students } = await teacher.from('documents').select('division').eq('collection', 'students');
     const divisions = new Set((students ?? []).map((r) => r.division));
     check(
@@ -305,7 +305,7 @@ try {
 
   /* -------------------------- accountant / librarian ------------------------ */
   {
-    const accountant = await signIn('accountant@kingofkings.sch.ng');
+    const accountant = await signIn('accountant@treasuregold.edu.ng');
     const paymentId = `verify-pay-${stamp}`;
     const { error: payError } = await accountant.from('documents').insert(
       row('payments', paymentId, 'HIGH_SCHOOL', {
@@ -327,7 +327,7 @@ try {
     );
     check('accountant cannot manage the library catalogue', Boolean(bookError), bookError?.message ?? 'no error');
 
-    const librarian = await signIn('librarian@kingofkings.sch.ng');
+    const librarian = await signIn('librarian@treasuregold.edu.ng');
     const bookId = `verify-book-${stamp}`;
     const { error: libError } = await librarian.from('documents').insert(
       row('resources', bookId, 'ALL', {
@@ -358,7 +358,7 @@ try {
       return (data ?? []).length;
     };
 
-    const teacher = await signIn('teacher@kingofkings.sch.ng');
+    const teacher = await signIn('teacher@treasuregold.edu.ng');
     check('teacher cannot read fee payments', (await countDocs(teacher, 'payments')) === 0);    check('teacher cannot read the fee schedule', (await countDocs(teacher, 'feeCategories')) === 0);
     const { error: usageLeak } = await teacher.from('tutor_usage').select('user_id').limit(1);
     check('signed-in users cannot read tutor usage', Boolean(usageLeak), usageLeak?.message ?? 'no error');
@@ -366,25 +366,25 @@ try {
     check('teacher can read class results', (await countDocs(teacher, 'results')) > 0);
     check('teacher can read attendance', (await countDocs(teacher, 'attendance')) > 0);
 
-    const accountant = await signIn('accountant@kingofkings.sch.ng');
+    const accountant = await signIn('accountant@treasuregold.edu.ng');
     check('accountant can read the fee schedule', (await countDocs(accountant, 'feeCategories')) > 0);
     check('accountant cannot read results', (await countDocs(accountant, 'results')) === 0);
     check('accountant cannot read attendance', (await countDocs(accountant, 'attendance')) === 0);
 
-    const librarian = await signIn('librarian@kingofkings.sch.ng');
+    const librarian = await signIn('librarian@treasuregold.edu.ng');
     check('librarian can read the catalogue', (await countDocs(librarian, 'resources')) > 0);
     check('librarian cannot read results', (await countDocs(librarian, 'results')) === 0);
 
-    const registrar = await signIn('registrar@kingofkings.sch.ng');
+    const registrar = await signIn('registrar@treasuregold.edu.ng');
     check('registrar cannot read fee payments', (await countDocs(registrar, 'payments')) === 0);
     check('registrar can read admission applications', (await countDocs(registrar, 'applications')) > 0);
     check('registrar can read the fee schedule', (await countDocs(registrar, 'feeCategories')) > 0);
 
-    const student = await signIn('student@kingofkings.sch.ng');
+    const student = await signIn('student@treasuregold.edu.ng');
     check('student cannot read fee payments', (await countDocs(student, 'payments')) === 0);
     check('student cannot read the fee schedule', (await countDocs(student, 'feeCategories')) === 0);
 
-    const primaryAdmin = await signIn('primaryadmin@kingofkings.sch.ng');
+    const primaryAdmin = await signIn('primaryadmin@treasuregold.edu.ng');
     const { data: primaryStudents } = await primaryAdmin
       .from('documents')
       .select('division')
@@ -396,7 +396,7 @@ try {
       [...new Set((primaryStudents ?? []).map((r) => r.division))].join(', '),
     );
 
-    const secondaryAdmin = await signIn('secondaryadmin@kingofkings.sch.ng');
+    const secondaryAdmin = await signIn('secondaryadmin@treasuregold.edu.ng');
     const { data: secondaryStudents } = await secondaryAdmin
       .from('documents')
       .select('division')
@@ -411,7 +411,7 @@ try {
 } catch (error) {
   check('verification suite completed', false, error instanceof Error ? error.message : String(error));
 } finally {
-  const admin = await signIn('admin@kingofkings.sch.ng');
+  const admin = await signIn('admin@treasuregold.edu.ng');
   for (const [collection, recordId] of created) {
     await admin.from('documents').delete().eq('collection', collection).eq('record_id', recordId);
   }

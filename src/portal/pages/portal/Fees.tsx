@@ -415,7 +415,7 @@ export default function PortalFees() {
       paymentReference = reference;
       const checkoutEmail =
         (isFamily ? user?.email : payFor.guardianEmail || user?.email) ||
-        'parent@treasuregold.edu.ng';
+        'info@treasuregold.com.ng';
       const result = await startPaystackCheckout({
         email: checkoutEmail,
         amountNaira: value,

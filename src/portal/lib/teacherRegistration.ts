@@ -238,3 +238,31 @@ export async function removePendingTeacherRegistration(email: string): Promise<v
     'Could not remove this pending registration.',
   );
 }
+
+/** Admin-only: delete a person's Supabase auth user and profile. */
+export async function deletePortalPerson(person: { id: string; email: string }): Promise<void> {
+  await callTeacherAdmin<{ ok?: boolean }>(
+    { action: 'delete_person', id: person.id, email: person.email },
+    'Could not remove this account from the server.',
+  );
+}
+
+/** Admin-only: update a person's role, division, details or sign-in password. */
+export async function updatePortalPerson(
+  person: {
+    id: string;
+    email: string;
+    name?: string;
+    role?: string;
+    division?: string;
+    title?: string;
+    salutation?: string;
+    phone?: string;
+    password?: string;
+  },
+): Promise<void> {
+  await callTeacherAdmin<{ ok?: boolean }>(
+    { action: 'update_person', ...person },
+    'Could not save this person to the server.',
+  );
+}

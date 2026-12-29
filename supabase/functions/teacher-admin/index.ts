@@ -1,9 +1,11 @@
-// Supabase Edge Function: teacher registration administration.
+// Supabase Edge Function: teacher registration and portal person administration.
 //
 // School administrators use this from the People Management page to list
 // self-registered teachers whose email is not verified yet, generate a
 // verification token they can hand to the teacher (when email delivery is not
-// available), and remove duplicate/spam pending registrations.
+// available), remove duplicate/spam pending registrations, and permanently
+// remove a person's login account (auth user + profile) along with the portal
+// record.
 //
 // Every action verifies the caller's Supabase session and profile role. The
 // service-role key never leaves the server.
@@ -17,8 +19,14 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const ADMIN_ROLES = new Set(['SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY']);
+const ADMIN_ROLES = new Set(['SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY', 'SOFTWARE_OWNER']);
+const PROTECTED_ROLES = new Set(['SOFTWARE_OWNER', 'SUPER_ADMIN']);
+const ASSIGNABLE_ROLES = new Set([
+  'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY', 'REGISTRAR',
+  'ACCOUNTANT', 'LIBRARIAN', 'TEACHER', 'PARENT', 'STUDENT',
+]);
 const VALID_DIVISIONS = new Set(['NURSERY_PRIMARY', 'HIGH_SCHOOL', 'ALL']);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Actor = {
   id: string;
@@ -111,8 +119,20 @@ Deno.serve(async (req) => {
       role: String(actorRow.role),
       division: String(actorRow.division ?? 'ALL'),
     };
+    const actorEmail = String(userData.user.email ?? '').trim().toLowerCase();
 
-    const body = (await req.json().catch(() => ({}))) as { action?: string; email?: string };
+    const body = (await req.json().catch(() => ({}))) as {
+      action?: string;
+      id?: string;
+      email?: string;
+      name?: string;
+      role?: string;
+      division?: string;
+      title?: string;
+      salutation?: string;
+      phone?: string;
+      password?: string;
+    };
     const action = String(body.action ?? '').trim().toLowerCase();
 
     if (action === 'list') {
@@ -168,6 +188,222 @@ Deno.serve(async (req) => {
         .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
       return json({ registrations });
+    }
+
+    if (action === 'delete_person') {
+      const id = String(body.id ?? '').trim();
+      const email = String(body.email ?? '').trim().toLowerCase();
+      if (!id && !email) {
+        return json({ error: 'Select a person to remove.' }, 400);
+      }
+      if (email && email === actorEmail) {
+        return json({ error: 'You cannot remove your own account.' }, 403);
+      }
+
+      // Resolve the matching profile first (covers legacy portal ids and
+      // provisioned accounts whose auth id is a UUID).
+      type Candidate = {
+        id: string;
+        legacy_id: string | null;
+        email: string | null;
+        role: string | null;
+        division: string | null;
+      };
+      const byId = new Map<string, Candidate>();
+      const addRows = (rows: Candidate[] | null) => {
+        for (const row of rows ?? []) byId.set(row.id, row);
+      };
+
+      if (UUID_RE.test(id)) {
+        const { data, error } = await admin
+          .from('profiles')
+          .select('id, legacy_id, email, role, division')
+          .or(`id.eq.${id},legacy_id.eq.${id}`)
+          .limit(10);
+        if (error) throw error;
+        addRows(data as Candidate[] | null);
+      } else if (id) {
+        const { data, error } = await admin
+          .from('profiles')
+          .select('id, legacy_id, email, role, division')
+          .eq('legacy_id', id)
+          .limit(10);
+        if (error) throw error;
+        addRows(data as Candidate[] | null);
+      }
+      if (email) {
+        const { data, error } = await admin
+          .from('profiles')
+          .select('id, legacy_id, email, role, division')
+          .ilike('email', email)
+          .limit(10);
+        if (error) throw error;
+        addRows(data as Candidate[] | null);
+      }
+      const candidates = [...byId.values()];
+
+      for (const candidate of candidates) {
+        if (candidate.id === actor.id) {
+          return json({ error: 'You cannot remove your own account.' }, 403);
+        }
+        if (PROTECTED_ROLES.has(String(candidate.role ?? ''))) {
+          return json({ error: 'Protected administrator and software owner accounts cannot be removed here.' }, 403);
+        }
+        if (!canManageDivision(actor, candidate.division)) {
+          return json({ error: 'That person belongs to another school division.' }, 403);
+        }
+      }
+
+      // Fall back to an auth user lookup by email when no profile row exists.
+      const authIds = new Set<string>();
+      for (const candidate of candidates) authIds.add(candidate.id);
+      if (candidates.length === 0 && email) {
+        for (let page = 1; page <= 50; page += 1) {
+          const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+          if (error) throw error;
+          const users = data.users ?? [];
+          for (const user of users) {
+            if (String(user.email ?? '').trim().toLowerCase() === email) {
+              if (user.id === actor.id) {
+                return json({ error: 'You cannot remove your own account.' }, 403);
+              }
+              authIds.add(user.id);
+            }
+          }
+          if (users.length < 200) break;
+        }
+      }
+      if (UUID_RE.test(id)) authIds.add(id);
+
+      let deletedAuthUser = false;
+      for (const authId of authIds) {
+        const { error } = await admin.auth.admin.deleteUser(authId);
+        if (error && !/user not found|not found/i.test(error.message)) throw error;
+        deletedAuthUser = true;
+      }
+
+      // Profiles cascade on auth user deletion; clean up any orphan rows too.
+      let deletedProfile = false;
+      if (candidates.length) {
+        const { error } = await admin.from('profiles').delete().in(
+          'id',
+          candidates.map((candidate) => candidate.id),
+        );
+        if (error) throw error;
+        deletedProfile = true;
+      }
+
+      return json({ ok: true, deletedAuthUser, deletedProfile });
+    }
+
+    if (action === 'update_person') {
+      const id = String(body.id ?? '').trim();
+      const email = String(body.email ?? '').trim().toLowerCase();
+      if (!id && !email) return json({ error: 'Select a person to update.' }, 400);
+
+      const role = body.role === undefined ? undefined : String(body.role).trim().toUpperCase();
+      if (role !== undefined && !ASSIGNABLE_ROLES.has(role)) {
+        return json({ error: 'That role cannot be assigned from the portal.' }, 400);
+      }
+      const division = body.division === undefined ? undefined : String(body.division).trim().toUpperCase();
+      if (division !== undefined && !VALID_DIVISIONS.has(division)) {
+        return json({ error: 'Choose a valid school division.' }, 400);
+      }
+      const password = body.password === undefined ? '' : String(body.password).trim();
+      if (body.password !== undefined && password.length < 6) {
+        return json({ error: 'A new password must be at least 6 characters long.' }, 400);
+      }
+
+      type UpdateCandidate = {
+        id: string;
+        email: string | null;
+        role: string | null;
+        division: string | null;
+      };
+      const byId = new Map<string, UpdateCandidate>();
+      const addRows = (rows: UpdateCandidate[] | null) => {
+        for (const row of rows ?? []) byId.set(row.id, row);
+      };
+      if (UUID_RE.test(id)) {
+        const { data, error } = await admin
+          .from('profiles')
+          .select('id, email, role, division')
+          .or(`id.eq.${id},legacy_id.eq.${id}`)
+          .limit(10);
+        if (error) throw error;
+        addRows(data as UpdateCandidate[] | null);
+      } else if (id) {
+        const { data, error } = await admin
+          .from('profiles')
+          .select('id, email, role, division')
+          .eq('legacy_id', id)
+          .limit(10);
+        if (error) throw error;
+        addRows(data as UpdateCandidate[] | null);
+      }
+      if (email) {
+        const { data, error } = await admin
+          .from('profiles')
+          .select('id, email, role, division')
+          .ilike('email', email)
+          .limit(10);
+        if (error) throw error;
+        addRows(data as UpdateCandidate[] | null);
+      }
+      const candidates = [...byId.values()];
+      if (candidates.length === 0) {
+        return json({ error: 'No linked login account was found for this person.' }, 404);
+      }
+      for (const candidate of candidates) {
+        if (candidate.id === actor.id) {
+          return json({ error: 'Use your profile page to update your own account.' }, 403);
+        }
+        if (PROTECTED_ROLES.has(String(candidate.role ?? ''))) {
+          return json({ error: 'Protected administrator and software owner accounts cannot be edited here.' }, 403);
+        }
+        if (!canManageDivision(actor, candidate.division)) {
+          return json({ error: 'That person belongs to another school division.' }, 403);
+        }
+      }
+
+      const profilePatch: Record<string, string | null> = {};
+      if (body.name !== undefined) profilePatch.name = String(body.name).trim() || null;
+      if (role !== undefined) profilePatch.role = role;
+      if (division !== undefined) profilePatch.division = division;
+      if (body.title !== undefined) profilePatch.title = String(body.title).trim() || null;
+      if (body.salutation !== undefined) profilePatch.salutation = String(body.salutation).trim() || null;
+      if (body.phone !== undefined) profilePatch.phone = String(body.phone).trim() || null;
+
+      if (Object.keys(profilePatch).length) {
+        const { error } = await admin
+          .from('profiles')
+          .update(profilePatch)
+          .in('id', candidates.map((candidate) => candidate.id));
+        if (error) throw error;
+      }
+
+      for (const candidate of candidates) {
+        const { data: authData, error: authError } = await admin.auth.admin.getUserById(candidate.id);
+        if (authError || !authData.user) continue;
+        const nextMeta = {
+          ...(authData.user.user_metadata ?? {}),
+          ...(profilePatch.name ? { name: profilePatch.name } : {}),
+          ...(role ? { role } : {}),
+          ...(division ? { division } : {}),
+          ...(body.title !== undefined ? { title: profilePatch.title ?? '' } : {}),
+          ...(body.salutation !== undefined ? { salutation: profilePatch.salutation ?? '' } : {}),
+          ...(body.phone !== undefined ? { phone: profilePatch.phone ?? '' } : {}),
+          ...(body.email !== undefined ? { username: String(body.email).trim().toLowerCase() } : {}),
+          ...(password ? { must_change_password: false } : {}),
+        };
+        const { error: updateError } = await admin.auth.admin.updateUserById(candidate.id, {
+          ...(password ? { password } : {}),
+          user_metadata: nextMeta,
+        });
+        if (updateError) throw updateError;
+      }
+
+      return json({ ok: true });
     }
 
     if (action === 'issue_token' || action === 'delete') {

@@ -19,13 +19,16 @@ import {
 } from 'lucide-react';
 import { fullName, teacherClassNames, useDataStore, type PortalPerson } from '@/portal/store/useDataStore';
 import { DEMO_ACCOUNTS, DIVISION_LABELS, ROLE_LABELS, useAuthStore, type Division } from '@/portal/store/useAuthStore';
+import { flushDataNow } from '@/portal/lib/dataSync';
 import { Badge, EmptyState, Field, Modal, Panel, fieldClass } from '@/portal/components/portal/ui';
 import { STAFF_PERMISSION_ROWS, canManage } from '@/portal/lib/access';
 import { divisionMatches, useActiveDivision } from '@/portal/lib/division';
 import { addressedName, embeddedTitleOf, normaliseSalutation, SALUTATION_OPTIONS } from '@/portal/lib/names';
 import { supabase } from '@/portal/lib/supabase';
 import {
+  deletePortalPerson,
   issueTeacherVerificationToken,
+  updatePortalPerson,
   listPendingTeacherRegistrations,
   removePendingTeacherRegistration,
   resendTeacherVerification,
@@ -54,6 +57,7 @@ type PersonDraft = {
   title: string;
   phone: string;
   linkedStudentIds: string;
+  password: string;
   active: boolean;
 };
 
@@ -64,7 +68,7 @@ const emptyPerson = (role: PortalPerson['role'], division: Division = 'ALL'): Pe
       : role === 'ADMIN_SECONDARY' ? 'HIGH_SCHOOL'
         : role === 'TEACHER' ? division
           : 'ALL',
-  salutation: '', title: '', phone: '', linkedStudentIds: '', active: true,
+  salutation: '', title: '', phone: '', linkedStudentIds: '', password: '', active: true,
 });
 
 export default function PortalTeam() {
@@ -78,6 +82,8 @@ export default function PortalTeam() {
   const [msg, setMsg] = useState('');
   const [editingPerson, setEditingPerson] = useState<PersonDraft | null>(null);
   const [deletingPerson, setDeletingPerson] = useState<PortalPerson | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const [registeredTeachers, setRegisteredTeachers] = useState<PortalPerson[]>([]);
   const [pendingTeachers, setPendingTeachers] = useState<PendingTeacherRegistration[]>([]);
@@ -295,7 +301,7 @@ export default function PortalTeam() {
     setEditingPerson(emptyPerson(role, activeDivision));
   };
   const openEditPerson = (p: PortalPerson) => {
-    setEditingPerson({ id: p.id, name: p.name, email: p.email, role: p.role, division: p.division, salutation: p.salutation ?? embeddedTitleOf(p.name), title: p.title ?? '', phone: p.phone ?? '', linkedStudentIds: (p.linkedStudentIds ?? []).join(', '), active: p.active !== false });
+    setEditingPerson({ id: p.id, name: p.name, email: p.email, role: p.role, division: p.division, salutation: p.salutation ?? embeddedTitleOf(p.name), title: p.title ?? '', phone: p.phone ?? '', linkedStudentIds: (p.linkedStudentIds ?? []).join(', '), password: '', active: p.active !== false });
   };
   const savePerson = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -306,33 +312,71 @@ export default function PortalTeam() {
     const id = editingPerson.id || ('usr-' + editingPerson.role.toLowerCase() + '-' + Date.now());
     const linkedStudentIds = editingPerson.linkedStudentIds.split(',').map((s)=>s.trim()).filter(Boolean);
     const salutation = normaliseSalutation(editingPerson.salutation) || undefined;
-    upsertPerson({ id, name, email, role: editingPerson.role, division: editingPerson.division, salutation, title: editingPerson.title.trim() || undefined, phone: editingPerson.phone.trim() || undefined, linkedStudentIds: linkedStudentIds.length ? linkedStudentIds : undefined, active: editingPerson.active });
-    let syncFailed = false;
-    if (supabase) {
-      const { error } = await supabase.rpc('admin_set_profile_salutation', {
-        p_email: email,
-        p_salutation: salutation ?? '',
-      });
-      if (error) {
-        syncFailed = true;
-        console.warn('[team] could not sync profile title:', error.message);
+    const password = editingPerson.password.trim();
+
+    // Sync the server-side role, division and login account first so an error
+    // never leaves the UI showing a role/password that cannot actually sign in.
+    if (supabase && editingPerson.id) {
+      try {
+        await updatePortalPerson({
+          id: editingPerson.id,
+          email,
+          name,
+          role: editingPerson.role,
+          division: editingPerson.division,
+          title: editingPerson.title.trim(),
+          salutation: salutation ?? '',
+          phone: editingPerson.phone.trim(),
+          ...(password ? { password } : {}),
+        });
+      } catch (error) {
+        setMsg(error instanceof Error ? `Could not save account changes: ${error.message}` : 'Could not save account changes.');
+        return;
       }
     }
+
+    upsertPerson({ id, name, email, role: editingPerson.role, division: editingPerson.division, salutation, title: editingPerson.title.trim() || undefined, phone: editingPerson.phone.trim() || undefined, linkedStudentIds: linkedStudentIds.length ? linkedStudentIds : undefined, active: editingPerson.active });
+    const saved = supabase ? await flushDataNow() : false;
     setMsg(
       (editingPerson.id ? 'Person updated.' : 'Person added.') +
-        (syncFailed
-          ? ' (Portal record saved; account title sync will retry after the database update.)'
-          : ' (Portal record and title saved.)'),
+        (!supabase
+          ? ' (Saved locally; offline mode.)'
+          : saved
+            ? ' (Portal record and account saved.)'
+            : ' (Portal record saved locally; database sync will retry.)'),
     );
-    window.setTimeout(() => setMsg(''), 3000);
+    window.setTimeout(() => setMsg(''), 3500);
     setEditingPerson(null);
+    if (tab === 'teachers') void loadRegisteredTeachers();
   };
-  const confirmDeletePerson = () => {
-    if (!deletingPerson) return;
-    removePerson(deletingPerson.id);
-    setMsg('Person removed from portal records.');
-    window.setTimeout(() => setMsg(''), 2500);
-    setDeletingPerson(null);
+  const confirmDeletePerson = async () => {
+    if (!deletingPerson || deleteBusy) return;
+    const person = deletingPerson;
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      // Deleting only the local store record used to leave the login account
+      // active in Supabase Auth. Remove the server account first so a failure
+      // never silently leaves a working login behind.
+      if (supabase) await deletePortalPerson({ id: person.id, email: person.email });
+      removePerson(person.id);
+      const saved = supabase ? await flushDataNow() : false;
+      setMsg(
+        supabase
+          ? 'Person and login account removed.'
+          : 'Person removed from local portal records (offline mode).',
+      );
+      window.setTimeout(() => setMsg(''), 3000);
+      setDeletingPerson(null);
+      if (tab === 'teachers') void loadRegisteredTeachers();
+      if (supabase && !saved) {
+        setDeleteError('The portal record was updated locally, but the database save is still pending.');
+      }
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Could not remove this person.');
+    } finally {
+      setDeleteBusy(false);
+    }
   };
 
   return (
@@ -734,6 +778,11 @@ export default function PortalTeam() {
                 </select>
               </Field>
               <Field label="Phone"><input className={fieldClass} value={editingPerson.phone} onChange={(e)=>setEditingPerson({...editingPerson,phone:e.target.value})} /></Field>
+              {editingPerson.id && (
+                <Field label="Reset login password" hint="Optional. Leave blank to keep the current password. Staff initial password is their phone number; students use Treasure + admission serial.">
+                  <input type="password" autoComplete="new-password" className={fieldClass} value={editingPerson.password} onChange={(e)=>setEditingPerson({...editingPerson,password:e.target.value})} placeholder="Leave blank to keep current password" />
+                </Field>
+              )}
               <Field label="Linked student IDs" hint="Comma-separated student IDs (for parent/student accounts), e.g. tga-1002, tga-1008">
                 <input className={fieldClass} value={editingPerson.linkedStudentIds} onChange={(e)=>setEditingPerson({...editingPerson,linkedStudentIds:e.target.value})} placeholder="tga-1002" />
               </Field>
@@ -744,7 +793,7 @@ export default function PortalTeam() {
                 </span>
               </label>
             </div>
-            <p className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">This saves the portal management record and syncs it to the portal data store. Creating a real Supabase login account/password for a new person still requires a server-side admin action (Supabase Auth).</p>
+            <p className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">Editing an existing person updates their portal record, role, division and linked login account in Supabase. Adding a new person here saves the portal record only; provision their sign-in account through the school administrator.</p>
             <div className="flex justify-end gap-2 border-t border-black/5 pt-4">
               <button type="button" className="btn-outline" onClick={()=>setEditingPerson(null)}>Cancel</button>
               <button type="submit" className="btn-primary">{editingPerson.id ? 'Save changes' : 'Add person'}</button>
@@ -753,13 +802,22 @@ export default function PortalTeam() {
         )}
       </Modal>
 
-      <Modal open={!!deletingPerson} title="Remove person record" description="This removes the person from portal management records." onClose={() => setDeletingPerson(null)} >
+      <Modal
+        open={!!deletingPerson}
+        title="Remove person and login account"
+        description="This deletes the person's portal record and their Supabase sign-in account."
+        onClose={() => { if (!deleteBusy) { setDeletingPerson(null); setDeleteError(''); } }}
+      >
         {deletingPerson && (
           <div className="space-y-4">
             <p className="text-sm text-slate-600">Remove <span className="font-semibold text-brand-ink">{deletingPerson.name}</span> ({deletingPerson.email})?</p>
+            {deleteError && <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">{deleteError}</p>}
             <div className="flex justify-end gap-2 border-t border-black/5 pt-4">
-              <button type="button" className="btn-outline" onClick={()=>setDeletingPerson(null)}>Cancel</button>
-              <button type="button" className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700" onClick={confirmDeletePerson}>Remove</button>
+              <button type="button" className="btn-outline" disabled={deleteBusy} onClick={() => { setDeletingPerson(null); setDeleteError(''); }}>Cancel</button>
+              <button type="button" disabled={deleteBusy} className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60" onClick={confirmDeletePerson}>
+                {deleteBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                {deleteBusy ? 'Removing…' : 'Remove'}
+              </button>
             </div>
           </div>
         )}

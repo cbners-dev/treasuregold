@@ -45,7 +45,7 @@ const categories = [
 
 const supabase = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const { data: auth, error: authError } = await supabase.auth.signInWithPassword({
-  email: 'admin@kingofkings.sch.ng',
+  email: 'admin@treasuregold.edu.ng',
   password: 'tga1234',
 });
 if (authError) {

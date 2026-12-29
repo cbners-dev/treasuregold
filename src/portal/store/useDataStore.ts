@@ -2707,16 +2707,7 @@ export const seedPlatformSettings: PlatformSettings = {
 };
 
 export const seedPeople: PortalPerson[] = [
-  { id: 'usr-admin', name: 'Dr. (Mrs.) Elizabeth Ogunleye', email: 'admin@treasuregold.edu.ng', role: 'ADMIN', division: 'ALL', title: 'Proprietress / Administrator', salutation: 'Dr. (Mrs.)', active: true },
-  { id: 'usr-admin-primary', name: 'Mrs. Grace Adeyemi', email: 'primaryadmin@treasuregold.edu.ng', role: 'ADMIN_PRIMARY', division: 'NURSERY_PRIMARY', title: 'Head, Nursery & Primary', salutation: 'Mrs.', active: true },
-  { id: 'usr-admin-secondary', name: 'Mr. Samuel Okonkwo', email: 'secondaryadmin@treasuregold.edu.ng', role: 'ADMIN_SECONDARY', division: 'HIGH_SCHOOL', title: 'Principal, High School', salutation: 'Mr.', active: true },
-  { id: 'usr-registrar', name: 'Mr. Tunde Bakare', email: 'registrar@treasuregold.edu.ng', role: 'REGISTRAR', division: 'ALL', title: 'Admissions & Records', salutation: 'Mr.', active: true },
-  { id: 'usr-accountant', name: 'Mrs. Funke Adebayo', email: 'accountant@treasuregold.edu.ng', role: 'ACCOUNTANT', division: 'ALL', title: 'Bursar / Accounts', salutation: 'Mrs.', active: true },
-  { id: 'usr-accountant-pri', name: 'Mr. Kunle Afolabi', email: 'accountant.primary@treasuregold.edu.ng', role: 'ACCOUNTANT', division: 'NURSERY_PRIMARY', title: 'Bursar, Nursery & Primary', salutation: 'Mr.', active: true },
-  { id: 'usr-accountant-sec', name: 'Mrs. Ngozi Emenike', email: 'accountant.secondary@treasuregold.edu.ng', role: 'ACCOUNTANT', division: 'HIGH_SCHOOL', title: 'Bursar, High School', salutation: 'Mrs.', active: true },
-  { id: 'usr-librarian', name: 'Mrs. Bisi Olatunji', email: 'librarian@treasuregold.edu.ng', role: 'LIBRARIAN', division: 'ALL', title: 'Librarian', salutation: 'Mrs.', active: true },
-  { id: 'usr-parent', name: 'Mrs. Folake Adeyemi', email: 'parent@treasuregold.edu.ng', role: 'PARENT', division: 'ALL', title: 'Parent / Guardian', salutation: 'Mrs.', linkedStudentIds: ['tga-1002', 'tga-1008'], active: true },
-  { id: 'usr-student', name: 'Chiamaka Adeyemi', email: 'student@treasuregold.edu.ng', role: 'STUDENT', division: 'HIGH_SCHOOL', title: 'Student, SSS 2', linkedStudentIds: ['tga-1002'], active: true },
+  { id: 'usr-admin', name: 'Mrs. Toyin Ariyo', email: 'admin@treasuregold.edu.ng', role: 'ADMIN', division: 'ALL', title: 'School Administrator', salutation: 'Mrs.', active: true },
 ];
 // Teachers now register themselves through the portal, so no demo teacher
 // assignments are seeded. Admins assign classes after each teacher verifies.

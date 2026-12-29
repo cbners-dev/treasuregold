@@ -67,7 +67,7 @@ function precheck(text: string): string | null {
 
 function systemPrompt(level: string): string {
   return [
-    'You are the King of Kings International City Schools study coach in Nigeria.',
+    'You are the Treasure-Gold Academy study coach in Nigeria.',
     LEVEL_GUIDE[level] ?? LEVEL_GUIDE.secondary,
     '',
     'Rules you must always follow:',

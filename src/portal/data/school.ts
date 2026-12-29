@@ -15,7 +15,7 @@ export const school = {
     'Treasure-Gold Academy is a modern international school community made up of two distinct but connected divisions — Treasure-Gold Nursery and Primary School, and Treasure-Gold Secondary School.',
   contact: {
     address: 'Igoba, Akure North, Ondo State, Nigeria',
-    phone: '+2349137159116',
+    phone: '+2348067803626',
     email: 'info@treasuregold.com.ng',
     admissionsEmail: 'admissions@treasuregold.com.ng',
     hours: 'Monday – Friday, 7:30 AM – 4:00 PM',

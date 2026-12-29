@@ -181,7 +181,7 @@ try {
 
   /* -------------------------------- student ------------------------------- */
   await setViewport(1440, 1000);
-  await login('student@kingofkings.sch.ng');
+  await login('student@treasuregold.edu.ng');
 
   const studentUnread = await unreadCount();
   check('student sees unread notifications', studentUnread > 0, `${studentUnread} unread`);
@@ -212,20 +212,20 @@ try {
   check('read state survives a reload', (await unreadCount()) === 0);
 
   /* -------------------------------- parent -------------------------------- */
-  await login('parent@kingofkings.sch.ng');
+  await login('parent@treasuregold.edu.ng');
   const parentPanel = await openBell();
   check('parent gets a result alert for each linked child', (parentPanel.match(/result is ready/gi) ?? []).length >= 2);
   check('parent sees class assignments', /assignment/i.test(parentPanel));
 
   /* -------------------------------- teacher ------------------------------- */
-  await login('teacher@kingofkings.sch.ng');
+  await login('teacher@treasuregold.edu.ng');
   const teacherPanel = await openBell();
   check('teacher sees pending marking work', /awaiting marking/i.test(teacherPanel));
   check('teacher feed does not leak family results', !/result is ready/i.test(teacherPanel));
 
   /* --------------------------------- mobile ------------------------------- */
   await setViewport(390, 844);
-  await login('student@kingofkings.sch.ng');
+  await login('student@treasuregold.edu.ng');
   const mobile = await evaluate(`({
     overflow: document.body.scrollWidth - window.innerWidth,
     bell: Boolean(document.querySelector('button[aria-haspopup="dialog"]')),

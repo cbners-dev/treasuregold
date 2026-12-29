@@ -102,16 +102,16 @@ const FEATURE_COPY = {
 };
 
 const accounts = [
-  { role: 'ADMIN', email: 'admin@kingofkings.sch.ng' },
-  { role: 'ADMIN_PRIMARY', email: 'primaryadmin@kingofkings.sch.ng' },
-  { role: 'ADMIN_SECONDARY', email: 'secondaryadmin@kingofkings.sch.ng' },
-  { role: 'REGISTRAR', email: 'registrar@kingofkings.sch.ng' },
-  { role: 'ACCOUNTANT', email: 'accountant@kingofkings.sch.ng' },
-  { role: 'TEACHER', email: 'teacher@kingofkings.sch.ng' },
-  { role: 'TEACHER', email: 'primaryteacher1@kingofkings.sch.ng' },
-  { role: 'LIBRARIAN', email: 'librarian@kingofkings.sch.ng' },
-  { role: 'PARENT', email: 'parent@kingofkings.sch.ng' },
-  { role: 'STUDENT', email: 'student@kingofkings.sch.ng' },
+  { role: 'ADMIN', email: 'admin@treasuregold.edu.ng' },
+  { role: 'ADMIN_PRIMARY', email: 'primaryadmin@treasuregold.edu.ng' },
+  { role: 'ADMIN_SECONDARY', email: 'secondaryadmin@treasuregold.edu.ng' },
+  { role: 'REGISTRAR', email: 'registrar@treasuregold.edu.ng' },
+  { role: 'ACCOUNTANT', email: 'accountant@treasuregold.edu.ng' },
+  { role: 'TEACHER', email: 'teacher@treasuregold.edu.ng' },
+  { role: 'TEACHER', email: 'primaryteacher1@treasuregold.edu.ng' },
+  { role: 'LIBRARIAN', email: 'librarian@treasuregold.edu.ng' },
+  { role: 'PARENT', email: 'parent@treasuregold.edu.ng' },
+  { role: 'STUDENT', email: 'student@treasuregold.edu.ng' },
 ];
 
 const port = 9224;

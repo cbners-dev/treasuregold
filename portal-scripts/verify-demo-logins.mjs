@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Verify that every account advertised on the login page can sign in.
+ * Verify that the retained offline fallback accounts can sign in.
  *
- * The email list mirrors `DEMO_ACCOUNTS` in `src/store/useAuthStore.ts`.
- * Loads Supabase config from `.env.local` / `.env`, so `npm run db:verify:demo`
- * works without exporting anything.
+ * The email list mirrors `DEMO_ACCOUNTS` in
+ * `src/portal/store/useAuthStore.ts`. Set PORTAL_ADMIN_PASSWORD and
+ * PORTAL_OWNER_PASSWORD (or edit locally) before running.
  */
 import { createClient } from '@supabase/supabase-js';
 import { readFile } from 'node:fs/promises';
@@ -23,38 +23,20 @@ for (const file of ['.env.local', '.env']) {
   } catch {}
 }
 
-const url = env.VITE_SUPABASE_URL;
-const anon = env.VITE_SUPABASE_ANON_KEY;
+const url = env.NEXT_PUBLIC_SUPABASE_URL ?? env.VITE_SUPABASE_URL;
+const anon = env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? env.VITE_SUPABASE_ANON_KEY;
 
 if (!url || !anon) {
-  console.error('Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local first.');
+  console.error('Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local first.');
   process.exit(1);
 }
 
-const emails = [
-  'admin@kingofkings.sch.ng',
-  'primaryadmin@kingofkings.sch.ng',
-  'secondaryadmin@kingofkings.sch.ng',
-  'primaryteacher1@kingofkings.sch.ng',
-  'primaryteacher2@kingofkings.sch.ng',
-  'secondaryteacher1@kingofkings.sch.ng',
-  'secondaryteacher2@kingofkings.sch.ng',
-  'registrar@kingofkings.sch.ng',
-  'accountant@kingofkings.sch.ng',
-  'primaryaccountant@kingofkings.sch.ng',
-  'secondaryaccountant@kingofkings.sch.ng',
-  'teacher@kingofkings.sch.ng',
-  'librarian@kingofkings.sch.ng',
-  'parent@kingofkings.sch.ng',
-  'student@kingofkings.sch.ng',
-  'primarystudent@kingofkings.sch.ng',
-  'secondarystudent@kingofkings.sch.ng',
-  'owner@kingofkings.software',
-  'iamayobamise@gmail.com',
-];
+const emails = ['admin@treasuregold.edu.ng', 'iamayobamise@gmail.com'];
 
-// Demo accounts normally share `tga1234`; the owner account uses its own.
-const passwords = { 'iamayobamise@gmail.com': 'MrBamiseAdmin1$' };
+const passwords = {
+  'admin@treasuregold.edu.ng': process.env.PORTAL_ADMIN_PASSWORD ?? 'tga1234',
+  'iamayobamise@gmail.com': process.env.PORTAL_OWNER_PASSWORD ?? 'MrBamiseAdmin1$',
+};
 
 const client = () =>
   createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -82,5 +64,5 @@ for (const email of emails) {
   await supabase.auth.signOut();
 }
 
-console.log(`\n${emails.length - failed}/${emails.length} demo accounts signed in.`);
+console.log(`\n${emails.length - failed}/${emails.length} retained accounts signed in.`);
 process.exit(failed === 0 ? 0 : 1);

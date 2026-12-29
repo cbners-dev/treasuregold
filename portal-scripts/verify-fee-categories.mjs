@@ -58,11 +58,11 @@ try {
   const anonRead = await anon.from('documents').select('record_id').eq('collection', 'feeCategories');
   check('anonymous cannot read the fee schedule', (anonRead.data ?? []).length === 0, `${anonRead.data?.length ?? 0} rows`);
 
-  const parent = await login('parent@kingofkings.sch.ng');
+  const parent = await login('parent@treasuregold.edu.ng');
   const parentWrite = await parent.from('documents').insert(row(probe));
   check('parent cannot write fee categories', Boolean(parentWrite.error), parentWrite.error?.message ?? 'no error');
 
-  const registrar = await login('registrar@kingofkings.sch.ng');
+  const registrar = await login('registrar@treasuregold.edu.ng');
   const registrarRead = await registrar
     .from('documents')
     .select('record_id')
@@ -71,7 +71,7 @@ try {
   const registrarWrite = await registrar.from('documents').insert(row(probe));
   check('registrar is view-only', Boolean(registrarWrite.error), registrarWrite.error?.message ?? 'no error');
 
-  const accountant = await login('accountant@kingofkings.sch.ng');
+  const accountant = await login('accountant@treasuregold.edu.ng');
   const insert = await accountant.from('documents').insert(row(probe));
   check('accountant can add a category', !insert.error, insert.error?.message ?? 'inserted');
 

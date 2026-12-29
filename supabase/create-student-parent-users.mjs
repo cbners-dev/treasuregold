@@ -2,14 +2,17 @@
 /**
  * Create/repair Supabase Auth accounts for Treasure-Gold students and parents.
  *
- * - Students sign in with their admission number (e.g. TGKA/2026/001).
+ * - Students sign in with their admission number (e.g. TGKA/2026/001) and
+ *   `Treasure<serial>` (e.g. `Treasure104` for TGKA/2026/104). They may
+ *   change their password later from their profile page or at the school
+ *   admin office, so they are not forced to change it on first sign-in.
  * - Parents sign in with a username tied to their first child's admission
  *   number (e.g. TGKA/2026/001-P) and are displayed as "Mr. & Mrs. <Surname>".
  * - Supabase Auth requires an email for every account, so each username maps
  *   to a deterministic internal address. These addresses are not mailboxes.
- * - New accounts start with the school's temporary password and are flagged
- *   `must_change_password`, so the portal forces a private password on first
- *   sign-in. Re-running this script never resets an existing account's password.
+ * - New student accounts use `Treasure<serial>` and new parent accounts start
+ *   with PORTAL_DEFAULT_PASSWORD plus `must_change_password`. Re-running this
+ *   script never resets an existing account's password.
  *
  * Uses the service-role key, so run it locally/on a trusted machine only.
  *
@@ -19,7 +22,7 @@
  *
  * Optional environment variables:
  *   EXPECTED_SUPABASE_PROJECT_REF  Refuse to run against any other project.
- *   PORTAL_DEFAULT_PASSWORD        Temporary password for newly created accounts.
+ *   PORTAL_DEFAULT_PASSWORD        Temporary password for newly created parent accounts.
  */
 import { createClient } from '@supabase/supabase-js';
 
@@ -56,6 +59,12 @@ function internalEmail(username, role) {
   const compact = compactLoginName(username);
   if (!compact) throw new Error(`Cannot build login identity for empty username (${role}).`);
   return `${compact}@${role === 'PARENT' ? PARENT_LOGIN_DOMAIN : STUDENT_LOGIN_DOMAIN}`;
+}
+
+function studentPassword(admissionNo) {
+  const serial = String(admissionNo ?? '').match(/(\d{3})$/)?.[1];
+  if (!serial) throw new Error(`Cannot derive student password from admission number ${admissionNo}.`);
+  return `Treasure${serial}`;
 }
 
 function admissionSort(a, b) {
@@ -131,11 +140,12 @@ function accountForStudent(row) {
     phone: null,
     linked_student_ids: linked,
     linkedStudentIds: linked,
-    must_change_password: true,
+    must_change_password: false,
   };
   return {
     email,
     username,
+    password: studentPassword(admissionNo),
     role,
     legacy_id: legacyId,
     name,
@@ -370,7 +380,7 @@ async function repairExisting(account, found, profile) {
       must_change_password:
         typeof currentMeta.must_change_password === 'boolean'
           ? currentMeta.must_change_password
-          : true,
+          : account.metadata.must_change_password,
     };
     const { error } = await retryNetwork(`update ${account.email}`, () =>
       supabase.auth.admin.updateUserById(found.id, { user_metadata: nextMeta }),
@@ -390,7 +400,7 @@ async function createAccount(account) {
     try {
       const { data, error } = await supabase.auth.admin.createUser({
         email: account.email,
-        password: defaultPassword,
+        password: account.password ?? defaultPassword,
         email_confirm: true,
         // Server-only marker read by handle_new_user(); public sign-ups can
         // never set app_metadata, so they always start as APPLICANT.

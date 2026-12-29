@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * Create/repair every demo portal account in Supabase Auth.
+ * Create the retained Treasure-Gold portal accounts if they do not exist yet.
  *
- * This list must stay in sync with `DEMO_ACCOUNTS` in
- * `src/store/useAuthStore.ts` — the login page renders that list, so every
- * email shown there has to exist in Supabase with the same password.
- *
- * Safe to re-run: existing users are updated in place.
+ * All King of Kings and development demo accounts have been removed from the
+ * project and the production database. This script is intentionally
+ * create-only: it never resets an existing account's password or role.
  *
  * Usage (PowerShell):
  *   $env:SUPABASE_URL="https://xxxx.supabase.co"
  *   $env:SUPABASE_SERVICE_ROLE_KEY="eyJ..."
+ *   $env:ADMIN_INITIAL_PASSWORD="..."
+ *   $env:OWNER_INITIAL_PASSWORD="..."
  *   node supabase/create-demo-users.mjs
  */
 const url = process.env.SUPABASE_URL?.replace(/\/$/, '');
@@ -21,148 +21,27 @@ if (!url || !serviceKey) {
   process.exit(1);
 }
 
-const password = 'tga1234';
-
 const accounts = [
   {
     email: 'admin@treasuregold.edu.ng',
+    passwordEnv: 'ADMIN_INITIAL_PASSWORD',
     legacy_id: 'usr-admin',
-    name: 'Mrs. Adaeze Okafor',
+    name: 'Mrs. Toyin Ariyo',
     role: 'ADMIN',
     division: 'ALL',
     title: 'School Administrator',
-    phone: '+234 803 000 0001',
-    linked_student_ids: [],
-  },
-  {
-    email: 'primaryadmin@treasuregold.edu.ng',
-    legacy_id: 'usr-primary-admin',
-    name: 'Mrs. Chinedu Okafor',
-    role: 'ADMIN_PRIMARY',
-    division: 'NURSERY_PRIMARY',
-    title: 'Primary School Administrator',
-    phone: '+234 803 000 0008',
-    linked_student_ids: [],
-  },
-  {
-    email: 'secondaryadmin@treasuregold.edu.ng',
-    legacy_id: 'usr-secondary-admin',
-    name: 'Mr. Adebola Adeyemi',
-    role: 'ADMIN_SECONDARY',
-    division: 'HIGH_SCHOOL',
-    title: 'Secondary School Administrator',
-    phone: '+234 803 000 0009',
-    linked_student_ids: [],
-  },
-  {
-    email: 'registrar@treasuregold.edu.ng',
-    legacy_id: 'usr-registrar',
-    name: 'Mr. Samuel Eze',
-    role: 'REGISTRAR',
-    division: 'ALL',
-    title: 'Admissions Registrar',
-    phone: '+234 803 000 0002',
-    linked_student_ids: [],
-  },
-  {
-    email: 'accountant@treasuregold.edu.ng',
-    legacy_id: 'usr-accountant',
-    name: 'Mrs. Blessing Adeyemi',
-    role: 'ACCOUNTANT',
-    division: 'ALL',
-    title: 'Bursar',
-    phone: '+234 803 000 0003',
-    linked_student_ids: [],
-  },
-  {
-    email: 'primaryaccountant@treasuregold.edu.ng',
-    legacy_id: 'usr-primary-accountant',
-    name: 'Mrs. Funmi Okafor',
-    role: 'ACCOUNTANT',
-    division: 'NURSERY_PRIMARY',
-    title: 'Primary Bursar',
-    phone: '+234 803 003 0015',
-    linked_student_ids: [],
-  },
-  {
-    email: 'secondaryaccountant@treasuregold.edu.ng',
-    legacy_id: 'usr-secondary-accountant',
-    name: 'Mr. Kunle Adeyemi',
-    role: 'ACCOUNTANT',
-    division: 'HIGH_SCHOOL',
-    title: 'Secondary Bursar',
-    phone: '+234 803 003 0016',
-    linked_student_ids: [],
-  },
-  {
-    email: 'librarian@treasuregold.edu.ng',
-    legacy_id: 'usr-librarian',
-    name: 'Miss Grace Nwosu',
-    role: 'LIBRARIAN',
-    division: 'ALL',
-    title: 'School Librarian',
-    phone: '+234 803 000 0005',
-    linked_student_ids: [],
-  },
-  {
-    email: 'parent@treasuregold.edu.ng',
-    legacy_id: 'usr-parent',
-    name: 'Mr. & Mrs. Ibrahim',
-    role: 'PARENT',
-    division: 'ALL',
-    title: 'Parent',
-    phone: '+234 803 000 0006',
-    linked_student_ids: ['tga-1002', 'tga-1008'],
-  },
-  {
-    email: 'student@treasuregold.edu.ng',
-    legacy_id: 'usr-student',
-    name: 'Chidera Ibrahim',
-    role: 'STUDENT',
-    division: 'HIGH_SCHOOL',
-    title: 'SSS 2 Student',
-    phone: '+234 803 000 0007',
-    linked_student_ids: ['tga-1002'],
-  },
-  {
-    email: 'primarystudent@treasuregold.edu.ng',
-    legacy_id: 'usr-primary-student',
-    name: 'Khalid Ibrahim',
-    role: 'STUDENT',
-    division: 'NURSERY_PRIMARY',
-    title: 'Primary 4 Student',
-    phone: '+234 803 000 0010',
-    linked_student_ids: ['tga-1008'],
-  },
-  {
-    email: 'secondarystudent@treasuregold.edu.ng',
-    legacy_id: 'usr-secondary-student',
-    name: 'Chidera Ibrahim',
-    role: 'STUDENT',
-    division: 'HIGH_SCHOOL',
-    title: 'SSS 2 Student',
-    phone: '+234 803 000 0011',
-    linked_student_ids: ['tga-1002'],
-  },
-  {
-    email: 'owner@treasuregold.software',
-    legacy_id: 'usr-owner',
-    name: 'Software Platform Owner',
-    role: 'SOFTWARE_OWNER',
-    division: 'ALL',
-    title: 'Platform Owner',
-    phone: '+234 803 000 0001',
+    phone: '+234 8067803626',
     linked_student_ids: [],
   },
   {
     email: 'iamayobamise@gmail.com',
-    password: 'MrBamiseAdmin1$',
+    passwordEnv: 'OWNER_INITIAL_PASSWORD',
     legacy_id: 'usr-mayowa',
-    name: 'Mayowa Bamise',
+    name: 'Ayo Bamise',
     role: 'SOFTWARE_OWNER',
     division: 'ALL',
     title: 'Platform Owner',
-    phone: '+234 803 000 0001',
+    phone: '+234 803 5233432',
     linked_student_ids: [],
   },
 ];
@@ -188,71 +67,40 @@ async function listUsers() {
   return users;
 }
 
-async function createUser(account) {
+async function createUser(account, password) {
+  const { passwordEnv, ...metadata } = account;
   const response = await fetch(`${url}/auth/v1/admin/users`, {
     method: 'POST',
     headers: adminHeaders,
     body: JSON.stringify({
       email: account.email,
-      password: account.password ?? password,
+      password,
       email_confirm: true,
       app_metadata: { portal_trusted: true },
-      user_metadata: account,
+      user_metadata: { ...metadata, username: account.email, must_change_password: false },
     }),
   });
   if (!response.ok) throw new Error(`create ${account.email} failed (${response.status}): ${await response.text()}`);
   return response.json();
 }
 
-async function updateUser(id, account) {
-  const response = await fetch(`${url}/auth/v1/admin/users/${id}`, {
-    method: 'PUT',
-    headers: adminHeaders,
-    body: JSON.stringify({
-      password: account.password ?? password,
-      email_confirm: true,
-      app_metadata: { portal_trusted: true },
-      user_metadata: account,
-    }),
-  });
-  if (!response.ok) throw new Error(`update ${account.email} failed (${response.status}): ${await response.text()}`);
-  return response.json();
-}
-
-async function upsertProfile(userId, account) {
-  const response = await fetch(`${url}/rest/v1/profiles?on_conflict=id`, {
-    method: 'POST',
-    headers: { ...adminHeaders, Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({
-      id: userId,
-      legacy_id: account.legacy_id,
-      email: account.email,
-      name: account.name,
-      role: account.role,
-      division: account.division,
-      title: account.title,
-      phone: account.phone,
-      linked_student_ids: account.linked_student_ids,
-    }),
-  });
-  if (!response.ok) throw new Error(`profile ${account.email} failed (${response.status}): ${await response.text()}`);
-}
-
 const existing = await listUsers();
 const byEmail = new Map(existing.map((user) => [user.email?.toLowerCase(), user]));
 
 let created = 0;
-let updated = 0;
+let skipped = 0;
 
 for (const account of accounts) {
-  const found = byEmail.get(account.email.toLowerCase());
-  const user = found ? await updateUser(found.id, account) : await createUser(account);
-  await upsertProfile(user.id, account);
-  if (found) updated += 1;
-  else created += 1;
-  console.log(`${found ? 'updated' : 'created'} ${account.email} -> ${account.role}`);
+  if (byEmail.has(account.email.toLowerCase())) {
+    skipped += 1;
+    console.log(`kept existing ${account.email} (password and role untouched)`);
+    continue;
+  }
+  const password = process.env[account.passwordEnv];
+  if (!password) throw new Error(`${account.passwordEnv} must be set to create ${account.email}`);
+  const user = await createUser(account, password);
+  created += 1;
+  console.log(`created ${user.email} -> ${account.role}`);
 }
 
-console.log(
-  `\nDone. ${accounts.length} demo accounts ready (${created} created, ${updated} updated, default password: ${password}).`,
-);
+console.log(`\nDone. ${created} created, ${skipped} existing accounts left untouched.`);

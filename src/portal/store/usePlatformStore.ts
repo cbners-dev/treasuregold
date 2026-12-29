@@ -31,7 +31,7 @@ export type PaystackMode = 'test' | 'live';
 /** Official school contact details. Used for the owner account
  *  settings and as the default for every enrolled school. */
 export const OFFICIAL_CONTACT = {
-  phone: '+2349137159116',
+  phone: '+2348067803626',
   address: 'Igoba, Akure North, Ondo State, Nigeria',
 };
 export type InvoiceStatus = 'Paid' | 'Pending' | 'Failed';
@@ -126,8 +126,8 @@ const seedSchools: PlatformSchool[] = [
     name: 'Treasure-Gold Nursery & Primary School',
     shortName: 'Treasure-Gold Primary',
     division: 'Nursery & Primary',
-    adminName: 'Mrs. Chinedu Okafor',
-    adminEmail: 'primaryadmin@treasuregold.edu.ng',
+    adminName: 'Mrs. Toyin Ariyo',
+    adminEmail: 'admin@treasuregold.edu.ng',
     phone: OFFICIAL_CONTACT.phone,
     address: OFFICIAL_CONTACT.address,
     plan: 'Premium',
@@ -145,8 +145,8 @@ const seedSchools: PlatformSchool[] = [
     name: 'Treasure-Gold Secondary School',
     shortName: 'Treasure-Gold Secondary',
     division: 'High School',
-    adminName: 'Mr. Adebola Adeyemi',
-    adminEmail: 'secondaryadmin@treasuregold.edu.ng',
+    adminName: 'Mrs. Toyin Ariyo',
+    adminEmail: 'admin@treasuregold.edu.ng',
     phone: OFFICIAL_CONTACT.phone,
     address: OFFICIAL_CONTACT.address,
     plan: 'Premium',
@@ -350,7 +350,7 @@ const seedSettings: PlatformSettings = {
   testSecret: 'sk_test_tga_owner_demo_7c41',
   livePublic: 'pk_live_tga_owner_demo_3b8e',
   liveSecret: 'sk_live_tga_owner_demo_1a6d',
-  supportEmail: 'support@kingofkings.software',
+  supportEmail: 'info@treasuregold.com.ng',
   supportPhone: OFFICIAL_CONTACT.phone,
   address: OFFICIAL_CONTACT.address,
   notice: '',

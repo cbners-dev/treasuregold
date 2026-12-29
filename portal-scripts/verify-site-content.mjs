@@ -43,7 +43,7 @@ const anon = client();
 const initial = await anon.from('documents').select('record_id').eq('collection', 'siteContent');
 check('anonymous can read siteContent', !initial.error, initial.error?.message ?? `${initial.data?.length ?? 0} rows`);
 
-const accountant = await login('accountant@kingofkings.sch.ng');
+const accountant = await login('accountant@treasuregold.edu.ng');
 const denied = await accountant.from('documents').insert({
   collection: 'siteContent',
   record_id: 'probe-section',
@@ -53,7 +53,7 @@ const denied = await accountant.from('documents').insert({
 });
 check('accountant cannot publish website content', Boolean(denied.error), denied.error?.message ?? 'no error');
 
-const parent = await login('parent@kingofkings.sch.ng');
+const parent = await login('parent@treasuregold.edu.ng');
 const parentDenied = await parent.from('documents').insert({
   collection: 'siteContent',
   record_id: 'probe-section',
@@ -63,7 +63,7 @@ const parentDenied = await parent.from('documents').insert({
 });
 check('parent cannot publish website content', Boolean(parentDenied.error), parentDenied.error?.message ?? 'no error');
 
-const admin = await login('admin@kingofkings.sch.ng');
+const admin = await login('admin@treasuregold.edu.ng');
 const { error: writeError } = await admin.from('documents').upsert(
   {
     collection: 'siteContent',
