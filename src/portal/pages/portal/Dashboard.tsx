@@ -18,8 +18,6 @@ import {
 import { useAuthStore } from '@/portal/store/useAuthStore';
 import { useEntitlementStore } from '@/portal/store/useEntitlementStore';
 import {
-  currentSession,
-  currentTerm,
   divisionName,
   feeBalance,
   feeStatus,
@@ -35,6 +33,7 @@ import { canAccessFeature } from '@/portal/lib/access';
 import { cn } from '@/portal/lib/cn';
 import { addressedName, firstNameOf } from '@/portal/lib/names';
 import { useActiveDivision, divisionMatches } from '@/portal/lib/division';
+import { classPositionFor } from '@/portal/lib/classPosition';
 
 export default function PortalDashboard() {
   const user = useAuthStore((s) => s.user);
@@ -59,6 +58,7 @@ export default function PortalDashboard() {
     teacherAssignments,
     payments,
     people,
+    platformSettings,
   } = useDataStore();
 
   const isFamily = user?.role === 'PARENT' || user?.role === 'STUDENT';
@@ -153,18 +153,7 @@ export default function PortalDashboard() {
                 100,
             )
           : 0;
-        const classmates = students.filter(
-          (peer) =>
-            peer.className === student.className && peer.division === student.division,
-        );
-        const classRank =
-          classmates
-            .map((peer) => ({
-              id: peer.id,
-              points: pointsBalance(peer.id, pointEntries, redemptions).balance,
-            }))
-            .sort((a, b) => b.points - a.points)
-            .findIndex((row) => row.id === student.id) + 1;
+        const classRank = classPositionFor(student, students, results).position;
         const todaySlots = timetable
           .filter((slot) => slot.className === student.className && slot.day === todayName)
           .sort((a, b) => a.start.localeCompare(b.start))
@@ -463,8 +452,8 @@ export default function PortalDashboard() {
               ['Sex', myStudent.gender],
               ['Class', `${myStudent.className}${myStudent.arm ? ` · ${myStudent.arm}` : ''}`],
               ['Admission number', myStudent.admissionNo],
-              ['Session', currentSession],
-              ['Term', currentTerm],
+              ['Session', platformSettings?.currentSession || '2026/2027'],
+              ['Term', platformSettings?.currentTerm || 'First Term'],
               ['Status', myStudent.status],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl bg-slate-50 px-2.5 py-2">
@@ -566,7 +555,7 @@ export default function PortalDashboard() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {canSee('progress') && row.classRank > 0 && <Badge tone="sky">{ordinal(row.classRank)} in class</Badge>}
+                    {canSee('progress') && row.classRank > 0 && <Badge tone="emerald">{ordinal(row.classRank)} in class</Badge>}
                     {canSee('fees') && <Badge tone={statusTone(feeStatus(row.student))}>{feeStatus(row.student)}</Badge>}
                   </div>
                 </div>
@@ -699,7 +688,7 @@ export default function PortalDashboard() {
                   <div className="flex flex-wrap gap-1.5">
                     {canSee('achievements') && <Badge tone="gold">{row.points.balance} pts</Badge>}
                     {canSee('achievements') && <Badge tone="emerald">{row.badgeCount}/{badges.length} badges</Badge>}
-                    {canSee('progress') && row.classRank > 0 && <Badge tone="sky">{ordinal(row.classRank)} in class</Badge>}
+                    {canSee('progress') && row.classRank > 0 && <Badge tone="emerald">{ordinal(row.classRank)} in class</Badge>}
                   </div>
                 </div>
 

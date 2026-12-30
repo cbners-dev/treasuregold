@@ -38,6 +38,7 @@ import {
 } from '@/portal/store/useDataStore';
 import { Badge, EmptyState, Panel } from '@/portal/components/portal/ui';
 import { ordinal, pointsBalance } from '@/portal/lib/engagement';
+import { classPositionFor } from '@/portal/lib/classPosition';
 import { useActiveDivision } from '@/portal/lib/division';
 import { cn } from '@/portal/lib/cn';
 
@@ -124,27 +125,9 @@ export default function PortalProgress() {
     average: averageFor(result),
   }));
 
-  const classPeers = activeStudent
-    ? students.filter(
-        (student) =>
-          student.className === activeStudent.className &&
-          student.division === activeStudent.division,
-      )
-    : [];
-
-  const classAverages = classPeers
-    .map((student) => {
-      const result = results
-        .filter((item) => item.studentId === student.id)
-        .sort((a, b) => (a.term < b.term ? -1 : 1))
-        .pop();
-      return { student, average: result ? averageFor(result) : -1 };
-    })
-    .filter((row) => row.average >= 0)
-    .sort((a, b) => b.average - a.average);
-
-  const classPosition = classAverages.findIndex((row) => row.student.id === activeStudent?.id) + 1;
-  const classSize = classAverages.length;
+  const { position: classPosition, classSize } = activeStudent
+    ? classPositionFor(activeStudent, students, results)
+    : { position: 0, classSize: 0 };
 
   const attendanceRecord = activeStudent
     ? attendance.find((record) => record.studentId === activeStudent.id)

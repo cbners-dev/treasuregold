@@ -258,6 +258,7 @@ export function PortalLayout() {
   const quizzes = useDataStore((s) => s.quizzes);
   const quizAttempts = useDataStore((s) => s.quizAttempts);
   const results = useDataStore((s) => s.results);
+  const platformSettings = useDataStore((s) => s.platformSettings);
   const { readIds, markRead, markAllRead } = useNotificationReads(user?.id);
   const [online, setOnline] = useState(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
@@ -300,8 +301,8 @@ export function PortalLayout() {
           results,
           enquiries,
           applications,
-          currentSession,
-          currentTerm,
+          currentSession: platformSettings?.currentSession || currentSession,
+          currentTerm: platformSettings?.currentTerm || currentTerm,
         });
   const unreadNotifications = notifications.filter((item) => !readIds.includes(item.id));
   const badges: Record<string, number> = {};

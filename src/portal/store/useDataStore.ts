@@ -893,8 +893,8 @@ interface DataState {
 // and can be updated by SUPER_ADMIN (or SOFTWARE_OWNER with platform access).
 // They default to the 2026/2027 academic year, First Term, but are read from
 // Supabase `platform_settings` on boot so admins can change them from the UI.
-export const currentSession = ''; // loaded from store / Supabase at runtime
-export const currentTerm = ''; // loaded from store / Supabase at runtime
+export const currentSession = '2026/2027'; // fallback seed value; live value is in platformSettings
+export const currentTerm = 'First Term'; // fallback seed value; live value is in platformSettings
 
 const DAY_MS = 86_400_000;
 const dateOffset = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10);
