@@ -2001,16 +2001,20 @@ begin
     from domain_matches d
     where v_division = 'ALL'
       or (v_division = 'HIGH_SCHOOL'
-          and (lower(d.division) like '%high%' or lower(d.division) like '%secondary%'))
+          and (lower(d.division) like '%high%' or lower(d.division) like '%secondary%'
+               or (lower(d.division) like '%academy%' and lower(d.division) not like '%kidd%')))
       or (v_division = 'NURSERY_PRIMARY'
-          and (lower(d.division) like '%nursery%' or lower(d.division) like '%primary%'))
+          and (lower(d.division) like '%nursery%' or lower(d.division) like '%primary%'
+               or lower(d.division) like '%kidd%'))
       or not exists (
         select 1
         from domain_matches d2
         where (v_division = 'HIGH_SCHOOL'
-               and (lower(d2.division) like '%high%' or lower(d2.division) like '%secondary%'))
+               and (lower(d2.division) like '%high%' or lower(d2.division) like '%secondary%'
+                    or (lower(d2.division) like '%academy%' and lower(d2.division) not like '%kidd%')))
            or (v_division = 'NURSERY_PRIMARY'
-               and (lower(d2.division) like '%nursery%' or lower(d2.division) like '%primary%'))
+               and (lower(d2.division) like '%nursery%' or lower(d2.division) like '%primary%'
+                    or lower(d2.division) like '%kidd%'))
       )
   ),
   division_matches as (
@@ -2032,9 +2036,11 @@ begin
       and (
         v_division = 'ALL'
         or (v_division = 'HIGH_SCHOOL'
-            and (lower(s.division) like '%high%' or lower(s.division) like '%secondary%'))
+            and (lower(s.division) like '%high%' or lower(s.division) like '%secondary%'
+                 or (lower(s.division) like '%academy%' and lower(s.division) not like '%kidd%')))
         or (v_division = 'NURSERY_PRIMARY'
-            and (lower(s.division) like '%nursery%' or lower(s.division) like '%primary%'))
+            and (lower(s.division) like '%nursery%' or lower(s.division) like '%primary%'
+                 or lower(s.division) like '%kidd%'))
         or v_division not in ('HIGH_SCHOOL', 'NURSERY_PRIMARY')
       )
   ),
@@ -2163,14 +2169,17 @@ begin
       lower(s.admin_email) like '%@treasuregold.edu.ng'
       or s.id in ('ssch-tga-primary', 'ssch-tga-high')
       or lower(s.name) like 'treasure-gold%'
+      or lower(s.name) like 'tresure-gold%'
     )
     and case
       when v_division = 'NURSERY_PRIMARY' then
-        (lower(s.division) like '%primary%' or lower(s.division) like '%nursery%')
+        (lower(s.division) like '%primary%' or lower(s.division) like '%nursery%'
+         or lower(s.division) like '%kidd%')
         and lower(s.division) not like '%high%'
         and lower(s.division) not like '%secondary%'
       when v_division = 'HIGH_SCHOOL' then
         lower(s.division) like '%high%' or lower(s.division) like '%secondary%'
+        or (lower(s.division) like '%academy%' and lower(s.division) not like '%kidd%')
       else false
     end
   order by s.id

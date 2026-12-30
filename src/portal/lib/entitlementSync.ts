@@ -24,11 +24,12 @@ interface LocalSchool {
 
 function schoolMatchesDivision(schoolDivision: string, profileDivision: string): boolean {
   const d = (schoolDivision ?? '').toLowerCase();
+  const isKiddies = d.includes('kidd');
   if (profileDivision === 'HIGH_SCHOOL') {
-    return d.includes('high') || d.includes('secondary');
+    return d.includes('high') || d.includes('secondary') || (d.includes('academy') && !isKiddies);
   }
   if (profileDivision === 'NURSERY_PRIMARY') {
-    return d.includes('nursery') || d.includes('primary');
+    return d.includes('nursery') || d.includes('primary') || isKiddies;
   }
   return true;
 }

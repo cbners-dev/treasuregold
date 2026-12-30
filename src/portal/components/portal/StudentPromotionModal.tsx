@@ -491,7 +491,7 @@ export function StudentPromotionModal({
                   <span>
                     {movingCount} pupil{movingCount === 1 ? '' : 's'} move from {divisionName(division)} to{' '}
                     {divisionName('HIGH_SCHOOL')}. Their records follow them and stay visible to staff who can access
-                    the High School.
+                    the {divisionName('HIGH_SCHOOL')}.
                   </span>
                 </p>
               )}

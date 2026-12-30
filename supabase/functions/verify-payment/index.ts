@@ -95,15 +95,16 @@ type PlatformSchoolRow = {
 
 function schoolServesDivision(school: PlatformSchoolRow, division: string): boolean {
   const value = String(school.division ?? '').toLowerCase();
+  const isKiddies = value.includes('kidd');
   if (division === 'NURSERY_PRIMARY') {
     return (
-      (value.includes('primary') || value.includes('nursery')) &&
+      (value.includes('primary') || value.includes('nursery') || isKiddies) &&
       !value.includes('high') &&
       !value.includes('secondary')
     );
   }
   if (division === 'HIGH_SCHOOL') {
-    return value.includes('high') || value.includes('secondary');
+    return value.includes('high') || value.includes('secondary') || (value.includes('academy') && !isKiddies);
   }
   return false;
 }
@@ -116,7 +117,8 @@ function isTreasureGoldPlatformSchool(school: PlatformSchoolRow): boolean {
     email.endsWith('@treasuregold.edu.ng') ||
     id === 'ssch-tga-primary' ||
     id === 'ssch-tga-high' ||
-    name.startsWith('treasure-gold')
+    name.startsWith('treasure-gold') ||
+    name.startsWith('tresure-gold')
   );
 }
 
