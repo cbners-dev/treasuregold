@@ -1920,9 +1920,13 @@ grant execute on function public.record_school_subscription_payment(text, intege
 
 -- Resolve the signed-in portal user's school plan(s) and feature overrides.
 -- Explicit tenant admin bindings (platform_school_admins / admin_email) win.
--- Otherwise users are matched by email domain, narrowed by the profile's
--- division when the domain spans multiple campuses (e.g. Nursery & Primary vs
--- High School on the shared treasuregold.edu.ng domain). Returns only
+-- Otherwise users are matched by email domain (including school subdomains
+-- such as students.treasuregold.edu.ng and parents.treasuregold.edu.ng),
+-- narrowed by the profile's division when the domain spans multiple campuses
+-- (e.g. Nursery & Primary vs High School on the shared treasuregold.edu.ng
+-- domain). Staff and pupils who sign in with an external address (for example
+-- a personal Gmail for a teacher) fall back to active schools matching their
+-- profile division, so their school plan still applies. Returns only
 -- non-secret plan metadata; the client applies the canonical feature matrix.
 create or replace function public.my_school_entitlements()
 returns jsonb
@@ -1935,6 +1939,7 @@ declare
   v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
   v_domain text;
   v_division text := 'ALL';
+  v_role text := '';
   v_schools jsonb;
   v_overrides jsonb;
 begin
@@ -1944,14 +1949,15 @@ begin
 
   v_domain := split_part(v_email, '@', 2);
 
-  select upper(coalesce(p.division, 'ALL'))
-  into v_division
+  select upper(coalesce(p.division, 'ALL')), upper(coalesce(p.role, ''))
+  into v_division, v_role
   from public.profiles p
   where p.id = auth.uid()
      or lower(p.email) = v_email
   order by (p.id = auth.uid()) desc
   limit 1;
   v_division := coalesce(v_division, 'ALL');
+  v_role := coalesce(v_role, '');
 
   with explicit as (
     select distinct
@@ -1983,30 +1989,64 @@ begin
       s.subscription,
       s.active
     from public.platform_schools s
+    cross join lateral (
+      select lower(split_part(s.admin_email, '@', 2)) as school_domain
+    ) d
     where v_domain <> ''
-      and lower(split_part(s.admin_email, '@', 2)) = v_domain
+      and d.school_domain <> ''
+      and (v_domain = d.school_domain or v_domain like '%.' || d.school_domain)
+  ),
+  domain_preferred as (
+    select d.*
+    from domain_matches d
+    where v_division = 'ALL'
+      or (v_division = 'HIGH_SCHOOL'
+          and (lower(d.division) like '%high%' or lower(d.division) like '%secondary%'))
+      or (v_division = 'NURSERY_PRIMARY'
+          and (lower(d.division) like '%nursery%' or lower(d.division) like '%primary%'))
+      or not exists (
+        select 1
+        from domain_matches d2
+        where (v_division = 'HIGH_SCHOOL'
+               and (lower(d2.division) like '%high%' or lower(d2.division) like '%secondary%'))
+           or (v_division = 'NURSERY_PRIMARY'
+               and (lower(d2.division) like '%nursery%' or lower(d2.division) like '%primary%'))
+      )
+  ),
+  division_matches as (
+    select distinct
+      s.id,
+      s.name,
+      s.short_name,
+      s.division,
+      s.admin_email,
+      s.plan,
+      s.subscription,
+      s.active
+    from public.platform_schools s
+    where v_role in (
+        'SUPER_ADMIN', 'ADMIN', 'ADMIN_PRIMARY', 'ADMIN_SECONDARY',
+        'REGISTRAR', 'ACCOUNTANT', 'LIBRARIAN', 'TEACHER', 'PARENT', 'STUDENT'
+      )
+      and s.active
+      and (
+        v_division = 'ALL'
+        or (v_division = 'HIGH_SCHOOL'
+            and (lower(s.division) like '%high%' or lower(s.division) like '%secondary%'))
+        or (v_division = 'NURSERY_PRIMARY'
+            and (lower(s.division) like '%nursery%' or lower(s.division) like '%primary%'))
+        or v_division not in ('HIGH_SCHOOL', 'NURSERY_PRIMARY')
+      )
   ),
   matched as (
     select * from explicit
     union
-    select d.*
-    from domain_matches d
+    select * from domain_preferred
     where not exists (select 1 from explicit)
-      and (
-        v_division = 'ALL'
-        or (v_division = 'HIGH_SCHOOL'
-            and (lower(d.division) like '%high%' or lower(d.division) like '%secondary%'))
-        or (v_division = 'NURSERY_PRIMARY'
-            and (lower(d.division) like '%nursery%' or lower(d.division) like '%primary%'))
-        or not exists (
-          select 1
-          from domain_matches d2
-          where (v_division = 'HIGH_SCHOOL'
-                 and (lower(d2.division) like '%high%' or lower(d2.division) like '%secondary%'))
-             or (v_division = 'NURSERY_PRIMARY'
-                 and (lower(d2.division) like '%nursery%' or lower(d2.division) like '%primary%'))
-        )
-      )
+    union
+    select * from division_matches
+    where not exists (select 1 from explicit)
+      and not exists (select 1 from domain_preferred)
   )
   select coalesce(
     jsonb_agg(

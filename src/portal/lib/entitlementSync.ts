@@ -33,7 +33,25 @@ function schoolMatchesDivision(schoolDivision: string, profileDivision: string):
   return true;
 }
 
-function matchLocalSchools(schools: LocalSchool[], email: string, profileDivision?: string): LocalSchool[] {
+const SCHOOL_ROLES: ReadonlySet<string> = new Set([
+  'SUPER_ADMIN',
+  'ADMIN',
+  'ADMIN_PRIMARY',
+  'ADMIN_SECONDARY',
+  'REGISTRAR',
+  'ACCOUNTANT',
+  'LIBRARIAN',
+  'TEACHER',
+  'PARENT',
+  'STUDENT',
+]);
+
+function matchLocalSchools(
+  schools: LocalSchool[],
+  email: string,
+  profileDivision?: string,
+  profileRole?: string,
+): LocalSchool[] {
   const target = email.trim().toLowerCase();
   if (!target) return [];
   // Explicit admin bindings win over shared email domains.
@@ -44,16 +62,30 @@ function matchLocalSchools(schools: LocalSchool[], email: string, profileDivisio
   const domainMatches = schools.filter((school) => {
     const adminEmail = (school.adminEmail ?? '').trim().toLowerCase();
     const domain = adminEmail.split('@')[1];
-    return Boolean(domain) && target.endsWith(`@${domain}`);
+    if (!domain) return false;
+    // Match the exact domain and school subdomains such as
+    // students.treasuregold.edu.ng / parents.treasuregold.edu.ng.
+    return target.endsWith(`@${domain}`) || target.endsWith(`.${domain}`);
   });
-  if (domainMatches.length === 0) return [];
-  if (profileDivision && profileDivision !== 'ALL') {
-    const narrowed = domainMatches.filter((school) =>
-      schoolMatchesDivision(school.division, profileDivision),
-    );
-    if (narrowed.length > 0) return narrowed;
+  if (domainMatches.length > 0) {
+    if (profileDivision && profileDivision !== 'ALL') {
+      const narrowed = domainMatches.filter((school) =>
+        schoolMatchesDivision(school.division, profileDivision),
+      );
+      if (narrowed.length > 0) return narrowed;
+    }
+    return domainMatches;
   }
-  return domainMatches;
+  // Staff and pupils who sign in with an external address (for example a
+  // teacher's personal email) are matched to active schools by their profile
+  // division, mirroring the my_school_entitlements RPC.
+  if (!profileRole || !SCHOOL_ROLES.has(profileRole)) return [];
+  return schools.filter((school) => {
+    if (!school.active) return false;
+    if (!profileDivision || profileDivision === 'ALL') return true;
+    if (profileDivision !== 'HIGH_SCHOOL' && profileDivision !== 'NURSERY_PRIMARY') return true;
+    return schoolMatchesDivision(school.division, profileDivision);
+  });
 }
 
 function buildSchools(
@@ -89,8 +121,9 @@ export function resolveLocalEntitlements(
   schools: LocalSchool[],
   overridesBySchool: Record<string, Record<string, boolean>>,
   profileDivision?: string,
+  profileRole?: string,
 ): { schools: EntitlementSchool[]; features: Feature[] } | null {
-  const matched = matchLocalSchools(schools, email, profileDivision);
+  const matched = matchLocalSchools(schools, email, profileDivision, profileRole);
   if (matched.length === 0) return null;
   const resolved = buildSchools(matched, overridesBySchool);
   return { schools: resolved, features: unionFeatures(resolved) };
@@ -158,6 +191,7 @@ export async function bootstrapEntitlements(): Promise<void> {
     local.schools,
     local.featureOverrides ?? {},
     user.division,
+    user.role,
   );
   if (resolved) {
     useEntitlementStore.getState().setResolved({
