@@ -40,6 +40,11 @@ import { Badge, EmptyState, Panel } from '@/portal/components/portal/ui';
 import { ordinal, pointsBalance } from '@/portal/lib/engagement';
 import { classPositionFor } from '@/portal/lib/classPosition';
 import { useActiveDivision } from '@/portal/lib/division';
+import {
+  PSYCHOMOTOR_TRAITS,
+  escapeHtml,
+  resultSchoolName,
+} from '@/portal/lib/resultExtras';
 import { cn } from '@/portal/lib/cn';
 
 export default function PortalProgress() {
@@ -101,6 +106,7 @@ export default function PortalProgress() {
 
   const studentDivision = activeStudent?.division;
   const resultScheme = resultSchemeForDivision(studentDivision);
+  const isPrimaryResult = studentDivision !== 'HIGH_SCHOOL';
   const subjectData = currentResult
     ? currentResult.subjects.map((subject) => ({
         subject: subject.subject,
@@ -186,10 +192,12 @@ export default function PortalProgress() {
     const win = window.open('', '_blank', 'width=860,height=980');
     if (!win) return;
     const scheme = resultSchemeForDivision(student.division);
+    const isPrimary = student.division !== 'HIGH_SCHOOL';
     const caHeaders = Array.from(
       { length: scheme.caCount },
       (_, i) => `<th>CA${i + 1} (${scheme.caMax})</th>`,
     ).join('');
+    const remarkHeader = isPrimary ? '' : "<th>Teacher's Remark</th>";
     const rows = result.subjects
       .map((subject) => {
         const ca = resultCAScore(subject, student.division);
@@ -198,13 +206,24 @@ export default function PortalProgress() {
           { length: scheme.caCount },
           (_, i) => `<td>${(i === 0 ? subject.ca1 : i === 1 ? subject.ca2 : subject.ca3) ?? '-'}</td>`,
         ).join('');
-        return `<tr><td>${subject.subject}</td>${caCells}<td>${ca}</td><td>${subject.exam ?? 0}</td><td><strong>${total}</strong></td><td>${gradeFor(total).grade}</td></tr>`;
+        const remarkCell = isPrimary ? '' : `<td>${escapeHtml(subject.remark || '—')}</td>`;
+        return `<tr><td>${escapeHtml(subject.subject)}</td>${caCells}<td>${ca}</td><td>${subject.exam ?? 0}</td><td><strong>${total}</strong></td><td>${gradeFor(total).grade}</td>${remarkCell}</tr>`;
       })
       .join('');
-    const sigBlock = user?.signatureUrl ? `<img src="${user.signatureUrl}" alt="Signature" style="height:48px;object-fit:contain;display:block;margin-bottom:4px" />` : '<div style="height:48px"></div>';
+    const sigBlock = user?.signatureUrl ? `<img src="${escapeHtml(user.signatureUrl)}" alt="Signature" style="height:48px;object-fit:contain;display:block;margin-bottom:4px" />` : '<div style="height:48px"></div>';
     const total = result.subjects.reduce((sum, subject) => sum + resultTotal(subject, student.division), 0);
     const average = averageFor(result);
-    win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>Report — ${student.firstName} ${student.surname}</title>
+    const psychomotorRows = PSYCHOMOTOR_TRAITS.map(
+      (trait) =>
+        `<tr><td>${escapeHtml(trait.label)}</td><td>${escapeHtml(result.psychomotor?.[trait.key] || '—')}</td></tr>`,
+    ).join('');
+    const primarySections = isPrimary
+      ? `<div class="section"><h2>Psychomotor Skills</h2>
+          <table class="plain"><thead><tr><th>Skill</th><th>Rating</th></tr></thead><tbody>${psychomotorRows}</tbody></table>
+        </div>
+        <div class="section"><h2>Class Teacher's Remark</h2><p>${escapeHtml(result.teacherRemark || '—')}</p></div>`
+      : '';
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>Report — ${escapeHtml(student.firstName)} ${escapeHtml(student.surname)}</title>
       <style>
         body{font-family:Georgia,serif;padding:36px;color:#111}
         .wrap{max-width:720px;margin:0 auto;border:1px solid #e5e5e5;padding:40px}
@@ -217,22 +236,28 @@ export default function PortalProgress() {
         td{border-bottom:1px solid #eee;padding:8px}
         .summary{margin-top:18px;display:flex;gap:24px;font-size:13px}
         .summary strong{font-size:18px;color:#B80000}
+        .section{margin-top:20px}
+        .section h2{font-size:13px;margin:0 0 6px}
+        .section p{margin:0;font-size:13px;line-height:1.6}
+        table.plain{font-size:12px;margin-top:8px}
+        table.plain th{background:#f3f3f3;color:#111}
         .engage{margin-top:22px;border-top:1px solid #eee;padding-top:14px;font-size:12px;color:#444}
         .engage h2{font-size:13px;margin:0 0 6px}
         .sign{margin-top:40px;display:flex;justify-content:space-between;font-size:12px}
         .line{border-top:1px solid #333;padding-top:5px;margin-top:36px}
       </style></head><body>
       <div class="wrap">
-        <div class="head"><div><h1>Treasure-Gold Academy</h1><div class="sub">Termly report card</div></div><div style="font-size:12px;color:#555">${result.session}<br/>${result.term}</div></div>
+        <div class="head"><div><h1>${escapeHtml(resultSchoolName(student.division))}</h1><div class="sub">Termly report card</div></div><div style="font-size:12px;color:#555">${escapeHtml(result.session)}<br/>${escapeHtml(result.term)}</div></div>
         <div class="meta">
-          <div><strong>Student:</strong> ${student.firstName} ${student.surname}</div>
-          <div><strong>Class:</strong> ${result.className}</div>
-          <div><strong>Admission no:</strong> ${student.admissionNo}</div>
-          <div><strong>Division:</strong> ${divisionName(student.division)}</div>
+          <div><strong>Student:</strong> ${escapeHtml(student.firstName)} ${escapeHtml(student.surname)}</div>
+          <div><strong>Class:</strong> ${escapeHtml(result.className)}</div>
+          <div><strong>Admission no:</strong> ${escapeHtml(student.admissionNo)}</div>
+          <div><strong>Division:</strong> ${escapeHtml(divisionName(student.division))}</div>
         </div>
-        <table><thead><tr><th>Subject</th>${caHeaders}<th>CA</th><th>Exam (${scheme.examMax})</th><th>Total</th><th>Grade</th></tr></thead><tbody>${rows}</tbody></table>
+        <table><thead><tr><th>Subject</th>${caHeaders}<th>CA</th><th>Exam (${scheme.examMax})</th><th>Total</th><th>Grade</th>${remarkHeader}</tr></thead><tbody>${rows}</tbody></table>
         <p style="margin-top:10px;font-size:11px;color:#666">Assessment structure: ${scheme.caCount === 3 ? `CA1, CA2, CA3 (${scheme.caMax} each = ${scheme.caTotalMax})` : `CA1, CA2 (${scheme.caMax} each = ${scheme.caTotalMax})`} + Exam (${scheme.examMax}) = ${scheme.caTotalMax + scheme.examMax}</p>
         <div class="summary"><span>Total: <strong>${total}</strong> / ${result.subjects.length * 100}</span><span>Average: <strong>${average}%</strong></span><span>Class position: <strong>${classPosition ? ordinal(classPosition) : '—'}</strong> of ${classSize}</span></div>
+        ${primarySections}
         <div class="engage">
           ${isParent
             ? `<h2>Attendance &amp; monitoring</h2>
@@ -453,7 +478,7 @@ export default function PortalProgress() {
                     <th className="px-4 py-3">Exam ({resultScheme.examMax})</th>
                     <th className="px-4 py-3">Total</th>
                     <th className="px-4 py-3">Grade</th>
-                    <th className="px-4 py-3 text-right">Remark</th>
+                    <th className="px-4 py-3 text-right">{isPrimaryResult ? 'Remark' : "Teacher's Remark"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -485,13 +510,36 @@ export default function PortalProgress() {
                         <td className="px-4 py-3">
                           <Badge tone={total >= 70 ? 'emerald' : total >= 50 ? 'gold' : 'rose'}>{grade.grade}</Badge>
                         </td>
-                        <td className="px-4 py-3 text-right text-slate-500">{remark}</td>
+                        <td className="px-4 py-3 text-right text-slate-500">
+                          {isPrimaryResult ? remark : subject.remark || '—'}
+                        </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
+            {isPrimaryResult && (
+              <div className="grid gap-4 border-t border-black/5 px-4 py-4 md:grid-cols-2">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Psychomotor Skills</p>
+                  <dl className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {PSYCHOMOTOR_TRAITS.map((trait) => (
+                      <div key={trait.key} className="flex items-center justify-between gap-2 text-[11px]">
+                        <dt className="text-slate-500">{trait.label}</dt>
+                        <dd className="font-semibold text-brand-ink">{currentResult.psychomotor?.[trait.key] || '—'}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Class Teacher&apos;s Remark</p>
+                  <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-slate-600">
+                    {currentResult.teacherRemark || '—'}
+                  </p>
+                </div>
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/5 px-4 py-3">
               <p className="text-[11px] text-slate-400">
                 Total: <strong className="text-brand-ink">{currentResult.subjects.reduce((sum, subject) => sum + resultTotal(subject, studentDivision), 0)}</strong> / {currentResult.subjects.length * 100}

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/portal/lib/supabase';
-import { loginEmailFor } from '@/portal/lib/loginIdentity';
+import { compactLoginName, loginEmailFor } from '@/portal/lib/loginIdentity';
 import { bootstrapData, resetDataToSeed, setSyncMode } from '@/portal/lib/dataSync';
 import { bootstrapPlatform, disablePlatformSync } from '@/portal/lib/platformSync';
 import { bootstrapEntitlements, resetEntitlements } from '@/portal/lib/entitlementSync';
@@ -77,12 +77,12 @@ export interface DemoAccount {
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   {
-    email: 'admin@treasuregold.edu.ng',
-    password: 'tga1234',
+    email: 'treasuregoldkiddies001@gmail.com',
+    password: 'MrsAriyo1$',
     user: {
       id: 'usr-admin',
       name: 'Mrs. Toyin Ariyo',
-      email: 'admin@treasuregold.edu.ng',
+      email: 'treasuregoldkiddies001@gmail.com',
       role: 'ADMIN',
       roleLabel: ROLE_LABELS.ADMIN,
       division: 'ALL',
@@ -176,7 +176,10 @@ function userFromAuthUser(authUser: User): PortalUser | null {
     signatureUrl: meta.signatureUrl,
     phone: meta.phone,
     linkedStudentIds: meta.linkedStudentIds ?? [],
-    username: meta.username,
+    username:
+      meta.role === 'PARENT'
+        ? meta.username?.replace(/-P$/i, '')
+        : meta.username,
     mustChangePassword: meta.must_change_password === true || meta.mustChangePassword === true,
   };
 }
@@ -189,9 +192,10 @@ function withAuthMetadata(user: PortalUser, authUser: User): PortalUser {
     must_change_password?: boolean;
     mustChangePassword?: boolean;
   };
+  const username = meta.username ?? user.username;
   return {
     ...user,
-    username: meta.username ?? user.username,
+    username: user.role === 'PARENT' ? username?.replace(/-P$/i, '') : username,
     mustChangePassword: meta.must_change_password === true || meta.mustChangePassword === true,
   };
 }
@@ -251,7 +255,41 @@ export const useAuthStore = create<AuthState>()(
         );
 
         if (supabase) {
-          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          let { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          const trimmed = identifier.trim();
+          const isEmailIdentifier = trimmed.includes('@');
+          const isLegacyParentUsername = !isEmailIdentifier && compactLoginName(trimmed).endsWith('-p');
+          // Parents sign in with any of their children's admission numbers and
+          // their phone number. The first attempt treats the admission number
+          // as a pupil; if that fails, resolve the family's parent account
+          // server-side (so a sibling's admission number also works).
+          if (error && !isOffline(error) && !isEmailIdentifier && !isLegacyParentUsername) {
+            let parentEmail = '';
+            try {
+              const resolved = await supabase.rpc('resolve_parent_login_email', {
+                p_identifier: trimmed,
+              });
+              if (!resolved.error && typeof resolved.data === 'string') {
+                parentEmail = resolved.data.trim().toLowerCase();
+              }
+            } catch {
+              // Fall through to the deterministic legacy parent identity below.
+            }
+            if (!parentEmail) {
+              const fallback = loginEmailFor(`${trimmed}-P`);
+              if (fallback && fallback !== email) parentEmail = fallback;
+            }
+            if (parentEmail && parentEmail !== email) {
+              const retry = await supabase.auth.signInWithPassword({
+                email: parentEmail,
+                password,
+              });
+              if (!retry.error) {
+                data = retry.data;
+                error = retry.error;
+              }
+            }
+          }
           if (!error && data.user) {
             const baseUser = (await fetchProfile(data.user.id)) ?? userFromAuthUser(data.user) ?? demo?.user;
             if (baseUser) {

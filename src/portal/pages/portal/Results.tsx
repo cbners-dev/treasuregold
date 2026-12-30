@@ -23,6 +23,13 @@ import { canManage, isAdminRole } from '@/portal/lib/access';
 import { useActiveDivision } from '@/portal/lib/division';
 import { flushDataNow } from '@/portal/lib/dataSync';
 import { isSupabaseConfigured } from '@/portal/lib/supabase';
+import {
+  PSYCHOMOTOR_RATINGS,
+  PSYCHOMOTOR_TRAITS,
+  escapeHtml,
+  psychomotorComplete,
+  resultSchoolName,
+} from '@/portal/lib/resultExtras';
 import { cn } from '@/portal/lib/cn';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'] as const;
@@ -125,8 +132,11 @@ export default function PortalResults() {
   const [entrySession, setEntrySession] = useState(activeSession);
   const [entryTerm, setEntryTerm] = useState(activeTerm);
   const [entryStudentId, setEntryStudentId] = useState('');
-  const [entryRows, setEntryRows] = useState<Array<{subject:string; ca1:string; ca2:string; ca3:string; exam:string}>>([]);
+  const [entryRows, setEntryRows] = useState<Array<{subject:string; ca1:string; ca2:string; ca3:string; exam:string; remark:string}>>([]);
+  const [entryTeacherRemark, setEntryTeacherRemark] = useState('');
+  const [entryPsychomotor, setEntryPsychomotor] = useState<Record<string, string>>({});
   const [entryMsg, setEntryMsg] = useState('');
+  const [entryError, setEntryError] = useState('');
 
   useEffect(() => {
     setEntrySession(activeSession);
@@ -165,16 +175,20 @@ export default function PortalResults() {
       ? mySubjects
       : (baseSubjects.length > 0 ? baseSubjects : ['Mathematics','English Language','Basic Science','Social Studies','Civic Education']);
     const rows = subjectPool.map((sub) => {
-      const found = existing?.subjects.find((x) => x.subject === sub);
+      const found = existing?.subjects.find((x) => x.subject.toLowerCase() === sub.toLowerCase());
       return {
         subject: sub,
         ca1: found?.ca1 != null ? String(found.ca1) : found?.ca != null ? String(found.ca) : '',
         ca2: found?.ca2 != null ? String(found.ca2) : '',
         ca3: scheme.caCount === 3 && found?.ca3 != null ? String(found.ca3) : '',
         exam: found?.exam != null ? String(found.exam) : '',
+        remark: found?.remark ?? '',
       };
     });
     setEntryRows(rows);
+    setEntryTeacherRemark(existing?.teacherRemark ?? '');
+    setEntryPsychomotor(existing?.psychomotor ?? {});
+    setEntryError('');
   };
 
   const filtered = scopedStudents
@@ -214,6 +228,11 @@ export default function PortalResults() {
       { key: 'exam' as const, label: `Exam (${entryScheme.examMax})`, max: entryScheme.examMax },
     ];
   }, [entryScheme]);
+  const entryIsPrimary = entryScheme.division === 'NURSERY_PRIMARY';
+  const entryClassName = entryClass || entryStudent?.className || '';
+  const entryCanEditPrimaryExtras =
+    entryIsPrimary &&
+    (user?.role !== 'TEACHER' || myClasses.includes(entryClassName));
 
   const gateFor = (student: Student | null | undefined) => {
     if (!student) return { allowed: true, shortfall: 0, totalBilled: 0, gatedCategoryNames: [] as string[], requiredAmount: 0 };
@@ -230,10 +249,12 @@ export default function PortalResults() {
     if (!win) return;
     const signatureUrl = user?.signatureUrl;
     const scheme = resultSchemeForDivision(student.division);
+    const isPrimary = student.division !== 'HIGH_SCHOOL';
     const caHeaders = Array.from(
       { length: scheme.caCount },
       (_, i) => `<th>CA${i + 1} (${scheme.caMax})</th>`,
     ).join('');
+    const remarkHeader = isPrimary ? '' : "<th>Teacher's Remark</th>";
     const rows = result.subjects
       .map((s) => {
         const ca = resultCAScore(s, student.division);
@@ -242,15 +263,26 @@ export default function PortalResults() {
           { length: scheme.caCount },
           (_, i) => `<td>${(i === 0 ? s.ca1 : i === 1 ? s.ca2 : s.ca3) ?? '-'}</td>`,
         ).join('');
-        return `<tr><td>${s.subject}</td>${caCells}<td>${ca}</td><td>${s.exam ?? 0}</td><td><strong>${total}</strong></td><td>${gradeFor(total).grade}</td></tr>`;
+        const remarkCell = isPrimary ? '' : `<td>${escapeHtml(s.remark || '—')}</td>`;
+        return `<tr><td>${escapeHtml(s.subject)}</td>${caCells}<td>${ca}</td><td>${s.exam ?? 0}</td><td><strong>${total}</strong></td><td>${gradeFor(total).grade}</td>${remarkCell}</tr>`;
       })
       .join('');
-    const sigBlock = signatureUrl ? `<img src="${signatureUrl}" alt="Signature" style="height:48px;object-fit:contain;display:block;margin-bottom:4px" />` : '<div style="height:48px"></div>';
+    const sigBlock = signatureUrl ? `<img src="${escapeHtml(signatureUrl)}" alt="Signature" style="height:48px;object-fit:contain;display:block;margin-bottom:4px" />` : '<div style="height:48px"></div>';
     const total = result.subjects.reduce((n, s) => n + resultTotal(s, student.division), 0);
     const average = result.subjects.length
       ? Math.round((total / result.subjects.length) * 10) / 10
       : 0;
-    win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>Report — ${student.firstName} ${student.surname}</title>
+    const psychomotorRows = PSYCHOMOTOR_TRAITS.map(
+      (trait) =>
+        `<tr><td>${escapeHtml(trait.label)}</td><td>${escapeHtml(result.psychomotor?.[trait.key] || '—')}</td></tr>`,
+    ).join('');
+    const primarySections = isPrimary
+      ? `<div class="section"><h2>Psychomotor Skills</h2>
+          <table class="plain"><thead><tr><th>Skill</th><th>Rating</th></tr></thead><tbody>${psychomotorRows}</tbody></table>
+        </div>
+        <div class="section"><h2>Class Teacher's Remark</h2><p>${escapeHtml(result.teacherRemark || '—')}</p></div>`
+      : '';
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>Report — ${escapeHtml(student.firstName)} ${escapeHtml(student.surname)}</title>
       <style>
         body{font-family:Georgia,serif;padding:36px;color:#111}
         .wrap{max-width:720px;margin:0 auto;border:1px solid #e5e5e5;padding:40px}
@@ -263,20 +295,26 @@ export default function PortalResults() {
         td{border-bottom:1px solid #eee;padding:8px}
         .summary{margin-top:18px;display:flex;gap:24px;font-size:13px}
         .summary strong{font-size:18px;color:#B80000}
+        .section{margin-top:20px}
+        .section h2{font-size:13px;margin:0 0 6px}
+        .section p{margin:0;font-size:13px;line-height:1.6}
+        table.plain{font-size:12px;margin-top:8px}
+        table.plain th{background:#f3f3f3;color:#111}
         .sign{margin-top:40px;display:flex;justify-content:space-between;font-size:12px}
         .line{border-top:1px solid #333;padding-top:5px;margin-top:36px}
       </style></head><body>
       <div class="wrap">
-        <div class="head"><div><h1>Treasure-Gold Academy</h1><div class="sub">Termly report card</div></div><div style="font-size:12px;color:#555">${result.session}<br/>${result.term}</div></div>
+        <div class="head"><div><h1>${escapeHtml(resultSchoolName(student.division))}</h1><div class="sub">Termly report card</div></div><div style="font-size:12px;color:#555">${escapeHtml(result.session)}<br/>${escapeHtml(result.term)}</div></div>
         <div class="meta">
-          <div><strong>Student:</strong> ${student.firstName} ${student.surname}</div>
-          <div><strong>Class:</strong> ${result.className}</div>
-          <div><strong>Admission no:</strong> ${student.admissionNo}</div>
-          <div><strong>Division:</strong> ${divisionName(student.division)}</div>
+          <div><strong>Student:</strong> ${escapeHtml(student.firstName)} ${escapeHtml(student.surname)}</div>
+          <div><strong>Class:</strong> ${escapeHtml(result.className)}</div>
+          <div><strong>Admission no:</strong> ${escapeHtml(student.admissionNo)}</div>
+          <div><strong>Division:</strong> ${escapeHtml(divisionName(student.division))}</div>
         </div>
-        <table><thead><tr><th>Subject</th>${caHeaders}<th>CA Total</th><th>Exam (${scheme.examMax})</th><th>Total</th><th>Grade</th></tr></thead><tbody>${rows}</tbody></table>
+        <table><thead><tr><th>Subject</th>${caHeaders}<th>CA Total</th><th>Exam (${scheme.examMax})</th><th>Total</th><th>Grade</th>${remarkHeader}</tr></thead><tbody>${rows}</tbody></table>
         <p style="margin-top:10px;font-size:11px;color:#666">Assessment structure: ${schemeSummary(scheme)}</p>
         <div class="summary"><span>Total: <strong>${total}</strong> / ${result.subjects.length * (scheme.caTotalMax + scheme.examMax)}</span><span>Average: <strong>${average}%</strong></span></div>
+        ${primarySections}
         <div class="sign"><div><div class="line">${sigBlock}Class Teacher</div></div><div><div class="line">Head of School</div></div></div>
       </div>
       <script>window.onload=function(){window.print()}</script>
@@ -430,51 +468,119 @@ export default function PortalResults() {
           </p>
 
           {entryStudentId && (
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
-                <thead className="bg-slate-50">
-                  <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    <th className="px-3 py-2">Subject</th>
-                    {entryColumns.map((col) => (
-                      <th key={col.key} className="px-3 py-2">{col.label}</th>
+            <div className="mt-4">
+              {entryError && (
+                <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700">
+                  {entryError}
+                </p>
+              )}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left text-xs">
+                  <thead className="bg-slate-50">
+                    <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <th className="px-3 py-2">Subject</th>
+                      {entryColumns.map((col) => (
+                        <th key={col.key} className="px-3 py-2">{col.label}</th>
+                      ))}
+                      <th className="px-3 py-2">Total</th>
+                      {!entryIsPrimary && <th className="px-3 py-2">Teacher&apos;s Remark</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entryRows.map((row, idx) => {
+                      const caTotal = (entryScheme.caCount === 3 ? Number(row.ca3) || 0 : 0) + (Number(row.ca1) || 0) + (Number(row.ca2) || 0);
+                      const total = caTotal + (Number(row.exam) || 0);
+                      return (
+                        <tr key={row.subject} className="border-t border-black/5">
+                          <td className="px-3 py-2 font-medium text-brand-ink">{row.subject}</td>
+                          {entryColumns.map((col) => (
+                            <td key={col.key} className="px-3 py-2">
+                              <input
+                                type="number"
+                                min={0}
+                                max={col.max}
+                                step="any"
+                                aria-label={`${row.subject} ${col.label}`}
+                                className={fieldClass + ' !py-2'}
+                                value={row[col.key]}
+                                onChange={(e)=>{
+                                  const value = e.target.value;
+                                  setEntryRows((prev)=>prev.map((r,i)=> i===idx ? { ...r, [col.key]: value } : r));
+                                }}
+                                onBlur={(e)=>{
+                                  const value = clampScoreInput(e.target.value, col.max);
+                                  setEntryRows((prev)=>prev.map((r,i)=> i===idx ? { ...r, [col.key]: value } : r));
+                                }}
+                              />
+                            </td>
+                          ))}
+                          <td className="px-3 py-2 font-bold text-brand-ink">{total}</td>
+                          {!entryIsPrimary && (
+                            <td className="px-3 py-2">
+                              <input
+                                type="text"
+                                aria-label={`${row.subject} Teacher's Remark`}
+                                className={fieldClass + ' !py-2 min-w-[180px]'}
+                                placeholder="Subject teacher's remark"
+                                value={row.remark}
+                                onChange={(e)=>{
+                                  const value = e.target.value;
+                                  setEntryRows((prev)=>prev.map((r,i)=> i===idx ? { ...r, remark: value } : r));
+                                }}
+                              />
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {entryIsPrimary && entryCanEditPrimaryExtras && (
+                <div className="mt-4 rounded-xl border border-black/5 bg-slate-50/70 p-4">
+                  <p className="text-xs font-bold text-brand-ink">Class teacher&apos;s remark &amp; psychomotor</p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Required on Nursery &amp; Primary report sheets. Psychomotor ratings are completed by the class teacher.
+                  </p>
+                  <div className="mt-3">
+                    <Field label="Class Teacher's Remark">
+                      <textarea
+                        aria-label="Class Teacher's Remark"
+                        className={fieldClass + ' min-h-[80px]'}
+                        placeholder="Write the class teacher's remark for this pupil this term"
+                        value={entryTeacherRemark}
+                        onChange={(e) => setEntryTeacherRemark(e.target.value)}
+                      />
+                    </Field>
+                  </div>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {PSYCHOMOTOR_TRAITS.map((trait) => (
+                      <Field key={trait.key} label={trait.label}>
+                        <select
+                          aria-label={`Psychomotor ${trait.label}`}
+                          className={fieldClass}
+                          value={entryPsychomotor[trait.key] ?? ''}
+                          onChange={(e) =>
+                            setEntryPsychomotor((prev) => ({ ...prev, [trait.key]: e.target.value }))
+                          }
+                        >
+                          <option value="">Select rating</option>
+                          {PSYCHOMOTOR_RATINGS.map((rating) => (
+                            <option key={rating} value={rating}>{rating}</option>
+                          ))}
+                        </select>
+                      </Field>
                     ))}
-                    <th className="px-3 py-2">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {entryRows.map((row, idx) => {
-                    const caTotal = (entryScheme.caCount === 3 ? Number(row.ca3) || 0 : 0) + (Number(row.ca1) || 0) + (Number(row.ca2) || 0);
-                    const total = caTotal + (Number(row.exam) || 0);
-                    return (
-                      <tr key={row.subject} className="border-t border-black/5">
-                        <td className="px-3 py-2 font-medium text-brand-ink">{row.subject}</td>
-                        {entryColumns.map((col) => (
-                          <td key={col.key} className="px-3 py-2">
-                            <input
-                              type="number"
-                              min={0}
-                              max={col.max}
-                              step="any"
-                              aria-label={`${row.subject} ${col.label}`}
-                              className={fieldClass + ' !py-2'}
-                              value={row[col.key]}
-                              onChange={(e)=>{
-                                const value = e.target.value;
-                                setEntryRows((prev)=>prev.map((r,i)=> i===idx ? { ...r, [col.key]: value } : r));
-                              }}
-                              onBlur={(e)=>{
-                                const value = clampScoreInput(e.target.value, col.max);
-                                setEntryRows((prev)=>prev.map((r,i)=> i===idx ? { ...r, [col.key]: value } : r));
-                              }}
-                            />
-                          </td>
-                        ))}
-                        <td className="px-3 py-2 font-bold text-brand-ink">{total}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                  </div>
+                </div>
+              )}
+              {entryIsPrimary && !entryCanEditPrimaryExtras && (
+                <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+                  Only the assigned class teacher or an administrator can enter the class teacher&apos;s remark and psychomotor ratings for this Nursery &amp; Primary class.
+                </p>
+              )}
+
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -482,6 +588,28 @@ export default function PortalResults() {
                   onClick={() => {
                     const student = students.find((x)=>x.id===entryStudentId);
                     if(!student) return;
+                    setEntryMsg('');
+                    if (entryIsPrimary) {
+                      if (!entryCanEditPrimaryExtras) {
+                        setEntryError('Only the assigned class teacher or an administrator can complete the class teacher\'s remark and psychomotor ratings.');
+                        return;
+                      }
+                      if (!entryTeacherRemark.trim()) {
+                        setEntryError('Enter the class teacher\'s remark before saving this result.');
+                        return;
+                      }
+                      if (!psychomotorComplete(entryPsychomotor)) {
+                        setEntryError('Select a psychomotor rating for every skill before saving this result.');
+                        return;
+                      }
+                    } else {
+                      const missingRemarks = entryRows.filter((r) => !r.remark.trim()).map((r) => r.subject);
+                      if (missingRemarks.length > 0) {
+                        setEntryError(`Enter the subject teacher's remark for: ${missingRemarks.join(', ')}.`);
+                        return;
+                      }
+                    }
+                    setEntryError('');
                     upsertTermResult({
                       studentId: student.id,
                       session: entrySession,
@@ -493,7 +621,16 @@ export default function PortalResults() {
                         ca2: Number(r.ca2 || 0),
                         ...(entryScheme.caCount === 3 ? { ca3: Number(r.ca3 || 0) } : {}),
                         exam: Number(r.exam || 0),
+                        ...(r.remark.trim() ? { remark: r.remark.trim() } : {}),
                       })),
+                      ...(entryIsPrimary
+                        ? {
+                            teacherRemark: entryTeacherRemark.trim(),
+                            psychomotor: Object.fromEntries(
+                              PSYCHOMOTOR_TRAITS.map((trait) => [trait.key, entryPsychomotor[trait.key] ?? '']),
+                            ),
+                          }
+                        : {}),
                       published: true,
                     });
                     setEntryMsg('Result saved/updated for ' + fullName(student) + ' (' + entrySession + ' - ' + entryTerm + ').');
@@ -504,6 +641,7 @@ export default function PortalResults() {
                 </button>
                 <p className="text-[11px] text-slate-400">
                   Scores are clamped: {Array.from({ length: entryScheme.caCount }, (_, i) => `CA${i + 1}`).join(', ')} (0–{entryScheme.caMax}), Exam (0–{entryScheme.examMax}).
+                  {entryIsPrimary ? ' Class teacher\'s remark and all psychomotor ratings are required.' : " Subject teacher's remark is required for each subject."}
                 </p>
               </div>
             </div>
@@ -639,6 +777,7 @@ function ResultCard({
   compact?: boolean;
 }) {
   const scheme = resultSchemeForDivision(student.division);
+  const isPrimary = student.division !== 'HIGH_SCHOOL';
   const rows = result.subjects.map((s) => {
     const ca = resultCAScore(s, student.division);
     const total = resultTotal(s, student.division);
@@ -651,7 +790,7 @@ function ResultCard({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand-ink p-5 text-white">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-brand-gold">{result.session} · {result.term}</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-brand-gold">{resultSchoolName(student.division)} · {result.session} · {result.term}</p>
           <p className="mt-1 font-display text-xl font-bold text-white">{fullName(student)}</p>
           <p className="text-xs text-white/60">{result.className} · {divisionName(student.division)}</p>
         </div>
@@ -673,7 +812,8 @@ function ResultCard({
               <th className="px-2 py-2.5">CA</th>
               <th className="px-2 py-2.5">Exam ({scheme.examMax})</th>
               <th className="px-2 py-2.5">Total</th>
-              <th className="px-4 py-2.5 text-right">Grade</th>
+              <th className={`px-4 py-2.5 ${isPrimary ? 'text-right' : 'text-left'}`}>Grade</th>
+              {!isPrimary && <th className="px-4 py-2.5">Teacher&apos;s Remark</th>}
             </tr>
           </thead>
           <tbody>
@@ -688,13 +828,36 @@ function ResultCard({
                 <td className="px-2 py-2.5 text-slate-500">{r.ca}</td>
                 <td className="px-2 py-2.5 text-slate-500">{r.exam}</td>
                 <td className="px-2 py-2.5 font-bold text-brand-ink">{r.total}</td>
-                <td className="px-4 py-2.5 text-right"><Badge tone={r.tone}>{r.grade}</Badge></td>
+                <td className={`px-4 py-2.5 ${isPrimary ? 'text-right' : ''}`}><Badge tone={r.tone}>{r.grade}</Badge></td>
+                {!isPrimary && <td className="px-4 py-2.5 text-slate-500">{r.remark || '—'}</td>}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="text-[11px] text-slate-400">Assessment structure: {schemeSummary(scheme)}</p>
+
+      {isPrimary && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-xl border border-black/5 bg-white p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Psychomotor Skills</p>
+            <dl className="mt-2 space-y-1.5">
+              {PSYCHOMOTOR_TRAITS.map((trait) => (
+                <div key={trait.key} className="flex items-center justify-between gap-3 text-xs">
+                  <dt className="text-slate-500">{trait.label}</dt>
+                  <dd className="font-semibold text-brand-ink">{result.psychomotor?.[trait.key] || '—'}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="rounded-xl border border-black/5 bg-white p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Class Teacher&apos;s Remark</p>
+            <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-slate-600">
+              {result.teacherRemark || '—'}
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-[11px] text-slate-400">

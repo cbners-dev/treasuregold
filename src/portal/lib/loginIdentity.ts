@@ -2,10 +2,11 @@
  * Sign-in identities for school-issued student and parent accounts.
  *
  * Supabase Auth requires an email address for every email/password account,
- * but students sign in with their admission number (e.g. TGKA/2026/001) and
- * parents with a school-issued username (e.g. TGKA/2026/001-P). Those public
- * identifiers are mapped deterministically to internal addresses so the login
- * form can accept either an email or the school-issued username.
+ * but students and parents sign in with an admission number (e.g.
+ * TGKA/2026/001). Parents may use any linked child's admission number; the
+ * login flow resolves siblings to the family's parent account via
+ * `resolve_parent_login_email`. The deterministic `-P` identity is retained
+ * for older parent usernames and direct email links.
  */
 export const STUDENT_LOGIN_DOMAIN = 'students.treasuregold.edu.ng';
 export const PARENT_LOGIN_DOMAIN = 'parents.treasuregold.edu.ng';

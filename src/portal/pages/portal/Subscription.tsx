@@ -36,7 +36,7 @@ import {
 /** Extra admin aliases that are not stored as the tenant's primary
  *  `adminEmail` (the shared group account oversees both Treasure-Gold campuses). */
 const SUBSCRIPTION_ALIASES: Record<string, string[]> = {
-  'admin@treasuregold.edu.ng': ['ssch-tga-primary', 'ssch-tga-high'],
+  'treasuregoldkiddies001@gmail.com': ['ssch-tga-primary', 'ssch-tga-high'],
 };
 
 const formatDate = (iso: string) =>

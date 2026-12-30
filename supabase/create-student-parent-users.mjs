@@ -6,13 +6,17 @@
  *   `Treasure<serial>` (e.g. `Treasure104` for TGKA/2026/104). They may
  *   change their password later from their profile page or at the school
  *   admin office, so they are not forced to change it on first sign-in.
- * - Parents sign in with a username tied to their first child's admission
- *   number (e.g. TGKA/2026/001-P) and are displayed as "Mr. & Mrs. <Surname>".
+ * - Parents sign in with any linked child's admission number (e.g.
+ *   TGKA/2026/001) and the phone number on file. Their Auth account is keyed
+ *   to the first child's admission number (e.g. TGKA/2026/001-P) and is shown
+ *   as "Mr. & Mrs. <Surname>"; resolve_parent_login_email() maps siblings to
+ *   that account.
  * - Supabase Auth requires an email for every account, so each username maps
  *   to a deterministic internal address. These addresses are not mailboxes.
- * - New student accounts use `Treasure<serial>` and new parent accounts start
- *   with PORTAL_DEFAULT_PASSWORD plus `must_change_password`. Re-running this
- *   script never resets an existing account's password.
+ * - New student accounts use `Treasure<serial>`. New parent accounts use the
+ *   family's valid phone number as their password (or PORTAL_DEFAULT_PASSWORD
+ *   plus `must_change_password` when no valid phone is on file). Re-running
+ *   this script never resets an existing account's password.
  *
  * Uses the service-role key, so run it locally/on a trusted machine only.
  *
@@ -224,12 +228,16 @@ function buildParentAccounts(students) {
       phone,
       linked_student_ids: linked,
       linkedStudentIds: linked,
-      must_change_password: true,
+      // Parents with a valid phone sign in with that phone number and keep it
+      // unless they change it from their profile. Families with no usable
+      // phone fall back to the temporary password and must choose a new one.
+      must_change_password: !family.validPhone,
     };
 
     accounts.push({
       email,
       username,
+      password: family.validPhone || undefined,
       role,
       legacy_id: legacyId,
       name,

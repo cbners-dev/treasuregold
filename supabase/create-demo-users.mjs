@@ -23,7 +23,7 @@ if (!url || !serviceKey) {
 
 const accounts = [
   {
-    email: 'admin@treasuregold.edu.ng',
+    email: 'treasuregoldkiddies001@gmail.com',
     passwordEnv: 'ADMIN_INITIAL_PASSWORD',
     legacy_id: 'usr-admin',
     name: 'Mrs. Toyin Ariyo',

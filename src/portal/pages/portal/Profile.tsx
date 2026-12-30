@@ -57,10 +57,14 @@ export default function PortalProfile() {
   if (!user) return null;
 
   const signInIdentity = user.username ?? user.email;
-  const identityLabel = user.role === 'STUDENT' ? 'Admission number (username)' : user.username ? 'Username' : 'Email address';
-  const identityHint = user.username
-    ? 'Use this to sign in. Contact the school administrator if it needs changing.'
-    : 'Contact the school administrator to change your email address.';
+  const isAdmissionIdentity = user.role === 'STUDENT' || user.role === 'PARENT';
+  const identityLabel = isAdmissionIdentity ? 'Admission number (username)' : user.username ? 'Username' : 'Email address';
+  const identityHint =
+    user.role === 'PARENT'
+      ? "Sign in with any of your children's admission numbers and your phone number on file as the password."
+      : user.username
+        ? 'Use this to sign in. Contact the school administrator if it needs changing.'
+        : 'Contact the school administrator to change your email address.';
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();

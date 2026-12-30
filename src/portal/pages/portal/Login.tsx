@@ -133,7 +133,7 @@ export default function PortalLogin() {
                   />
                 </span>
                 <span className="mt-1.5 block text-[11px] leading-5 text-slate-400">
-                  Students: enter your admission number. Staff &amp; teachers: enter your email. Parents: enter the parent username issued by the school.
+                  Students: enter your admission number. Parents: enter any of your children&apos;s admission numbers and use your phone number on file as the password. Staff &amp; teachers: enter your email.
                 </span>
               </label>
 

@@ -572,6 +572,8 @@ export interface SubjectResult {
   ca2?: number;
   ca3?: number;
   exam: number;
+  /** Subject teacher's remark (used on secondary report sheets). */
+  remark?: string;
 }
 
 export interface ResultScheme {
@@ -658,6 +660,10 @@ export interface TermResult {
   term: string;
   className: string;
   subjects: SubjectResult[];
+  /** Overall class teacher's remark (Nursery & Primary report sheets). */
+  teacherRemark?: string;
+  /** Psychomotor ratings keyed by trait, entered by the Nursery & Primary class teacher. */
+  psychomotor?: Record<string, string>;
   /** When the result was released to the family, used by notifications. */
   publishedAt?: string;
 }
@@ -830,7 +836,16 @@ interface DataState {
   recordAttendance: (studentId: string, status: 'present' | 'absent' | 'late') => void;
   addMaterial: (data: Omit<LearningMaterial, 'id' | 'createdAt'>) => void;
   removeMaterial: (id: string) => void;
-  upsertTermResult: (data: { studentId: string; session: string; term: string; className: string; subjects: SubjectResult[]; published?: boolean }) => void;
+  upsertTermResult: (data: {
+    studentId: string;
+    session: string;
+    term: string;
+    className: string;
+    subjects: SubjectResult[];
+    teacherRemark?: string;
+    psychomotor?: Record<string, string>;
+    published?: boolean;
+  }) => void;
   addTimetableSlot: (data: Omit<TimetableSlot, 'id'>) => void;
   removeTimetableSlot: (id: string) => void;
   addAssignment: (data: Omit<Assignment, 'id' | 'publishedAt'>) => void;
@@ -2707,7 +2722,7 @@ export const seedPlatformSettings: PlatformSettings = {
 };
 
 export const seedPeople: PortalPerson[] = [
-  { id: 'usr-admin', name: 'Mrs. Toyin Ariyo', email: 'admin@treasuregold.edu.ng', role: 'ADMIN', division: 'ALL', title: 'School Administrator', salutation: 'Mrs.', active: true },
+  { id: 'usr-admin', name: 'Mrs. Toyin Ariyo', email: 'treasuregoldkiddies001@gmail.com', role: 'ADMIN', division: 'ALL', title: 'School Administrator', salutation: 'Mrs.', active: true },
 ];
 // Teachers now register themselves through the portal, so no demo teacher
 // assignments are seeded. Admins assign classes after each teacher verifies.
@@ -3152,7 +3167,7 @@ export const useDataStore = create<DataState>()(
       },
       removeMaterial: (id) =>
         set({ materials: get().materials.filter((m) => m.id !== id) }),
-      upsertTermResult: ({ studentId, session, term, className, subjects, published }) => {
+      upsertTermResult: ({ studentId, session, term, className, subjects, teacherRemark, psychomotor, published }) => {
         const existing = get().results.find(
           (r) => r.studentId === studentId && r.session === session && r.term === term,
         );
@@ -3166,16 +3181,45 @@ export const useDataStore = create<DataState>()(
         const cleanSubjects = subjects
           .filter((s) => s.subject.trim())
           .map((s) => {
+            const remark = String(s.remark ?? '').trim();
             const base = {
               subject: s.subject.trim(),
               ca1: clampScore(s.ca1, scheme.caMax),
               ca2: clampScore(s.ca2, scheme.caMax),
               exam: clampScore(s.exam, scheme.examMax),
+              ...(remark ? { remark } : {}),
             };
             return scheme.caCount === 3
               ? { ...base, ca3: clampScore(s.ca3, scheme.caMax) }
               : base;
           });
+        // Subject teachers save only their own subject(s), so merge rather than
+        // replacing the full subject list and wiping other teachers' entries.
+        const mergedSubjects = existing
+          ? [
+              ...existing.subjects.map((prior) => {
+                const update = cleanSubjects.find(
+                  (next) => next.subject.toLowerCase() === prior.subject.toLowerCase(),
+                );
+                if (!update) return prior;
+                // The updated row uses the current CA columns; drop any legacy
+                // single `ca` value so old and new totals are never mixed.
+                const merged = { ...prior, ...update };
+                delete merged.ca;
+                return merged;
+              }),
+              ...cleanSubjects.filter(
+                (next) =>
+                  !existing.subjects.some(
+                    (prior) => prior.subject.toLowerCase() === next.subject.toLowerCase(),
+                  ),
+              ),
+            ]
+          : cleanSubjects;
+        const nextTeacherRemark =
+          teacherRemark !== undefined ? String(teacherRemark).trim() || undefined : existing?.teacherRemark;
+        const nextPsychomotor =
+          psychomotor !== undefined ? psychomotor : existing?.psychomotor;
         if (existing) {
           set({
             results: get().results.map((r) =>
@@ -3183,7 +3227,9 @@ export const useDataStore = create<DataState>()(
                 ? {
                     ...r,
                     className,
-                    subjects: cleanSubjects,
+                    subjects: mergedSubjects,
+                    teacherRemark: nextTeacherRemark,
+                    psychomotor: nextPsychomotor,
                     publishedAt: published ? (r.publishedAt ?? new Date().toISOString()) : undefined,
                   }
                 : r,
@@ -3197,7 +3243,9 @@ export const useDataStore = create<DataState>()(
           session,
           term,
           className,
-          subjects: cleanSubjects,
+          subjects: mergedSubjects,
+          ...(nextTeacherRemark ? { teacherRemark: nextTeacherRemark } : {}),
+          ...(nextPsychomotor ? { psychomotor: nextPsychomotor } : {}),
           publishedAt: published ? new Date().toISOString() : undefined,
         };
         set({ results: [...get().results, result] });

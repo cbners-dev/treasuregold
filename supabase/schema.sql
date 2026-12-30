@@ -1751,7 +1751,7 @@ on conflict (school_id, email) do nothing;
 insert into public.platform_school_admins (school_id, email)
 select s.id, lower(alias.email)
 from public.platform_schools s
-cross join (values ('admin@treasuregold.edu.ng')) as alias(email)
+cross join (values ('treasuregoldkiddies001@gmail.com')) as alias(email)
 where s.id in ('ssch-tga-primary', 'ssch-tga-high')
 on conflict (school_id, email) do nothing;
 
@@ -2089,6 +2089,44 @@ end;
 $$;
 revoke execute on function public.my_school_entitlements() from public;
 grant execute on function public.my_school_entitlements() to authenticated;
+
+-- Parents sign in with any linked child's admission number and the phone
+-- number on file. The family's Auth account is keyed to the first child's
+-- admission number (e.g. tgka-2026-001-p@parents...), so the login form calls
+-- this before sign-in to resolve a sibling's admission number to that account.
+create or replace function public.resolve_parent_login_email(p_identifier text)
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with normalized as (
+    select lower(
+      trim(both '-' from regexp_replace(upper(coalesce(p_identifier, '')), '[^A-Z0-9]+', '-', 'g'))
+    ) as login_key
+  ),
+  matched_student as (
+    select d.record_id
+    from public.documents d
+    cross join normalized n
+    where d.collection = 'students'
+      and n.login_key <> ''
+      and lower(
+        trim(both '-' from regexp_replace(upper(coalesce(d.data->>'admissionNo', '')), '[^A-Z0-9]+', '-', 'g'))
+      ) = n.login_key
+    limit 1
+  )
+  select lower(p.email)
+  from public.profiles p
+  join matched_student s on s.record_id = any(p.linked_student_ids)
+  where p.role = 'PARENT'
+    and lower(coalesce(p.email, '')) like '%@parents.treasuregold.edu.ng'
+  order by lower(p.email)
+  limit 1;
+$$;
+revoke all on function public.resolve_parent_login_email(text) from public;
+grant execute on function public.resolve_parent_login_email(text) to anon, authenticated, service_role;
 
 -- School-level Paystack checkout config for pupil fees. Each Treasure-Gold
 -- campus (Nursery & Primary / High School) keeps its own keys in
