@@ -31,8 +31,8 @@ if (!url || !anonKey) {
 }
 
 const categories = [
-  { id: 'fc-1', name: 'Tuition Fee', type: 'tuition', division: 'NURSERY_PRIMARY', amount: 250000, isActive: true, description: 'Annual tuition fee for Nursery & Primary division' },
-  { id: 'fc-2', name: 'Tuition Fee', type: 'tuition', division: 'HIGH_SCHOOL', amount: 450000, isActive: true, description: 'Annual tuition fee for High School division' },
+  { id: 'fc-1', name: 'Tuition Fee', type: 'tuition', division: 'NURSERY_PRIMARY', amount: 250000, isActive: true, description: 'Annual tuition fee for Tresure-Gold Kiddies Academy' },
+  { id: 'fc-2', name: 'Tuition Fee', type: 'tuition', division: 'HIGH_SCHOOL', amount: 450000, isActive: true, description: 'Annual tuition fee for Tresure-Gold Academy' },
   { id: 'fc-3', name: 'Exam Fee', type: 'exam', division: 'NURSERY_PRIMARY', amount: 15000, isActive: true, description: 'Termly examination administration fee' },
   { id: 'fc-4', name: 'Exam Fee', type: 'exam', division: 'HIGH_SCHOOL', amount: 25000, isActive: true, description: 'Termly examination administration fee' },
   { id: 'fc-5', name: 'Library Fee', type: 'library', division: 'NURSERY_PRIMARY', amount: 10000, isActive: true, description: 'Library usage and resource fee' },

@@ -44,8 +44,7 @@ export default function AboutPage() {
                 experience.
               </p>
               <p>
-                Today the school serves two divisions under one identity: <strong>Treasure-Gold Nursery and Primary
-                School</strong> and <strong>Treasure-Gold Secondary School</strong>. Each has its own
+                Today the school serves two divisions under one identity: <strong>Tresure-Gold Kiddies Academy</strong> and <strong>Tresure-Gold Academy</strong>. Each has its own
                 leadership, campus rhythm and age-appropriate approach, while sharing the same values, standards and
                 connected digital platform.
               </p>

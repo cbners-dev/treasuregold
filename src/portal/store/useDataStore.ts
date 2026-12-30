@@ -590,8 +590,8 @@ export interface ResultScheme {
 
 /**
  * Marking scheme per school division:
- *  - Nursery & Primary: CA1, CA2, CA3 (20 each = 60) + Exam (40) = 100
- *  - High School:       CA1, CA2 (20 each = 40) + Exam (60) = 100
+ *  - Tresure-Gold Kiddies Academy: CA1, CA2, CA3 (20 each = 60) + Exam (40) = 100
+ *  - Tresure-Gold Academy:       CA1, CA2 (20 each = 40) + Exam (60) = 100
  */
 export const RESULT_SCHEMES: Record<DivisionKey, ResultScheme> = {
   NURSERY_PRIMARY: {
@@ -660,9 +660,9 @@ export interface TermResult {
   term: string;
   className: string;
   subjects: SubjectResult[];
-  /** Overall class teacher's remark (Nursery & Primary report sheets). */
+  /** Overall class teacher's remark (Tresure-Gold Kiddies Academy report sheets). */
   teacherRemark?: string;
-  /** Psychomotor ratings keyed by trait, entered by the Nursery & Primary class teacher. */
+  /** Psychomotor ratings keyed by trait, entered by the Tresure-Gold Kiddies Academy class teacher. */
   psychomotor?: Record<string, string>;
   /** When the result was released to the family, used by notifications. */
   publishedAt?: string;
@@ -929,7 +929,7 @@ const seedStudents: Student[] = [
     termOfAdmission: 'First Term',
     dateOfBirth: '2016-01-19',
     address: '3 Bourdillon Road, Ikoyi, Lagos',
-    previousSchool: 'Treasure-Gold Nursery School',
+    previousSchool: 'Tresure-Gold Kiddies Academy',
     guardianName: 'Mrs. Adaeze Okafor',
     guardianEmail: 'adaeze.okafor@example.com',
     guardianPhone: '+234 803 111 0001',
@@ -1311,8 +1311,8 @@ const seedPayments: Payment[] = [
 ];
 
 export const seedFeeCategories: FeeCategory[] = [
-  { id: 'fc-1', name: 'Tuition Fee', type: 'tuition', division: 'NURSERY_PRIMARY', amount: 250000, isActive: true, description: 'Annual tuition fee for Nursery & Primary division' },
-  { id: 'fc-2', name: 'Tuition Fee', type: 'tuition', division: 'HIGH_SCHOOL', amount: 450000, isActive: true, description: 'Annual tuition fee for High School division' },
+  { id: 'fc-1', name: 'Tuition Fee', type: 'tuition', division: 'NURSERY_PRIMARY', amount: 250000, isActive: true, description: 'Annual tuition fee for Tresure-Gold Kiddies Academy' },
+  { id: 'fc-2', name: 'Tuition Fee', type: 'tuition', division: 'HIGH_SCHOOL', amount: 450000, isActive: true, description: 'Annual tuition fee for Tresure-Gold Academy' },
   { id: 'fc-3', name: 'Exam Fee', type: 'exam', division: 'NURSERY_PRIMARY', amount: 15000, isActive: true, description: 'Termly examination administration fee' },
   { id: 'fc-4', name: 'Exam Fee', type: 'exam', division: 'HIGH_SCHOOL', amount: 25000, isActive: true, description: 'Termly examination administration fee' },
   { id: 'fc-5', name: 'Library Fee', type: 'library', division: 'NURSERY_PRIMARY', amount: 10000, isActive: true, description: 'Library usage and resource fee' },
@@ -1362,7 +1362,7 @@ const seedAnnouncements: Announcement[] = [
   },
   {
     id: 'ann-5',
-    title: 'High School science fair — call for projects',
+    title: 'Tresure-Gold Academy science fair — call for projects',
     body: 'Students in JSS 2 – SSS 2 are invited to register projects for the inter-house science fair. Registration closes on 9 January.',
     audience: 'Students',
     division: 'HIGH_SCHOOL',
@@ -3555,7 +3555,7 @@ export const naira = (amount: number) =>
   );
 
 export const divisionName = (d: DivisionKey) =>
-  d === 'NURSERY_PRIMARY' ? 'Nursery & Primary' : 'International High School';
+  d === 'NURSERY_PRIMARY' ? 'Tresure-Gold Kiddies Academy' : 'Tresure-Gold Academy';
 
 export const fullName = (s: { firstName: string; surname: string }) => `${s.firstName} ${s.surname}`;
 

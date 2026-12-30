@@ -541,7 +541,7 @@ export default function PortalResults() {
                 <div className="mt-4 rounded-xl border border-black/5 bg-slate-50/70 p-4">
                   <p className="text-xs font-bold text-brand-ink">Class teacher&apos;s remark &amp; psychomotor</p>
                   <p className="mt-0.5 text-[11px] text-slate-500">
-                    Required on Nursery &amp; Primary report sheets. Psychomotor ratings are completed by the class teacher.
+                    Required on Tresure-Gold Kiddies Academy report sheets. Psychomotor ratings are completed by the class teacher.
                   </p>
                   <div className="mt-3">
                     <Field label="Class Teacher's Remark">
@@ -577,7 +577,7 @@ export default function PortalResults() {
               )}
               {entryIsPrimary && !entryCanEditPrimaryExtras && (
                 <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
-                  Only the assigned class teacher or an administrator can enter the class teacher&apos;s remark and psychomotor ratings for this Nursery &amp; Primary class.
+                  Only the assigned class teacher or an administrator can enter the class teacher&apos;s remark and psychomotor ratings for this Tresure-Gold Kiddies Academy class.
                 </p>
               )}
 

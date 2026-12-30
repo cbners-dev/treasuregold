@@ -12,7 +12,7 @@ export const school = {
   initials: 'TGA',
   tagline: 'Two schools. One family. A world of opportunity.',
   intro:
-    'Treasure-Gold Academy is a modern international school community made up of two distinct but connected divisions — Treasure-Gold Nursery and Primary School, and Treasure-Gold Secondary School.',
+    'Treasure-Gold Academy is a modern international school community made up of two distinct but connected divisions — Tresure-Gold Kiddies Academy and Tresure-Gold Academy.',
   contact: {
     address: 'Igoba, Akure North, Ondo State, Nigeria',
     phone: '+2348067803626',
@@ -31,8 +31,8 @@ export const school = {
 export const divisions = [
   {
     slug: 'nursery-primary',
-    name: 'Treasure-Gold Nursery and Primary School',
-    shortName: 'Nursery & Primary',
+    name: 'Tresure-Gold Kiddies Academy',
+    shortName: 'Tresure-Gold Kiddies Academy',
     levels: 'Creche – Primary 5',
     ages: 'Ages 2 – 11',
     accent: 'gold',
@@ -49,8 +49,8 @@ export const divisions = [
   },
   {
     slug: 'high-school',
-    name: 'Treasure-Gold Secondary School',
-    shortName: 'International High School',
+    name: 'Tresure-Gold Academy',
+    shortName: 'Tresure-Gold Academy',
     levels: 'JSS 1 – SSS 3',
     ages: 'Ages 11 – 18',
     accent: 'red',
@@ -111,16 +111,16 @@ export const stats = [
 
 export const leadership = [
   {
-    role: 'Head of Nursery and Primary School',
+    role: 'Head of Tresure-Gold Kiddies Academy',
     name: 'Head of School',
     message:
-      'At Treasure-Gold Nursery and Primary School, we believe the early years shape a lifetime. Our teachers create a nurturing, stimulating environment where children feel safe to explore, ask questions and grow in confidence. We partner closely with parents so that every child is supported at school and at home.',
+      'At Tresure-Gold Kiddies Academy, we believe the early years shape a lifetime. Our teachers create a nurturing, stimulating environment where children feel safe to explore, ask questions and grow in confidence. We partner closely with parents so that every child is supported at school and at home.',
   },
   {
-    role: 'Principal, International High School',
+    role: 'Principal, Tresure-Gold Academy',
     name: 'Principal',
     message:
-      'Our high school is built on high expectations and genuine care. We prepare students not only for examinations such as WAEC and NECO, but for university, work and leadership. Through strong academics, mentoring and co-curricular life, we help young people discover their purpose and pursue it with excellence.',
+      'At Tresure-Gold Academy, we are built on high expectations and genuine care. We prepare students not only for examinations such as WAEC and NECO, but for university, work and leadership. Through strong academics, mentoring and co-curricular life, we help young people discover their purpose and pursue it with excellence.',
   },
 ] as const;
 
@@ -135,7 +135,7 @@ export const news = [
   },
   {
     slug: 'science-fair-highlights',
-    title: 'High School science fair showcases student innovation',
+    title: 'Tresure-Gold Academy science fair showcases student innovation',
     category: 'Achievements',
     date: '2026-06-21',
     excerpt:
@@ -273,7 +273,7 @@ export const faqs = [
   },
   {
     q: 'Which classes do you accept?',
-    a: 'The Nursery and Primary School accepts children from Creche through Primary 5, including KG 1, KG 2, Nursery 1, Nursery 2 and Primary 1–5. The International High School accepts students into JSS 1–3 and SSS 1–3, subject to placement assessment and available spaces.',
+    a: 'Tresure-Gold Kiddies Academy accepts children from Creche through Primary 5, including KG 1, KG 2, Nursery 1, Nursery 2 and Primary 1–5. Tresure-Gold Academy accepts students into JSS 1–3 and SSS 1–3, subject to placement assessment and available spaces.',
   },
   {
     q: 'What documents are required?',
@@ -298,25 +298,25 @@ export const testimonials = [
     quote:
       'The teachers know my daughter as an individual. She has grown in confidence and loves going to school every morning.',
     author: 'Parent',
-    detail: 'Primary School',
+    detail: 'Tresure-Gold Kiddies Academy',
   },
   {
     quote:
       'The parent portal makes it easy to keep track of results, attendance and fees. I always know exactly where things stand.',
     author: 'Parent',
-    detail: 'High School',
+    detail: 'Tresure-Gold Academy',
   },
   {
     quote:
       'Our son has been stretched academically and supported pastorally. The school genuinely cares about the whole child.',
     author: 'Parent',
-    detail: 'High School',
+    detail: 'Tresure-Gold Academy',
   },
   {
     quote:
       'From the nursery to the primary years, the environment is warm, structured and full of opportunities to explore.',
     author: 'Parent',
-    detail: 'Nursery & Primary',
+    detail: 'Tresure-Gold Kiddies Academy',
   },
 ] as const;
 
@@ -378,8 +378,8 @@ export const alumniContent = {
 export const navLinks = [
   { label: 'Home', href: '/' },
   { label: 'About', href: '/about' },
-  { label: 'Nursery & Primary', href: '/nursery-primary' },
-  { label: 'High School', href: '/high-school' },
+  { label: 'Tresure-Gold Kiddies Academy', href: '/nursery-primary' },
+  { label: 'Tresure-Gold Academy', href: '/high-school' },
   { label: 'Admissions', href: '/admissions' },
   { label: 'School Life', href: '/gallery' },
   { label: 'News & Events', href: '/news' },

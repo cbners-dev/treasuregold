@@ -202,7 +202,9 @@ export default function PortalTeam() {
     // merge demo accounts as base + real registered teacher profiles + store people overrides/additions
     const byEmail = new Map<string, PortalPerson & { roleLabel?: string }>();
     for (const a of DEMO_ACCOUNTS) {
-      if (a.user.role === 'SUPER_ADMIN') continue; // managed separately
+      // Platform-level accounts (school owner / software owner) are managed
+      // separately and never appear in the school's staff directory.
+      if (a.user.role === 'SUPER_ADMIN' || a.user.role === 'SOFTWARE_OWNER') continue;
       byEmail.set(a.email.toLowerCase(), {
         id: a.user.id, name: a.user.name, email: a.email, role: a.user.role as PortalPerson['role'], division: a.user.division,
         salutation: a.user.salutation ?? embeddedTitleOf(a.user.name),
@@ -216,7 +218,10 @@ export default function PortalTeam() {
         active: teacher.active !== false,
       });
     }
-    for (const p of people) byEmail.set(p.email.toLowerCase(), { ...(byEmail.get(p.email.toLowerCase()) as PortalPerson), ...p, active: p.active !== false });
+    for (const p of people) {
+      if ((p.role as string) === 'SOFTWARE_OWNER' || (p.role as string) === 'SUPER_ADMIN') continue;
+      byEmail.set(p.email.toLowerCase(), { ...(byEmail.get(p.email.toLowerCase()) as PortalPerson), ...p, active: p.active !== false });
+    }
     return [...byEmail.values()].sort((a,b)=>a.name.localeCompare(b.name));
   }, [people, registeredTeachers]);
 
@@ -226,7 +231,12 @@ export default function PortalTeam() {
   );
 
   const staffAccounts = useMemo(
-    () => allPeople.filter((a) => !['PARENT', 'STUDENT'].includes(a.role) && divisionMatches(activeDivision, a.division)),
+    () =>
+      allPeople.filter(
+        (a) =>
+          !['PARENT', 'STUDENT', 'SOFTWARE_OWNER', 'SUPER_ADMIN'].includes(a.role as string) &&
+          divisionMatches(activeDivision, a.division),
+      ),
     [allPeople, activeDivision],
   );
   const teacherAccounts = useMemo(

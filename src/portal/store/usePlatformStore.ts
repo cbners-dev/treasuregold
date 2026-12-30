@@ -123,8 +123,8 @@ const addMonths = (months: number) => {
 const seedSchools: PlatformSchool[] = [
   {
     id: 'ssch-tga-primary',
-    name: 'Treasure-Gold Nursery & Primary School',
-    shortName: 'Treasure-Gold Primary',
+    name: 'Tresure-Gold Kiddies Academy',
+    shortName: 'Tresure-Gold Kiddies Academy',
     division: 'Nursery & Primary',
     adminName: 'Mrs. Toyin Ariyo',
     adminEmail: 'treasuregoldkiddies001@gmail.com',
@@ -142,8 +142,8 @@ const seedSchools: PlatformSchool[] = [
   },
   {
     id: 'ssch-tga-high',
-    name: 'Treasure-Gold Secondary School',
-    shortName: 'Treasure-Gold Secondary',
+    name: 'Tresure-Gold Academy',
+    shortName: 'Tresure-Gold Academy',
     division: 'High School',
     adminName: 'Mrs. Toyin Ariyo',
     adminEmail: 'treasuregoldkiddies001@gmail.com',
@@ -272,7 +272,7 @@ const seedAudit: AuditEntry[] = [
     at: '2026-12-13T16:05:00.000Z',
     actor: 'Mayowa Bamise',
     action: 'Recorded subscription payment of ₦180,000',
-    scope: 'Treasure-Gold Secondary',
+    scope: 'Tresure-Gold Academy',
     tone: 'emerald',
   },
   {
@@ -305,7 +305,7 @@ const seedInvoices: PlatformInvoice[] = [
   {
     id: 'inv-1',
     schoolId: 'ssch-tga-primary',
-    schoolName: 'Treasure-Gold Nursery & Primary School',
+    schoolName: 'Tresure-Gold Kiddies Academy',
     amount: 180000,
     period: 'December 2026',
     reference: 'TGA-SUB-6F2A',
@@ -315,7 +315,7 @@ const seedInvoices: PlatformInvoice[] = [
   {
     id: 'inv-2',
     schoolId: 'ssch-tga-high',
-    schoolName: 'Treasure-Gold Secondary School',
+    schoolName: 'Tresure-Gold Academy',
     amount: 180000,
     period: 'December 2026',
     reference: 'TGA-SUB-7C41',

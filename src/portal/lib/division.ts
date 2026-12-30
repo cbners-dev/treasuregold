@@ -8,7 +8,7 @@ import type { DivisionKey } from '@/portal/store/useDataStore';
  *
  * Users assigned to one school always see that school. Users with access to
  * both schools (division "ALL") pick one of the two schools, so content from
- * the Nursery & Primary School and the International High School is never
+ * Tresure-Gold Kiddies Academy and Tresure-Gold Academy is never
  * mixed in the same view.
  */
 /** True when a record belongs to the active division (or is shared with both). */

@@ -580,7 +580,7 @@ export default function PortalQuizzes() {
               <input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className={fieldClass} />
             </Field>
             <Field label="Division" required>
-              <input value={activeDivision === 'NURSERY_PRIMARY' ? 'Nursery & Primary' : 'International High School'} readOnly className={`${fieldClass} bg-slate-50 text-slate-500`} />
+              <input value={activeDivision === 'NURSERY_PRIMARY' ? 'Tresure-Gold Kiddies Academy' : 'Tresure-Gold Academy'} readOnly className={`${fieldClass} bg-slate-50 text-slate-500`} />
             </Field>
             <Field label="Class" required>
               <select value={form.className} onChange={(e) => setForm({ ...form, className: e.target.value })} className={fieldClass}>

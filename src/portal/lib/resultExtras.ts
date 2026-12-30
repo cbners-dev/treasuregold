@@ -8,7 +8,7 @@ export function resultSchoolName(
   return division === 'HIGH_SCHOOL' ? 'Tresure-Gold Academy' : 'Tresure-Gold Kiddies Academy';
 }
 
-/** Psychomotor traits assessed by the Nursery & Primary class teacher. */
+/** Psychomotor traits assessed by the Tresure-Gold Kiddies Academy class teacher. */
 export const PSYCHOMOTOR_TRAITS = [
   { key: 'handwriting', label: 'Handwriting' },
   { key: 'neatness', label: 'Neatness' },

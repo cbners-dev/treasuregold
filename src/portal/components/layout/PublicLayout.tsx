@@ -6,10 +6,10 @@ import { BackToTop } from '@/portal/components/ui/BackToTop';
 import { RouteFallback } from '@/portal/components/ui/RouteFallback';
 
 const titles: Record<string, string> = {
-  '/': 'Treasure-Gold Academy | Nursery & Primary · High School',
+  '/': 'Treasure-Gold Academy | Tresure-Gold Kiddies Academy · Tresure-Gold Academy',
   '/about': 'About Us | Treasure-Gold Academy',
-  '/nursery-primary': 'Nursery & Primary School | Treasure-Gold Academy',
-  '/high-school': 'International High School | Treasure-Gold Academy',
+  '/nursery-primary': 'Tresure-Gold Kiddies Academy | Treasure-Gold Academy',
+  '/high-school': 'Tresure-Gold Academy | Treasure-Gold Academy',
   '/admissions': 'Admissions | Treasure-Gold Academy',
   '/gallery': 'School Life & Gallery | Treasure-Gold Academy',
   '/news': 'News & Events | Treasure-Gold Academy',

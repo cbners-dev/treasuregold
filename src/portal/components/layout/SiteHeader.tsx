@@ -16,8 +16,8 @@ const primaryLinks = [
 ];
 
 const divisionLinks = [
-  { label: 'Nursery & Primary School', href: '/nursery-primary', desc: 'Creche – Primary 5' },
-  { label: 'International High School', href: '/high-school', desc: 'JSS 1 – SSS 3' },
+  { label: 'Tresure-Gold Kiddies Academy', href: '/nursery-primary', desc: 'Creche – Primary 5' },
+  { label: 'Tresure-Gold Academy', href: '/high-school', desc: 'JSS 1 – SSS 3' },
 ];
 
 export function SiteHeader() {

@@ -173,6 +173,9 @@ html.dark .bg-white\/90 {
 html.dark .bg-white\/95 {
   background-color: rgba(20, 20, 27, 0.95);
 }
+html.dark .bg-white\/70 {
+  background-color: rgba(20, 20, 27, 0.7);
+}
 html.dark .bg-slate-50 {
   background-color: #101016;
 }

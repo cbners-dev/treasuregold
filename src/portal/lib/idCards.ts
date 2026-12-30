@@ -48,7 +48,7 @@ export function initialsFor(name: string): string {
 export function buildStudentIdCard(student: Student, session: string): IdCardRecord {
   const name = `${student.firstName} ${student.surname}`;
   const divisionLabel =
-    student.division === 'NURSERY_PRIMARY' ? 'Nursery & Primary School' : 'International High School';
+    student.division === 'NURSERY_PRIMARY' ? 'Tresure-Gold Kiddies Academy' : 'Tresure-Gold Academy';
   const fields: IdCardField[] = [
     { label: 'Admission No', value: student.admissionNo },
     { label: 'Class', value: student.className },
@@ -79,8 +79,8 @@ export function buildStaffIdCard(person: PortalPerson, session: string): IdCardR
     person.division === 'ALL'
       ? 'All divisions'
       : person.division === 'NURSERY_PRIMARY'
-        ? 'Nursery & Primary School'
-        : 'International High School';
+        ? 'Tresure-Gold Kiddies Academy'
+        : 'Tresure-Gold Academy';
   const safeId = person.id.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
   const cardNumber = `TGA-STF-${safeId.slice(-10) || 'STAFF'}`;
   const roleLine = person.title?.trim() || roleLabel;

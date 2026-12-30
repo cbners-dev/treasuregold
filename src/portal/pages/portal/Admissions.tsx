@@ -95,7 +95,7 @@ export default function PortalAdmissions() {
       <div class="wrap">
         <div class="head">
           <img class="crest" src="${crestUrl}" alt="Treasure-Gold Academy crest" />
-          <div><h1>Treasure-Gold Academy</h1><div class="sub">Nursery &amp; Primary · Secondary School</div></div>
+          <div><h1>Treasure-Gold Academy</h1><div class="sub">Tresure-Gold Kiddies Academy · Tresure-Gold Academy</div></div>
         </div>
         <div class="meta"><span>Ref: ${application.reference}</span><span>Date: ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
         <h2>Offer of Admission</h2>

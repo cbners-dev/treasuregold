@@ -51,9 +51,9 @@ export interface PromotionTarget {
 /**
  * The next class for a pupil in the school's progression.
  *
- * - Nursery & Primary follows Creche -> KG 1 -> KG 2 -> Nursery 1 -> Nursery 2
+ * - Tresure-Gold Kiddies Academy follows Creche -> KG 1 -> KG 2 -> Nursery 1 -> Nursery 2
  *   -> Primary 1 ... Primary 5.
- * - Primary 5 transitions into JSS 1 at the International High School.
+ * - Primary 5 transitions into JSS 1 at Tresure-Gold Academy.
  * - SSS 3 is the final class and graduates.
  *
  * Returns null for unknown or non-canonical classes so they are never guessed

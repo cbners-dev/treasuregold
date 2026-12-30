@@ -17,22 +17,22 @@ export type DivisionDetail = {
 export const divisionDetails: Record<DivisionDetail['slug'], DivisionDetail> = {
   'nursery-primary': {
     slug: 'nursery-primary',
-    name: 'Treasure-Gold Nursery and Primary School',
-    shortName: 'Nursery & Primary',
+    name: 'Tresure-Gold Kiddies Academy',
+    shortName: 'Tresure-Gold Kiddies Academy',
     levels: 'Creche – Primary 5',
     ages: 'Ages 2 – 11',
     accent: 'gold',
     welcome: {
-      role: 'Head of Nursery and Primary School',
+      role: 'Head of Tresure-Gold Kiddies Academy',
       name: 'Head of School',
       message: [
-        'Welcome to Treasure-Gold Nursery and Primary School — a place where curiosity is welcomed, confidence is built and every child is known by name.',
+        'Welcome to Tresure-Gold Kiddies Academy — a place where curiosity is welcomed, confidence is built and every child is known by name.',
         'Our early years and primary programme balances strong academic foundations with play, creativity and character. We want children to love learning, to ask good questions and to treat others with kindness and respect.',
         'We work in close partnership with parents. When home and school pull together, children thrive — and that partnership is at the heart of everything we do.',
       ],
     },
     overview: [
-      'Treasure-Gold Nursery and Primary School provides a warm, structured and academically strong start to school life. Our dedicated early-years team supports each child’s social, emotional, physical and cognitive development through a balanced, child-centred programme.',
+      'Tresure-Gold Kiddies Academy provides a warm, structured and academically strong start to school life. Our dedicated early-years team supports each child’s social, emotional, physical and cognitive development through a balanced, child-centred programme.',
       'As children move through Kindergarten and into Primary, we build strong foundations in literacy, numeracy and critical thinking, while nurturing creativity, curiosity and good character.',
       'Small classes, caring teachers and a safe environment mean every child is seen, supported and stretched at the right level.',
     ],
@@ -126,22 +126,22 @@ export const divisionDetails: Record<DivisionDetail['slug'], DivisionDetail> = {
 
   'high-school': {
     slug: 'high-school',
-    name: 'Treasure-Gold Secondary School',
-    shortName: 'International High School',
+    name: 'Tresure-Gold Academy',
+    shortName: 'Tresure-Gold Academy',
     levels: 'JSS 1 – SSS 3',
     ages: 'Ages 11 – 18',
     accent: 'red',
     welcome: {
-      role: 'Principal, International High School',
+      role: 'Principal, Tresure-Gold Academy',
       name: 'Principal',
       message: [
-        'Welcome to Treasure-Gold Secondary School — a community built on high expectations, genuine care and a belief that every young person has something valuable to contribute.',
+        'Welcome to Tresure-Gold Academy — a community built on high expectations, genuine care and a belief that every young person has something valuable to contribute.',
         'Our academic programme prepares students thoroughly for WAEC, NECO and university, while our co-curricular and leadership opportunities help them discover their strengths and purpose.',
         'We are committed to forming young people of integrity, curiosity and courage — ready to serve and lead wherever they go.',
       ],
     },
     overview: [
-      'Treasure-Gold Secondary School offers a rigorous, future-focused secondary education across Junior Secondary (JSS 1–3) and Senior Secondary (SSS 1–3).',
+      'Tresure-Gold Academy offers a rigorous, future-focused secondary education across Junior Secondary (JSS 1–3) and Senior Secondary (SSS 1–3).',
       'Students explore a broad curriculum in the junior years before choosing a science, commercial or arts pathway in the senior years. Strong teaching, practical work and consistent assessment prepare them for national examinations and beyond.',
       'Beyond the classroom, students grow through leadership, entrepreneurship, clubs, sports and service — developing the confidence and character to thrive at university and in life.',
     ],

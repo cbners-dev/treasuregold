@@ -333,7 +333,7 @@ export default function PortalCompetitions() {
                       <tr key={row.className} className="border-t border-black/5">
                         <td className="px-4 py-2.5 font-bold text-slate-400">{index === 0 ? <Crown className="h-4 w-4 text-brand-gold-dark" /> : ordinal(index + 1)}</td>
                         <td className="px-3 py-2.5 font-semibold text-brand-ink">{row.className}</td>
-                        <td className="px-3 py-2.5 text-slate-500">{row.division === 'NURSERY_PRIMARY' ? 'Nursery & Primary' : 'High School'}</td>
+                        <td className="px-3 py-2.5 text-slate-500">{row.division === 'NURSERY_PRIMARY' ? 'Tresure-Gold Kiddies Academy' : 'Tresure-Gold Academy'}</td>
                         <td className="px-4 py-2.5 text-right font-bold text-brand-ink">{row.score}</td>
                       </tr>
                     ))}

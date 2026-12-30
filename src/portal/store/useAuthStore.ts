@@ -61,8 +61,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 export const DIVISION_LABELS: Record<Division, string> = {
-  NURSERY_PRIMARY: 'Nursery & Primary',
-  HIGH_SCHOOL: 'International High School',
+  NURSERY_PRIMARY: 'Tresure-Gold Kiddies Academy',
+  HIGH_SCHOOL: 'Tresure-Gold Academy',
   ALL: 'All Divisions',
 };
 

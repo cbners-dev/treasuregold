@@ -932,7 +932,7 @@ export function CbtWorkspace() {
             </Field>
             <Field label="Division" required>
               <input
-                value={activeDivision === 'NURSERY_PRIMARY' ? 'Nursery & Primary' : 'International High School'}
+                value={activeDivision === 'NURSERY_PRIMARY' ? 'Tresure-Gold Kiddies Academy' : 'Tresure-Gold Academy'}
                 readOnly
                 className={`${fieldClass} bg-slate-50 text-slate-500`}
               />

@@ -493,7 +493,7 @@ export default function PortalKingdomBuilders() {
               <input type="date" value={devotionalForm.date} onChange={(e) => setDevotionalForm({ ...devotionalForm, date: e.target.value })} className={fieldClass} />
             </Field>
             <Field label="Division">
-              <input value={activeDivision === 'NURSERY_PRIMARY' ? 'Nursery & Primary' : 'International High School'} readOnly className={`${fieldClass} bg-slate-50 text-slate-500`} />
+              <input value={activeDivision === 'NURSERY_PRIMARY' ? 'Tresure-Gold Kiddies Academy' : 'Tresure-Gold Academy'} readOnly className={`${fieldClass} bg-slate-50 text-slate-500`} />
             </Field>
             <Field label="Title" required className="sm:col-span-2">
               <input value={devotionalForm.title} onChange={(e) => setDevotionalForm({ ...devotionalForm, title: e.target.value })} className={fieldClass} />
@@ -537,7 +537,7 @@ export default function PortalKingdomBuilders() {
               <input type="number" min={1} value={challengeForm.points} onChange={(e) => setChallengeForm({ ...challengeForm, points: Math.max(1, Number(e.target.value)) })} className={fieldClass} />
             </Field>
             <Field label="Division">
-              <input value={activeDivision === 'NURSERY_PRIMARY' ? 'Nursery & Primary' : 'International High School'} readOnly className={`${fieldClass} bg-slate-50 text-slate-500`} />
+              <input value={activeDivision === 'NURSERY_PRIMARY' ? 'Tresure-Gold Kiddies Academy' : 'Tresure-Gold Academy'} readOnly className={`${fieldClass} bg-slate-50 text-slate-500`} />
             </Field>
             <Field label="Description" required className="sm:col-span-2">
               <textarea rows={4} value={challengeForm.description} onChange={(e) => setChallengeForm({ ...challengeForm, description: e.target.value })} className={fieldClass} />

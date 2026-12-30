@@ -42,8 +42,8 @@ export function SiteFooter() {
           <div className="lg:col-span-4">
             <Logo showText inverse className="justify-center lg:justify-start" />
             <p className="mx-auto mt-5 max-w-sm text-sm leading-6 text-white/60 lg:mx-0">
-              A modern international school community — Treasure-Gold Nursery and Primary School and Treasure-Gold
-              International High School — raising confident, compassionate and capable young people.
+              A modern international school community — Tresure-Gold Kiddies Academy and Tresure-Gold Academy — raising
+              confident, compassionate and capable young people.
             </p>
             {socials.length > 0 && (
               <div className="mt-6 flex justify-center gap-2 lg:justify-start">

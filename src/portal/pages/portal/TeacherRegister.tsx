@@ -29,8 +29,8 @@ type Mode = 'register' | 'verify';
 type Notice = { tone: 'success' | 'info' | 'error'; text: string };
 
 const DIVISIONS: Array<{ value: TeacherDivision; label: string }> = [
-  { value: 'NURSERY_PRIMARY', label: 'Nursery & Primary' },
-  { value: 'HIGH_SCHOOL', label: 'International High School' },
+  { value: 'NURSERY_PRIMARY', label: 'Tresure-Gold Kiddies Academy' },
+  { value: 'HIGH_SCHOOL', label: 'Tresure-Gold Academy' },
 ];
 
 function NoticeBox({ notice }: { notice: Notice }) {
@@ -258,7 +258,7 @@ export default function TeacherRegister({ initialMode = 'register' }: { initialM
         </div>
 
         <p className="relative text-[11px] text-white/35">
-          Treasure-Gold Nursery &amp; Primary School · Treasure-Gold Secondary School
+          Tresure-Gold Kiddies Academy · Tresure-Gold Academy
         </p>
       </div>
 

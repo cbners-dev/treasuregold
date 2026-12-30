@@ -79,7 +79,7 @@ export default function PortalLogin() {
         </div>
 
         <p className="relative text-[11px] text-white/35">
-          Treasure-Gold Nursery & Primary School · Treasure-Gold Secondary School
+          Tresure-Gold Kiddies Academy · Tresure-Gold Academy
         </p>
       </div>
 

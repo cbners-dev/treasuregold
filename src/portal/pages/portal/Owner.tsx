@@ -78,7 +78,7 @@ const auditDot: Record<string, string> = {
   amber: 'bg-amber-500',
 };
 
-const divisions = ['Nursery & Primary', 'High School'];
+const divisions = ['Tresure-Gold Kiddies Academy', 'Tresure-Gold Academy'];
 
 function StatCard({
   label,

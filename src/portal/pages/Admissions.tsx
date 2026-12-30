@@ -12,7 +12,7 @@ export default function AdmissionsPage() {
       <PageHero
         eyebrow="Admissions"
         title="Begin your child's Treasure-Gold journey"
-        subtitle="We admit children into the Nursery and Primary School and the International High School. Our admissions process is straightforward, personal and designed to help you choose the right class for your child."
+        subtitle="We admit children into Tresure-Gold Kiddies Academy and Tresure-Gold Academy. Our admissions process is straightforward, personal and designed to help you choose the right class for your child."
         crumb={[{ label: 'Admissions' }]}
       >
         <a href="#apply" className="btn-gold">

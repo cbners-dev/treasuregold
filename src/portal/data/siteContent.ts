@@ -136,7 +136,7 @@ export const SEED_SITE_CONTENT: SiteContent = {
     heroTitle: 'A world-class education,',
     heroAccent: 'rooted in character.',
     heroSubtitle:
-      'Two connected schools - Nursery & Primary and the International High School - where every child is known, challenged and supported to become their very best.',
+      'Two connected schools - Tresure-Gold Kiddies Academy and Tresure-Gold Academy - where every child is known, challenged and supported to become their very best.',
     motto: 'Excellence • Character • Service',
     admissionsOpen: true,
     banner: '',

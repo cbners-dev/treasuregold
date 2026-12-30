@@ -395,7 +395,7 @@ export default function PortalReading() {
               </select>
             </Field>
             <Field label="Division" required>
-              <input value={activeDivision === 'NURSERY_PRIMARY' ? 'Nursery & Primary' : 'International High School'} readOnly className={`${fieldClass} bg-slate-50 text-slate-500`} />
+              <input value={activeDivision === 'NURSERY_PRIMARY' ? 'Tresure-Gold Kiddies Academy' : 'Tresure-Gold Academy'} readOnly className={`${fieldClass} bg-slate-50 text-slate-500`} />
             </Field>
             <Field label="Format" required>
               <select value={form.format} onChange={(e) => setForm({ ...form, format: e.target.value as ReadingResource['format'] })} className={fieldClass}>
